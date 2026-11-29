@@ -1,6 +1,8 @@
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts'
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 import { corsHeaders } from '../_shared/cors.ts'
+import { isInternalRequestAuthorized, unauthorizedResponse } from '../_shared/internal-auth.ts'
+import { constantTimeEqual } from '../_shared/hmac-validator.ts'
 
 const R2_BASE_URL = 'https://imagens.carroeciamotors.com.br'
 
@@ -20,12 +22,56 @@ function otimizarImagemParaWhatsApp(url: string): string {
   return `${R2_BASE_URL}/cdn-cgi/image/width=1280,quality=75,format=jpeg${pathAndQuery}`
 }
 
+// 29/11/2026 (autorizado pela Adriana): antes qualquer pessoa que achasse o endereço desta function
+// mandava WhatsApp pelo número da Clara (verify_jwt=false e nenhuma conferência interna).
+// Agora só passa: (a) outra function nossa — chave service_role (supabase.functions.invoke de
+// ai-sdr, follow-up-2h-cron, ml-webhook) ou x-internal-secret; (b) usuário logado no painel que
+// existe em `usuarios` e não está bloqueado (ConversationPanel, LeadManagementPanel).
+// A chave pública (anon) não é usuário: auth.getUser recusa.
+async function chamadaAutorizada(req: Request): Promise<boolean> {
+  if (isInternalRequestAuthorized(req)) return true
+
+  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || ''
+  const token = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '').trim()
+  const apikey = (req.headers.get('apikey') || '').trim()
+  if (
+    serviceKey &&
+    (constantTimeEqual(token, serviceKey) || constantTimeEqual(apikey, serviceKey))
+  ) {
+    return true
+  }
+  if (!token) return false
+
+  const admin = createClient(Deno.env.get('SUPABASE_URL')!, serviceKey)
+  const { data, error } = await admin.auth.getUser(token)
+  if (error || !data?.user) return false
+  const { data: usuario } = await admin
+    .from('usuarios')
+    .select('nivel')
+    .eq('id', data.user.id)
+    .maybeSingle()
+  return !!usuario && usuario.nivel !== 'bloqueado'
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
+  if (!(await chamadaAutorizada(req))) return unauthorizedResponse(corsHeaders)
 
   try {
     const payload = await req.json()
-    const { action, to, templateName, components, documentUrl, filename, text, leadId, buttons, catalogId, productRetailerId } = payload
+    const {
+      action,
+      to,
+      templateName,
+      components,
+      documentUrl,
+      filename,
+      text,
+      leadId,
+      buttons,
+      catalogId,
+      productRetailerId,
+    } = payload
     // origem declara quem está chamando esta function, pra gravar o sender
     // certo no histórico e decidir se desliga a Clara pro lead (ver abaixo).
     // Default 'sistema' é a opção mais segura pra chamada antiga sem esse
@@ -95,10 +141,12 @@ Deno.serve(async (req) => {
         type: 'button',
         body: { text: text || '' },
         action: {
-          buttons: (Array.isArray(buttons) ? buttons : []).slice(0, 3).map((label: string, i: number) => ({
-            type: 'reply',
-            reply: { id: `opt_${i}`, title: String(label).slice(0, 20) },
-          })),
+          buttons: (Array.isArray(buttons) ? buttons : [])
+            .slice(0, 3)
+            .map((label: string, i: number) => ({
+              type: 'reply',
+              reply: { id: `opt_${i}`, title: String(label).slice(0, 20) },
+            })),
         },
       }
     } else if (action === 'product') {
@@ -183,11 +231,13 @@ Deno.serve(async (req) => {
         sender: origem === 'atendente' ? 'human' : 'bot',
         message_text: msgText,
       }
-      let { error: dbError } = await supabase.from('conversation_history').insert(
-        wamid
-          ? { ...linha, wamid, status_envio: 'enviado', status_em: new Date().toISOString() }
-          : linha,
-      )
+      let { error: dbError } = await supabase
+        .from('conversation_history')
+        .insert(
+          wamid
+            ? { ...linha, wamid, status_envio: 'enviado', status_em: new Date().toISOString() }
+            : linha,
+        )
       if (dbError && wamid) {
         console.error('Insert com status falhou, gravando sem rastreio:', dbError)
         ;({ error: dbError } = await supabase.from('conversation_history').insert(linha))
@@ -198,9 +248,15 @@ Deno.serve(async (req) => {
       // conversa, desliga a Clara pra esse lead. Foto/documento/template
       // avulsos do mesmo atendente NÃO desligam (decisão da Adriana,
       // 17/09/2026) — só resposta de texto conta.
-      const ehTextoLivre = !['template', 'document', 'image', 'video', 'buttons', 'location', 'product'].includes(
-        action,
-      )
+      const ehTextoLivre = ![
+        'template',
+        'document',
+        'image',
+        'video',
+        'buttons',
+        'location',
+        'product',
+      ].includes(action)
       // 11/11/2026: agora é uma PAUSA com hora marcada (ai_desligada_auto_em). Se o cliente
       // escrever e ficar 2 h sem resposta, clara-retomada-cron religa a Clara. Só marca quando a
       // Clara estava ligada (ou já pausada por texto): se alguém desligou pelo BOTÃO (marca nula e
