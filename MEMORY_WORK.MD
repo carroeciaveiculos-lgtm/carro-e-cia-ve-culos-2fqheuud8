@@ -1,7 +1,7 @@
 # ÍNDICE — MEMORY_WORK Carro e Cia
 
 > ESTADO ATUAL: leia `PROXIMA_SESSAO.md` primeiro. Este arquivo é histórico.
-> Última sessão registrada: 25/11/2026.
+> Última sessão registrada: 29/11/2026.
 
 | Bloco | Conteúdo |
 |---|---|
@@ -16,6 +16,11 @@ REGRA: não leia este arquivo inteiro. Leia o índice, escolha o bloco, use offs
 ---
 
 # Memória de trabalho — Carro e Cia
+
+## [29/11/2026] Simulador vira lead, Clara chama em 5 min, send-whatsapp trancado (PRs #58–#60)
+
+- Detalhe e estado: `PROXIMA_SESSAO.md` (sessão 28–29/11) e `docs/plano-simulador-lead-e-posts-diarios.md`.
+- Beco sem saída: `bun run format` mexe em ~120 arquivos do repo — formatar só os arquivos alterados.
 
 ## [27/11/2026] Limpeza do R2 em produção, campo Lugares, erro de tradução, relatório CSV/XML (PRs #44–#50)
 

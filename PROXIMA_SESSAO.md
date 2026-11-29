@@ -1,7 +1,27 @@
 # Próxima sessão — Carro e Cia Veículos
 
-Atualizado em: 27/11/2026
-Substitui: 25/11/2026
+Atualizado em: 29/11/2026
+Substitui: 27/11/2026
+
+## SESSÃO 28–29/11/2026 — simulador vira lead, Clara chama em 5 min, send-whatsapp trancado (PRs #58–#60)
+
+- **PR #58 (no ar 29/11):** simuladores (`/financiamento-auto` e página do veículo) pedem Nome + WhatsApp; lead nasce na hora
+  (`receive-leads`, origem `site_simulador`, compra/quente; reaproveita lead do mesmo telefone com/sem o 9). Entrada de
+  formulário do `receive-leads` devolve só `lead_id`. Selo "Simulador" no Kanban. **Teste real 29/11:** lead criado, aviso ao
+  Pedro aceito pela Meta, lead e simulação de teste apagados.
+- **PR #59 (no ar 29/11):** `send-whatsapp` só aceita usuário do painel (em `usuarios`, não bloqueado), chave service_role ou
+  `x-internal-secret`. Testado: sem auth = 401; com segredo e sem `to` = 400. **Falta conferir** chamadas reais da Clara/painel nos logs.
+- **PR #60 (no ar 29/11):** modelo `simulacao_site_clara` (APROVADO pela Meta, Utilidade, id 1476292330585679) enviado pela
+  function `simulador-clara-cron` a quem simulou e não escreveu em 5 min (1 vez por lead, janela 5–60 min). Cron
+  `simulador-clara-cron-job` a cada minuto (migration `20261129164549`). Rollback: `select cron.unschedule('simulador-clara-cron-job');`.
+  Também: `ano_fabricacao` em `/financiamento-auto` (texto do WhatsApp mostrava "(undefined)").
+- Artigo da Central de Ajuda "Atender leads que vieram do simulador de financiamento do site" (Vendas), 29/11.
+- 2 rascunhos do RMY1D06 descartados (28/11). Data de saída dos 32 carros antigos NÃO preenchida (sem fonte confiável).
+- **Pendências dela:** emojis do texto do WhatsApp viram "�" no redirecionamento do wa.me (já era assim; opções: tirar os
+  emojis ou usar `api.whatsapp.com/send`); datas dos 32 carros (planilha ou "—"); Parte B (3 posts/dia); campanha CTWA;
+  capas de 33 carros; GHU2B54, SYI6C55, TCQ0B23.
+- Beco sem saída: `bun run format` formata o REPOSITÓRIO INTEIRO (~120 arquivos). Formatar só os arquivos mexidos (`bunx oxfmt <arquivos>`).
+- Beco sem saída: screenshot do Chrome por MCP dá timeout neste PC; usar `find`/`get_page_text`. Portas 8080/8081 = CRM Nina; usar `bunx vite --port 8090`.
 
 ## SESSÃO 26–27/11/2026 — relatório CSV/XML, campo Lugares, limpeza do R2, erro de tradução, PRs #42–#56
 
