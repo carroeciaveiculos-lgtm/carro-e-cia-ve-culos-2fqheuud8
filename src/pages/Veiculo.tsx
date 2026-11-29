@@ -68,6 +68,8 @@ import {
 } from '@/lib/image-utils'
 import { coverPositionRef, onCoverPositionLoad } from '@/lib/image-cover-position'
 import { buildVehicleTitle, getVersaoComplementar } from '@/lib/vehicle-title'
+import { SimulacaoContatoCampos } from '@/components/SimulacaoContatoCampos'
+import { contatoValido, registrarSimulacaoComLead } from '@/services/simulacao-lead'
 
 function extractFirstPhoto(fotos: any): string | null {
   if (!Array.isArray(fotos)) return null
@@ -106,6 +108,8 @@ export default function Veiculo() {
   // Simulation state
   const [simEntrada, setSimEntrada] = useState('')
   const [simParcelas, setSimParcelas] = useState('48')
+  const [simContato, setSimContato] = useState({ nome: '', telefone: '' })
+  const [simEnviando, setSimEnviando] = useState(false)
 
   useEffect(() => {
     if (!id) return
@@ -203,16 +207,18 @@ export default function Veiculo() {
   }
 
   const handleSimulationWhatsApp = async () => {
-    const entryPercent = vehicle.preco_venda
-      ? ((parseFloat(simEntrada) || 0) / vehicle.preco_venda) * 100
-      : 0
+    if (!contatoValido(simContato) || simEnviando) return
+    setSimEnviando(true)
+    const entradaNum = parseFloat(simEntrada) || 0
+    const entryPercent = vehicle.preco_venda ? (entradaNum / vehicle.preco_venda) * 100 : 0
 
-    await supabase.from('simulacoes').insert({
-      veiculo_id: vehicle.id,
-      valor_carro: vehicle.preco_venda,
-      entrada_percentual: entryPercent,
-      prazo_meses: parseInt(simParcelas),
-      status: 'Pendente',
+    await registrarSimulacaoComLead(simContato, {
+      veiculo: vehicle,
+      valorCarro: vehicle.preco_venda || 0,
+      entrada: entradaNum,
+      parcelas: parseInt(simParcelas),
+      parcelaEstimada: simParcela,
+      pagina: '/veiculo',
     })
 
     trackSimulation(vehicle.preco_venda, entryPercent, simParcelas)
@@ -224,6 +230,7 @@ export default function Veiculo() {
       isSimulacao: true,
       simDetails: { entrada: simEntrada, parcelas: simParcelas },
     })
+    setSimEnviando(false)
   }
 
   const handleShare = async () => {
@@ -559,12 +566,23 @@ export default function Veiculo() {
                           </p>
                         </div>
                       )}
+                      <SimulacaoContatoCampos
+                        valor={simContato}
+                        onChange={setSimContato}
+                        idPrefixo="sim-veiculo"
+                      />
                       <Button
                         className="w-full h-14 text-lg font-bold bg-[#25D366] hover:bg-[#20bd5a] text-white uppercase tracking-wide"
                         onClick={handleSimulationWhatsApp}
+                        disabled={!contatoValido(simContato) || simEnviando}
                       >
-                        Simule Agora
-                      </Button>{' '}
+                        {simEnviando ? 'Enviando...' : 'Simule Agora'}
+                      </Button>
+                      {!contatoValido(simContato) && (
+                        <p className="text-xs text-center text-muted-foreground">
+                          Preencha seu nome e WhatsApp (com DDD) para enviar.
+                        </p>
+                      )}
                     </div>
                   </DialogContent>
                 </Dialog>

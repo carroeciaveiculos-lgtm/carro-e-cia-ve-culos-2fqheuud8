@@ -4,6 +4,8 @@ import { Button } from '@/components/ui/button'
 import { trackConversion, trackSimulation } from '@/lib/tracking'
 import { supabase } from '@/lib/supabase/client'
 import { handleCommercialCTA } from '@/lib/cta-router'
+import { SimulacaoContatoCampos } from '@/components/SimulacaoContatoCampos'
+import { contatoValido, registrarSimulacaoComLead } from '@/services/simulacao-lead'
 import { Input } from '@/components/ui/input'
 import {
   Select,
@@ -18,11 +20,13 @@ export default function FinanciamentoAuto() {
   const [selectedVeiculo, setSelectedVeiculo] = useState<any>(null)
   const [entrada, setEntrada] = useState('')
   const [parcelas, setParcelas] = useState('48')
+  const [contato, setContato] = useState({ nome: '', telefone: '' })
+  const [enviando, setEnviando] = useState(false)
 
   useEffect(() => {
     supabase
       .from('veiculos')
-      .select('id, marca, modelo, preco_venda')
+      .select('id, marca, modelo, ano_modelo, preco_venda')
       .eq('status', 'disponivel')
       .limit(100)
       .then(({ data }) => {
@@ -35,17 +39,19 @@ export default function FinanciamentoAuto() {
   const parcelaEstimada = valorFinanciado > 0 ? (valorFinanciado * 1.5) / parseInt(parcelas) : 0
 
   const handleSimular = async () => {
+    if (!contatoValido(contato) || enviando) return
+    setEnviando(true)
     trackConversion('whatsapp')
-    if (selectedVeiculo) {
-      await supabase.from('simulacoes').insert({
-        veiculo_id: selectedVeiculo.id,
-        valor_carro: precoBase,
-        entrada_percentual: ((parseFloat(entrada) || 0) / precoBase) * 100,
-        prazo_meses: parseInt(parcelas),
-        status: 'Pendente',
-      })
-      trackSimulation(precoBase, ((parseFloat(entrada) || 0) / precoBase) * 100, parcelas)
-    }
+    const entradaNum = parseFloat(entrada) || 0
+    await registrarSimulacaoComLead(contato, {
+      veiculo: selectedVeiculo,
+      valorCarro: precoBase,
+      entrada: entradaNum,
+      parcelas: parseInt(parcelas),
+      parcelaEstimada,
+      pagina: window.location.pathname,
+    })
+    if (selectedVeiculo) trackSimulation(precoBase, (entradaNum / precoBase) * 100, parcelas)
 
     await handleCommercialCTA({
       vehicle: selectedVeiculo,
@@ -54,6 +60,7 @@ export default function FinanciamentoAuto() {
       isSimulacao: true,
       simDetails: { entrada, parcelas },
     })
+    setEnviando(false)
   }
 
   const passos = [
@@ -231,13 +238,23 @@ export default function FinanciamentoAuto() {
                 </p>
               </div>
 
+              <div className="mt-6">
+                <SimulacaoContatoCampos valor={contato} onChange={setContato} idPrefixo="sim-fin" />
+              </div>
+
               <Button
                 size="lg"
                 className="w-full mt-4 bg-red-600 hover:bg-red-700"
                 onClick={handleSimular}
+                disabled={!contatoValido(contato) || enviando}
               >
-                ENVIAR SIMULAÇÃO PELO WHATSAPP
+                {enviando ? 'ENVIANDO...' : 'ENVIAR SIMULAÇÃO PELO WHATSAPP'}
               </Button>
+              {!contatoValido(contato) && (
+                <p className="text-xs text-center text-muted-foreground mt-2">
+                  Preencha seu nome e WhatsApp (com DDD) para enviar.
+                </p>
+              )}
             </div>
 
             <div className="prose prose-lg dark:prose-invert">
