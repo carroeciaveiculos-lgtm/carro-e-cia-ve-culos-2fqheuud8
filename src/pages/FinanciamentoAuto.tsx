@@ -26,7 +26,7 @@ export default function FinanciamentoAuto() {
   useEffect(() => {
     supabase
       .from('veiculos')
-      .select('id, marca, modelo, ano_modelo, preco_venda')
+      .select('id, marca, modelo, ano_fabricacao, ano_modelo, preco_venda')
       .eq('status', 'disponivel')
       .limit(100)
       .then(({ data }) => {
