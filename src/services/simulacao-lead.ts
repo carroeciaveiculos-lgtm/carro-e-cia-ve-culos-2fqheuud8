@@ -58,14 +58,13 @@ export async function registrarSimulacaoComLead(
   const veiculoTexto = nomeVeiculo(sim.veiculo)
   const entradaPercentual = sim.valorCarro ? (sim.entrada / sim.valorCarro) * 100 : 0
 
-  const resumo = [
-    `Simulação de financiamento pelo site (${sim.pagina}):`,
+  const resumo = `Simulação de financiamento pelo site (${sim.pagina}): ${[
     veiculoTexto ? `veículo ${veiculoTexto} (${moeda(sim.valorCarro)})` : null,
     `entrada ${moeda(sim.entrada)}`,
     `${sim.parcelas}x${sim.parcelaEstimada ? ` de cerca de ${moeda(sim.parcelaEstimada)}` : ''}`,
   ]
     .filter(Boolean)
-    .join(', ')
+    .join(', ')}`
 
   const gravarSimulacao = sim.veiculo?.id
     ? supabase.from('simulacoes').insert({

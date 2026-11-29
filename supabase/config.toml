@@ -275,6 +275,10 @@ verify_jwt = true
 [functions.clara-retomada-cron]
 verify_jwt = false
 
+# Clara chama quem simulou no site e nao escreveu em 5 min (29/11/2026); valida x-internal-secret.
+[functions.simulador-clara-cron]
+verify_jwt = false
+
 # FIPE do estoque (Fase 1, 09/10/2026): cron diario 07h; valida x-internal-secret no codigo.
 [functions.fipe-atualizar-estoque]
 verify_jwt = false
