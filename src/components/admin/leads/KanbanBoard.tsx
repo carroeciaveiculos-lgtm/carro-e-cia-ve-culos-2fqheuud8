@@ -26,7 +26,11 @@ import { ScrollArea } from '@/components/ui/scroll-area'
 const COLUMNS = [
   { id: 'novo', title: 'Lead', color: 'border-blue-200 bg-blue-50 text-blue-800' },
   { id: 'em_contato', title: 'Em Contato', color: 'border-amber-200 bg-amber-50 text-amber-800' },
-  { id: 'agendamento', title: 'Agendamentos', color: 'border-purple-200 bg-purple-50 text-purple-800' },
+  {
+    id: 'agendamento',
+    title: 'Agendamentos',
+    color: 'border-purple-200 bg-purple-50 text-purple-800',
+  },
   { id: 'visita', title: 'Visitas', color: 'border-indigo-200 bg-indigo-50 text-indigo-800' },
   { id: 'fechado', title: 'Vendas', color: 'border-green-200 bg-green-50 text-green-800' },
   { id: 'perdido', title: 'Perdido', color: 'border-red-200 bg-red-50 text-red-800' },
@@ -65,15 +69,21 @@ export function KanbanBoard({
       return { label: 'WhatsApp', className: 'bg-green-100 text-green-700' }
     if (o.includes('facebook_ads') || o.includes('instagram_ads'))
       return { label: 'Meta Ads', className: 'bg-indigo-100 text-indigo-700' }
-    if (o.includes('instagram')) return { label: 'Instagram', className: 'bg-pink-100 text-pink-700' }
+    if (o.includes('instagram'))
+      return { label: 'Instagram', className: 'bg-pink-100 text-pink-700' }
     if (o.includes('facebook')) return { label: 'Facebook', className: 'bg-blue-100 text-blue-700' }
     if (o.includes('mercado livre') || o.includes('mercadolivre'))
       return { label: 'Mercado Livre', className: 'bg-yellow-100 text-yellow-700' }
     if (o.includes('webmotors')) return { label: 'Webmotors', className: 'bg-red-100 text-red-700' }
-    if (o.includes('icarros')) return { label: 'iCarros', className: 'bg-orange-100 text-orange-700' }
-    if (o.includes('meta_lead_ads')) return { label: 'Meta Lead Ads', className: 'bg-indigo-100 text-indigo-700' }
-    if (o.includes('google_ads')) return { label: 'Google Ads', className: 'bg-blue-100 text-blue-700' }
+    if (o.includes('icarros'))
+      return { label: 'iCarros', className: 'bg-orange-100 text-orange-700' }
+    if (o.includes('meta_lead_ads'))
+      return { label: 'Meta Lead Ads', className: 'bg-indigo-100 text-indigo-700' }
+    if (o.includes('google_ads'))
+      return { label: 'Google Ads', className: 'bg-blue-100 text-blue-700' }
     if (o.includes('manual')) return { label: 'Manual', className: 'bg-slate-100 text-slate-600' }
+    if (o === 'site_simulador')
+      return { label: 'Simulador', className: 'bg-amber-100 text-amber-700' }
     if (o.includes('site') || !o || o === '/' || o.startsWith('/'))
       return { label: 'Site', className: 'bg-slate-100 text-slate-600' }
     return { label: origem || source || 'Outro', className: 'bg-slate-100 text-slate-600' }
@@ -183,7 +193,8 @@ export function KanbanBoard({
                   const canal = getChannelBadge(lead.origem, lead.source)
                   const agendamento = agendamentosMap[lead.id]
                   const agendamentoAtrasado =
-                    agendamento?.status === 'agendado' && new Date(agendamento.data_hora) < new Date()
+                    agendamento?.status === 'agendado' &&
+                    new Date(agendamento.data_hora) < new Date()
 
                   return (
                     <div

@@ -209,6 +209,18 @@ async function registrarReacao(reacao: any) {
   if (error) console.error('Falha ao gravar reação:', error.message)
 }
 
+// Telefone digitado num formulário → formas em que a Meta pode gravar o mesmo número.
+// Primeiro item = forma principal (55 + DDD + 8 dígitos, sem o 9, como a maioria dos leads do
+// WhatsApp); segundo = com o 9. Número que não parece celular/fixo do Brasil → só os dígitos.
+function variantesTelefoneBR(bruto: string): string[] {
+  let d = normalizarTelefone(bruto)
+  if (d.length === 10 || d.length === 11) d = `55${d}`
+  if (!d.startsWith('55') || (d.length !== 12 && d.length !== 13)) return d ? [d] : []
+  if (d.length === 13 && d[4] === '9') return [`${d.slice(0, 4)}${d.slice(5)}`, d]
+  if (d.length === 12 && /[6-9]/.test(d[4])) return [d, `${d.slice(0, 4)}9${d.slice(4)}`]
+  return [d]
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders })
@@ -873,25 +885,40 @@ Deno.serve(async (req: Request) => {
     }
 
     if (payload.nome && payload.telefone && !payload.object) {
-      const cleanTelefone = normalizarTelefone(payload.telefone)
-      const leadExistente = await encontrarLeadAtivo(supabase, {
-        telefone: cleanTelefone,
-        email: payload.email || null,
-      })
+      const origemForm = payload.origem || 'site_formulario'
+      // Simulador de financiamento (28/11/2026): o cliente digita "(34) 99999-9999", mas a Meta
+      // grava quem chama no WhatsApp quase sempre com 55 + DDD + 8 dígitos, sem o 9 (124 de 151
+      // leads em 120 dias). Guardar no mesmo formato faz a conversa que vier depois cair NESTE
+      // lead, em vez de criar outro. Procura as duas formas antes de criar.
+      const variantes = origemForm === 'site_simulador' ? variantesTelefoneBR(payload.telefone) : []
+      const cleanTelefone = variantes[0] || normalizarTelefone(payload.telefone)
+      let leadExistente: Awaited<ReturnType<typeof encontrarLeadAtivo>> = null
+      for (const tel of variantes.length ? variantes : [cleanTelefone]) {
+        leadExistente = await encontrarLeadAtivo(supabase, {
+          telefone: tel,
+          email: payload.email || null,
+        })
+        if (leadExistente) break
+      }
+      const textoExtra =
+        typeof payload.observacoes === 'string' ? payload.observacoes.slice(0, 1000) : ''
+      const veiculoId =
+        typeof payload.veiculo_id === 'string' && /^[0-9a-f-]{36}$/i.test(payload.veiculo_id)
+          ? payload.veiculo_id
+          : null
 
       const { data: newLead, error } = leadExistente
         ? await supabase
             .from('leads')
             .update({
               veiculo_interesse: payload.veiculo_interesse || undefined,
-              observacoes: anexarNotaContato(
-                leadExistente.observacoes,
-                payload.origem || 'site_formulario',
-              ),
+              observacoes: [anexarNotaContato(leadExistente.observacoes, origemForm), textoExtra]
+                .filter(Boolean)
+                .join('\n'),
               updated_at: new Date().toISOString(),
             })
             .eq('id', leadExistente.id)
-            .select()
+            .select('id')
             .single()
         : await supabase
             .from('leads')
@@ -899,16 +926,22 @@ Deno.serve(async (req: Request) => {
               nome: payload.nome,
               telefone: cleanTelefone,
               email: payload.email,
-              origem: payload.origem || 'site_formulario',
+              origem: origemForm,
               veiculo_interesse: payload.veiculo_interesse,
+              ...(veiculoId ? { veiculo_id: veiculoId } : {}),
+              ...(payload.campanha ? { campanha: String(payload.campanha).slice(0, 100) } : {}),
+              ...(textoExtra ? { observacoes: textoExtra } : {}),
+              ...(origemForm === 'site_simulador' ? { tipo: 'compra', temperatura: 'quente' } : {}),
               status: 'novo',
             })
-            .select()
+            .select('id')
             .single()
 
       if (error) throw error
 
-      return new Response(JSON.stringify({ success: true, lead: newLead }), {
+      // Só o id volta para o navegador (antes voltava a linha inteira do lead: quem mandasse o
+      // telefone de outra pessoa recebia os dados do lead dela).
+      return new Response(JSON.stringify({ success: true, lead_id: newLead?.id ?? null }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })
     }

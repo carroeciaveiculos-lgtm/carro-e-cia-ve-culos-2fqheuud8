@@ -29,6 +29,7 @@ const ORIGENS: Record<string, string> = {
   site_whatsapp: 'Site (botão WhatsApp)',
   site_formulario: 'Site (formulário)',
   site_consignacao: 'Site (consignação)',
+  site_simulador: 'Site (simulador de financiamento)',
   clara: 'Clara (WhatsApp)',
 }
 
