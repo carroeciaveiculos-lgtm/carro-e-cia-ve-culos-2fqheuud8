@@ -64,7 +64,7 @@ Isso quebra sincronizações de estoque, automações de leads, disparos de What
 | `aviso-lead-novo`               | Server-to-Server        | Chamada pela regra do banco ao criar lead; avisa o Pedro (template `aviso_novo_lead`); valida `x-internal-secret` |
 | `re-engagement-cron`            | Cron                    | Re-engagement de leads agendado                                            |
 | `public-inventory-feed`         | Public                  | Feed público de estoque para classificados                                 |
-| `send-whatsapp`                 | Server-to-Server        | Envio de mensagens WhatsApp disparado pelo CRM                             |
+| `send-whatsapp`                 | Server-to-Server        | Envio de WhatsApp pelo CRM; exige usuário do painel, service_role ou x-internal-secret (29/11/2026) |
 | `ai-sdr`                        | Server-to-Server        | SDR de IA processando leads                                                |
 | `crm-inventory-feed`            | Server-to-Server        | Feed de estoque para o CRM                                                 |
 | `lead-automation`               | Server-to-Server / Cron | Automação de leads (Brevo, follow-up)                                      |
