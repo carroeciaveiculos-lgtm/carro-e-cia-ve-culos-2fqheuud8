@@ -102,6 +102,8 @@ export const getShareText = (vehicle: any) => {
   )
 }
 
+// 30/11/2026 (autorizado pela Adriana): sem emojis. O redirecionamento wa.me → api.whatsapp.com
+// corrompia 💰📅🚗 em "�" no texto que chega à Clara. Os asteriscos (negrito) não estragam.
 export const getCommercialText = (
   vehicle: any,
   isSimulacao = false,
@@ -111,11 +113,11 @@ export const getCommercialText = (
   const name = `${vehicle.marca} ${vehicle.modelo}`.trim()
   if (isSimulacao && simDetails) {
     return sanitizeText(
-      `Olá! Tenho interesse em simular o financiamento do ${name} (${vehicle.ano_fabricacao}).\n\n💰 Valor: ${formatCurrency(vehicle.preco_venda || 0)}\n💵 Entrada: R$ ${simDetails.entrada || '0'}\n📅 Parcelas: ${simDetails.parcelas}x`,
+      `Olá! Tenho interesse em simular o financiamento do ${name} (${vehicle.ano_fabricacao}).\n\nValor: ${formatCurrency(vehicle.preco_venda || 0)}\nEntrada: R$ ${simDetails.entrada || '0'}\nParcelas: ${simDetails.parcelas}x`,
     )
   }
   return sanitizeText(
-    `🚗 *Oportunidade Imperdível!*\n\nOlá! Tenho interesse no veículo:\n*${name}*\n📅 Ano: ${vehicle.ano_fabricacao}/${vehicle.ano_modelo}\n🛣️ KM: ${vehicle.quilometragem ? vehicle.quilometragem.toLocaleString('pt-BR') : 'Excelente km'}\n💰 Valor: ${formatCurrency(vehicle.preco_venda || 0)}`,
+    `*Oportunidade Imperdível!*\n\nOlá! Tenho interesse no veículo:\n*${name}*\nAno: ${vehicle.ano_fabricacao}/${vehicle.ano_modelo}\nKM: ${vehicle.quilometragem ? vehicle.quilometragem.toLocaleString('pt-BR') : 'Excelente km'}\nValor: ${formatCurrency(vehicle.preco_venda || 0)}`,
   )
 }
 
@@ -191,7 +193,8 @@ export const handleCommercialCTA = async ({
   trackWhatsAppClick('Luiz', ctaType, vehicle?.id)
   trackCTAClick(ctaType, source)
 
-  const message = getCommercialText(vehicle, isSimulacao, simDetails) + buildRefTag(source, ctaType, vehicle)
+  const message =
+    getCommercialText(vehicle, isSimulacao, simDetails) + buildRefTag(source, ctaType, vehicle)
   const whatsappUrl = getWhatsAppLink(message)
 
   // Navigate using location.href to avoid popup blockers and ensure robust delivery
