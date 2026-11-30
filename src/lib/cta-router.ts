@@ -5,9 +5,12 @@ import { obterAtribuicaoAnuncio } from '@/lib/ad-tracking'
 export const formatCurrency = (val: number) =>
   new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(val)
 
-export const sanitizeText = (text: string): string => {
+// manterQuebras (30/11/2026, pedido da Adriana): s\u00F3 as mensagens de WhatsApp (getCommercialText)
+// mant\u00EAm as quebras de linha. Descri\u00E7\u00E3o do ve\u00EDculo, SEO e texto de compartilhar seguem em uma
+// linha s\u00F3, como antes.
+export const sanitizeText = (text: string, manterQuebras = false): string => {
   if (!text) return ''
-  return text
+  const limpo = text
     .replace(/\uFEFF/g, '')
     .replace(/[\u200B-\u200D\uFEFF]/g, '')
     .replace(/\uFFFD/g, '')
@@ -26,7 +29,12 @@ export const sanitizeText = (text: string): string => {
     .replace(/â€/g, '"')
     .replace(/'/g, "'")
     .replace(/'/g, "'")
-    .replace(/\s+/g, ' ')
+  if (!manterQuebras) return limpo.replace(/\s+/g, ' ').trim()
+  return limpo
+    .split(/\r?\n/)
+    .map((linha) => linha.replace(/\s+/g, ' ').trim())
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
     .trim()
 }
 
@@ -114,10 +122,12 @@ export const getCommercialText = (
   if (isSimulacao && simDetails) {
     return sanitizeText(
       `Olá! Tenho interesse em simular o financiamento do ${name} (${vehicle.ano_fabricacao}).\n\nValor: ${formatCurrency(vehicle.preco_venda || 0)}\nEntrada: R$ ${simDetails.entrada || '0'}\nParcelas: ${simDetails.parcelas}x`,
+      true,
     )
   }
   return sanitizeText(
     `*Oportunidade Imperdível!*\n\nOlá! Tenho interesse no veículo:\n*${name}*\nAno: ${vehicle.ano_fabricacao}/${vehicle.ano_modelo}\nKM: ${vehicle.quilometragem ? vehicle.quilometragem.toLocaleString('pt-BR') : 'Excelente km'}\nValor: ${formatCurrency(vehicle.preco_venda || 0)}`,
+    true,
   )
 }
 

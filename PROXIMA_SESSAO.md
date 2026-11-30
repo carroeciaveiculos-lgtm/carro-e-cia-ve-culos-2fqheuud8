@@ -5,11 +5,11 @@ Substitui: 29/11/2026
 
 ## PROMPT PARA A PRÓXIMA SESSÃO (30/11/2026)
 
-Hash de referência: conferir `git log --oneline -1` contra o merge do PR `chore/memoria-emojis` (depois de `11bdd71`).
+Hash de referência: conferir `git log --oneline -1` contra o merge do PR #65 (`fix/whatsapp-quebra-linha`).
 
 **Ação da Adriana:**
-1. ~~Emojis~~ **feito em 30/11/2026, PR #63 (`11bdd71`)**: tirados dos 2 textos de WhatsApp (`getCommercialText`). Obs.: o
-   `sanitizeText` junta as quebras de linha num texto corrido (já era assim antes; não mexido).
+1. ~~Emojis~~ **feito em 30/11/2026, PR #63 (`11bdd71`)**: tirados dos 2 textos de WhatsApp (`getCommercialText`). Quebras de linha
+   nas 2 mensagens: **feito em 30/11/2026, PR #65** (`sanitizeText(texto, true)` só em `getCommercialText`).
 2. Datas de saída dos 32 carros antigos (planilha) ou deixar "—"; Parte B (3 posts/dia: "3 imagens", horários, Stories);
    campanha CTWA e orçamento; capas de 33 carros; confirmar GHU2B54, SYI6C55, TCQ0B23.
 

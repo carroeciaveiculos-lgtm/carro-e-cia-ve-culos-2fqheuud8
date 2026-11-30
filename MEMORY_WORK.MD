@@ -26,6 +26,8 @@ REGRA: não leia este arquivo inteiro. Leia o índice, escolha o bloco, use offs
 - Docs: `docs/plano-simulador-lead-e-posts-diarios.md` (Andamento 30/11).
 - PR #63 (`11bdd71`, no ar): emojis tirados dos textos de WhatsApp do simulador e do botão de interesse (`src/lib/cta-router.ts`);
   viravam "�" no redirecionamento wa.me → api.whatsapp.com. Opção (a) escolhida pela Adriana.
+- PR #65 (no ar): as 2 mensagens mantêm as quebras de linha (`sanitizeText` ganhou `manterQuebras`, usado só em
+  `getCommercialText`; descrição do veículo, SEO e compartilhar seguem em uma linha).
 
 ## [29/11/2026] Simulador vira lead, Clara chama em 5 min, send-whatsapp trancado (PRs #58–#60)
 
