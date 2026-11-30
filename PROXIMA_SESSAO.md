@@ -5,12 +5,11 @@ Substitui: 29/11/2026
 
 ## PROMPT PARA A PRÓXIMA SESSÃO (30/11/2026)
 
-Hash de referência: conferir `git log --oneline -1` contra o merge do PR desta atualização (chore/memoria-30-11).
+Hash de referência: conferir `git log --oneline -1` contra o merge do PR `chore/memoria-emojis` (depois de `11bdd71`).
 
 **Ação da Adriana:**
-1. Emojis do texto do simulador viram "�" (redirecionamento do wa.me): escolher **(a)** tirar os emojis
-   (`src/lib/cta-router.ts`, `getCommercialText`) ou **(b)** link direto `api.whatsapp.com/send` (`src/lib/whatsapp.ts`, afeta
-   todos os botões; testar no celular).
+1. ~~Emojis~~ **feito em 30/11/2026, PR #63 (`11bdd71`)**: tirados dos 2 textos de WhatsApp (`getCommercialText`). Obs.: o
+   `sanitizeText` junta as quebras de linha num texto corrido (já era assim antes; não mexido).
 2. Datas de saída dos 32 carros antigos (planilha) ou deixar "—"; Parte B (3 posts/dia: "3 imagens", horários, Stories);
    campanha CTWA e orçamento; capas de 33 carros; confirmar GHU2B54, SYI6C55, TCQ0B23.
 
@@ -38,8 +37,7 @@ Hash de referência: conferir `git log --oneline -1` contra o merge do PR desta 
   Também: `ano_fabricacao` em `/financiamento-auto` (texto do WhatsApp mostrava "(undefined)").
 - Artigo da Central de Ajuda "Atender leads que vieram do simulador de financiamento do site" (Vendas), 29/11; atualizado em 30/11 (envio automático ligado).
 - 2 rascunhos do RMY1D06 descartados (28/11). Data de saída dos 32 carros antigos NÃO preenchida (sem fonte confiável).
-- **Pendências dela:** emojis do texto do WhatsApp viram "�" no redirecionamento do wa.me (já era assim; opções: tirar os
-  emojis ou usar `api.whatsapp.com/send`); datas dos 32 carros (planilha ou "—"); Parte B (3 posts/dia); campanha CTWA;
+- **Pendências dela:** ~~emojis~~ (tirados em 30/11, PR #63); datas dos 32 carros (planilha ou "—"); Parte B (3 posts/dia); campanha CTWA;
   capas de 33 carros; GHU2B54, SYI6C55, TCQ0B23.
 - Beco sem saída: `bun run format` formata o REPOSITÓRIO INTEIRO (~120 arquivos). Formatar só os arquivos mexidos (`bunx oxfmt <arquivos>`).
 - Beco sem saída: screenshot do Chrome por MCP dá timeout neste PC; usar `find`/`get_page_text`. Portas 8080/8081 = CRM Nina; usar `bunx vite --port 8090`.
