@@ -24,6 +24,8 @@ REGRA: não leia este arquivo inteiro. Leia o índice, escolha o bloco, use offs
 - `send-whatsapp` trancado (PR #59): nenhuma chamada real nos logs de 29/11 11:49 → 30/11 11:47 UTC (só os 2 testes) —
   **pendente** conferir que Clara/painel não levam 401. `re-engagement-cron` manda direto à Meta, não passa por ele.
 - Docs: `docs/plano-simulador-lead-e-posts-diarios.md` (Andamento 30/11).
+- PR #63 (`11bdd71`, no ar): emojis tirados dos textos de WhatsApp do simulador e do botão de interesse (`src/lib/cta-router.ts`);
+  viravam "�" no redirecionamento wa.me → api.whatsapp.com. Opção (a) escolhida pela Adriana.
 
 ## [29/11/2026] Simulador vira lead, Clara chama em 5 min, send-whatsapp trancado (PRs #58–#60)
 
