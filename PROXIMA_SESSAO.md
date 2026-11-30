@@ -1,7 +1,28 @@
 # Próxima sessão — Carro e Cia Veículos
 
-Atualizado em: 29/11/2026
-Substitui: 27/11/2026
+Atualizado em: 30/11/2026
+Substitui: 29/11/2026
+
+## PROMPT PARA A PRÓXIMA SESSÃO (30/11/2026)
+
+Hash de referência: conferir `git log --oneline -1` contra o merge do PR desta atualização (chore/memoria-30-11).
+
+**Ação da Adriana:**
+1. Emojis do texto do simulador viram "�" (redirecionamento do wa.me): escolher **(a)** tirar os emojis
+   (`src/lib/cta-router.ts`, `getCommercialText`) ou **(b)** link direto `api.whatsapp.com/send` (`src/lib/whatsapp.ts`, afeta
+   todos os botões; testar no celular).
+2. Datas de saída dos 32 carros antigos (planilha) ou deixar "—"; Parte B (3 posts/dia: "3 imagens", horários, Stories);
+   campanha CTWA e orçamento; capas de 33 carros; confirmar GHU2B54, SYI6C55, TCQ0B23.
+
+**Andamento meu (conferir no início):**
+- 1º envio real do `simulador-clara-cron`: `select status, created_at from marketing_logs where tipo='simulador_clara_template'`.
+  Em 30/11 ~11:50 UTC: **0 linhas** (nenhum lead `site_simulador` desde que ligou em 29/11 17:00 UTC). Status `aceito_meta` = ok.
+- Trava do `send-whatsapp` (PR #59): logs de 29/11 11:49 → 30/11 11:47 UTC só têm as 2 chamadas do meu teste (401 e 400);
+  **nenhuma chamada real ainda** (nem Clara/`ai-sdr`, nem painel). Conferir em `logs` (source `function_edge_logs`,
+  `event_message like '%send-whatsapp%'`): procurar 401 vindo de uso real. A mensagem da Clara de 30/11 10:00 veio do
+  `re-engagement-cron`, que manda direto à Meta (não passa pelo `send-whatsapp`).
+- Artigo da Central de Ajuda do simulador atualizado em 30/11: envio automático em 5 min **ligado** (backup do texto antigo
+  na scratchpad da sessão).
 
 ## SESSÃO 28–29/11/2026 — simulador vira lead, Clara chama em 5 min, send-whatsapp trancado (PRs #58–#60)
 
@@ -10,12 +31,12 @@ Substitui: 27/11/2026
   formulário do `receive-leads` devolve só `lead_id`. Selo "Simulador" no Kanban. **Teste real 29/11:** lead criado, aviso ao
   Pedro aceito pela Meta, lead e simulação de teste apagados.
 - **PR #59 (no ar 29/11):** `send-whatsapp` só aceita usuário do painel (em `usuarios`, não bloqueado), chave service_role ou
-  `x-internal-secret`. Testado: sem auth = 401; com segredo e sem `to` = 400. **Falta conferir** chamadas reais da Clara/painel nos logs.
+  `x-internal-secret`. Testado: sem auth = 401; com segredo e sem `to` = 400. Chamadas reais: nenhuma até 30/11 11:47 UTC (ver prompt acima).
 - **PR #60 (no ar 29/11):** modelo `simulacao_site_clara` (APROVADO pela Meta, Utilidade, id 1476292330585679) enviado pela
   function `simulador-clara-cron` a quem simulou e não escreveu em 5 min (1 vez por lead, janela 5–60 min). Cron
   `simulador-clara-cron-job` a cada minuto (migration `20261129164549`). Rollback: `select cron.unschedule('simulador-clara-cron-job');`.
   Também: `ano_fabricacao` em `/financiamento-auto` (texto do WhatsApp mostrava "(undefined)").
-- Artigo da Central de Ajuda "Atender leads que vieram do simulador de financiamento do site" (Vendas), 29/11.
+- Artigo da Central de Ajuda "Atender leads que vieram do simulador de financiamento do site" (Vendas), 29/11; atualizado em 30/11 (envio automático ligado).
 - 2 rascunhos do RMY1D06 descartados (28/11). Data de saída dos 32 carros antigos NÃO preenchida (sem fonte confiável).
 - **Pendências dela:** emojis do texto do WhatsApp viram "�" no redirecionamento do wa.me (já era assim; opções: tirar os
   emojis ou usar `api.whatsapp.com/send`); datas dos 32 carros (planilha ou "—"); Parte B (3 posts/dia); campanha CTWA;

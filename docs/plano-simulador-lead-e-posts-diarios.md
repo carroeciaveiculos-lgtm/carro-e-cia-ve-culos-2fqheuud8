@@ -128,6 +128,10 @@ rótulo em `aviso-lead-novo` e `daily-report-cron`, rótulo no painel de leads. 
   de financiamento que você fez no nosso site para o {{2}}. ..." + botões "Quero continuar" / "Não tenho
   interesse". **Ainda não é enviado por nada.** Regra confirmada pela Adriana: esperar **5 minutos** e só mandar
   se o cliente não tiver escrito. Pré-requisito: corrigir a falta de senha do `send-whatsapp` (próximo PR).
+- **29/11/2026:** modelo aprovado; envio automático em 5 min **ligado** (PR #60, cron `simulador-clara-cron-job`). Fecha as
+  pendências de 28/11 acima ("ainda não é enviado", "pré-requisito send-whatsapp" — PR #59 no ar).
+- **30/11/2026:** artigo da Central de Ajuda atualizado (envio ligado). Nenhum envio real ainda (0 leads do simulador desde 29/11
+  17:00 UTC); nenhuma chamada real ao `send-whatsapp` nos logs desde a trava. Ambos a conferir na próxima sessão.
 
 ## Decisões da Adriana [?]
 
