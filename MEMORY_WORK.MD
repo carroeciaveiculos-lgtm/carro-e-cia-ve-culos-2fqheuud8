@@ -1,7 +1,7 @@
 # ÍNDICE — MEMORY_WORK Carro e Cia
 
 > ESTADO ATUAL: leia `PROXIMA_SESSAO.md` primeiro. Este arquivo é histórico.
-> Última sessão registrada: 29/11/2026.
+> Última sessão registrada: 30/11/2026.
 
 | Bloco | Conteúdo |
 |---|---|
@@ -16,6 +16,14 @@ REGRA: não leia este arquivo inteiro. Leia o índice, escolha o bloco, use offs
 ---
 
 # Memória de trabalho — Carro e Cia
+
+## [30/11/2026] Fechamento: artigo do simulador atualizado, conferência de logs
+
+- Artigo da Central de Ajuda do simulador: passo 4 e dependências dizem que a Clara chama sozinha em 5 min (ligado 29/11).
+- `simulador-clara-cron`: 0 envios até 30/11 ~11:50 UTC (nenhum lead do simulador desde que ligou) — **pendente** confirmar o 1º.
+- `send-whatsapp` trancado (PR #59): nenhuma chamada real nos logs de 29/11 11:49 → 30/11 11:47 UTC (só os 2 testes) —
+  **pendente** conferir que Clara/painel não levam 401. `re-engagement-cron` manda direto à Meta, não passa por ele.
+- Docs: `docs/plano-simulador-lead-e-posts-diarios.md` (Andamento 30/11).
 
 ## [29/11/2026] Simulador vira lead, Clara chama em 5 min, send-whatsapp trancado (PRs #58–#60)
 
