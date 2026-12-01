@@ -67,6 +67,7 @@ Isso quebra sincronizações de estoque, automações de leads, disparos de What
 | `send-whatsapp`                 | Server-to-Server        | Envio de WhatsApp pelo CRM; exige usuário do painel, service_role ou x-internal-secret (29/11/2026) |
 | `ai-sdr`                        | Server-to-Server        | SDR de IA processando leads                                                |
 | `crm-inventory-feed`            | Server-to-Server        | Feed de estoque para o CRM                                                 |
+| `nina-estoque`                  | Server-to-Server        | Ponte de estoque com o CRM Nina (01/12/2026): `ler` e `gravar` (carro novo só como rascunho, sem publicar); valida `x-nina-estoque-secret` contra o secret próprio `NINA_ESTOQUE_SECRET` |
 | `lead-automation`               | Server-to-Server / Cron | Automação de leads (Brevo, follow-up)                                      |
 | `sync-plataforma`               | Server-to-Server / Cron | Sincronização genérica de plataforma                                       |
 | `send-lead-email`               | Server-to-Server        | Envio de email de lead                                                     |

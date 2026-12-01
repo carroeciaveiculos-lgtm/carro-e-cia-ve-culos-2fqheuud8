@@ -185,6 +185,10 @@ verify_jwt = false
 [functions.crm-inventory-feed]
 verify_jwt = false
 
+# Ponte de estoque com o CRM Nina (01/12/2026): valida x-nina-estoque-secret no código
+[functions.nina-estoque]
+verify_jwt = false
+
 [functions.lead-automation]
 verify_jwt = false
 
