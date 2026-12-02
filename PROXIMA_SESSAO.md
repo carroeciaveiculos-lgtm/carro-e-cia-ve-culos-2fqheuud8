@@ -1,7 +1,30 @@
 # Próxima sessão — Carro e Cia Veículos
 
-Atualizado em: 30/11/2026
-Substitui: 29/11/2026
+Atualizado em: 02/12/2026
+Substitui: 30/11/2026
+
+## SESSÃO 01–02/12/2026 — bloco 6 da etapa 2: a Nina publica carro (`nina-estoque`)
+
+Estado em 02/12/2026: branch `feat/nina-estoque-publicar`, commit `5f126f5` (+ commit de memória). `origin/main` = `efa8f4d`
+(merge do PR #66, feito em outra sessão: `nina-estoque` com `ler` e `gravar`).
+
+- **O que foi feito (commit `5f126f5`):** 7 ações novas na `nina-estoque` (`url_foto`, `consultar_placa`, `mapear`,
+  `ler_mapeamento`, `opcoes_mapeamento`, `confirmar_mapeamento`, `publicar`) + `gravar` aceita `url_fipe`/`historico_fipe`.
+  Miolo de 6 functions do painel movido para `_shared/` (duas portas, um miolo) — **merge publica TODAS as functions**.
+  Pedido revisado e diferenças em `docs/pedido-nina-estoque-bloco6.md`; regras em `docs/edge-functions-rules.md`.
+- **Autorizado em 02/12:** A (push + PR), B (CORS do R2), C0 (publicar só a `nina-estoque` da branch), C (teste com carro
+  real), D (merge), conferir o admin depois do merge, atualizar memória. Andamento: ver relatório da sessão / PR.
+- **Plano do teste (C):** ver tabela "o que reage ao publicar" no relatório de 01/12 — publicar logo após uma rodada do
+  `ml-sync` (:x1), depois `exibir_no_site=false` (fila do ML vira `closed`), status `excluido`, apagar `ml_listings` e a linha
+  do carro em `social_esteira`; descrição "CARRO DE TESTE"; evitar 7h e 8h.
+- **Decisões abertas da Adriana:** limite Diamante (15) não conferido pela ponte (vem do PR #66); `consultar-placa` do painel
+  ainda inventa dados sem token (fora deste PR); pasta não rastreada `ERP Financeiro Carro e Cia Motors/` (o que é?).
+- Conferido em 01/12: `send-whatsapp` trancado recebe uso real (5 POST = 200 em 30/11 15:03 UTC) — **fecha** a pendência de
+  30/11. `simulador-clara-cron`: ainda 0 envios (0 leads do simulador desde 29/11).
+- Beco sem saída: script Python no Windows grava CRLF (`wm-mapeamento.ts` ficou CRLF) — usar `newline='
+'` ou conferir com `file`.
+- Beco sem saída: `bun run lint` (oxlint) NÃO analisa `supabase/functions/` — "0 erros" não prova nada sobre as functions.
+  Sintaxe delas: `bun build --no-bundle <arquivo> --outfile <scratchpad>`.
 
 ## PROMPT PARA A PRÓXIMA SESSÃO (30/11/2026)
 
