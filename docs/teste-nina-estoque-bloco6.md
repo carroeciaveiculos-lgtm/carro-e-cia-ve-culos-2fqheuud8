@@ -42,3 +42,16 @@ Criar o carro dispara o aviso de "veículo novo" no WhatsApp da equipe (autoriza
 ## O que mandar de volta
 
 O corpo de resposta de cada passo (pode cortar `data` da placa) e qualquer resposta diferente da esperada.
+
+## Resultado (02/12/2026, conferido pelo banco e pelos logs do site; horários UTC)
+
+- 13:52 consulta de placa (200). 13:54–13:55 8 × `url_foto` (200). 13:55:19 um 422 (pela ordem, o teste com PDF —
+  inferido, o log não mostra o corpo). 13:56:04 `gravar` criou o rascunho com 8 fotos e a descrição de teste;
+  13:56:06 aviso de "veículo novo" (200). 13:56:05 `publicar` antes de mapear = 422 (esperado).
+- 13:57–13:58 `mapear` e `confirmar_mapeamento`: Webmotors e NaPista `mapeado` + `confirmado_manualmente`.
+- 14:00:03 rodada do `ml-sync`. **14:01:05 `publicar`** (rascunho → disponível). **14:01:25 `gravar devolvido`**: o
+  banco ocultou o carro e fechou a fila do ML (`closed`, sem anúncio). Rodadas do `ml-sync` de 14:10 e 14:20 não acharam nada.
+  O carro ficou 20 s visível no site; a esteira (roda 14:00/14:15) não o pegou; nenhum envio a Webmotors/NaPista.
+- Limpeza (site): status `excluido`, linha de `ml_listings` apagada, remoção das 8 fotos do R2 reagendada
+  (`r2_limpeza_fila`, motivo `excluido`, 01/01/2027) — passar de `devolvido` para `excluido` cancela o agendamento
+  automático. Feed público do catálogo da Meta sem o carro.
