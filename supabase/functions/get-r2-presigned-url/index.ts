@@ -1,7 +1,6 @@
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts'
 import { createClient } from 'jsr:@supabase/supabase-js@2'
-import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3'
-import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
+import { gerarUrlEnvioR2 } from '../_shared/r2-url-envio.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -11,7 +10,6 @@ const corsHeaders = {
 }
 
 const ALLOWED_BUCKETS = ['media', 'veiculos-fotos', 'logos-e-imagens', 'site-assets']
-const R2_PUBLIC_BASE = 'https://imagens.carroeciamotors.com.br'
 
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') {
@@ -44,37 +42,12 @@ Deno.serve(async (req: Request) => {
       throw new Error(`Invalid bucket: ${bucket}`)
     }
 
-    const R2_ACCESS_KEY_ID = Deno.env.get('R2_ACCESS_KEY_ID')
-    const R2_SECRET_ACCESS_KEY = Deno.env.get('R2_SECRET_ACCESS_KEY')
-    const R2_ENDPOINT = Deno.env.get('R2_ENDPOINT')
-    const R2_BUCKET = Deno.env.get('R2_BUCKET') || 'carroeciamotors-imagens'
-
-    if (!R2_ACCESS_KEY_ID || !R2_SECRET_ACCESS_KEY || !R2_ENDPOINT) {
-      throw new Error('R2 credentials not configured')
-    }
-
-    const sanitizedFileName = fileName.replace(/[^a-zA-Z0-9._\-/]/g, '_')
-    const key = `${bucket}/${Date.now()}_${sanitizedFileName}`
-
-    const s3Client = new S3Client({
-      region: 'auto',
-      endpoint: R2_ENDPOINT,
-      credentials: {
-        accessKeyId: R2_ACCESS_KEY_ID,
-        secretAccessKey: R2_SECRET_ACCESS_KEY,
-      },
-      forcePathStyle: true,
-    })
-
-    const command = new PutObjectCommand({
-      Bucket: R2_BUCKET,
-      Key: key,
-      ContentType: fileType,
-    })
-
-    const presignedUrl = await getSignedUrl(s3Client, command, { expiresIn: 600 })
-
-    const publicUrl = `${R2_PUBLIC_BASE}/${key}`
+    // Miolo em _shared/r2-url-envio.ts (01/12/2026), o mesmo que a nina-estoque usa.
+    const {
+      uploadUrl: presignedUrl,
+      publicUrl,
+      key,
+    } = await gerarUrlEnvioR2(fileName, fileType, bucket)
 
     return new Response(
       JSON.stringify({

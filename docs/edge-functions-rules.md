@@ -67,11 +67,10 @@ Isso quebra sincronizações de estoque, automações de leads, disparos de What
 | `send-whatsapp`                 | Server-to-Server        | Envio de WhatsApp pelo CRM; exige usuário do painel, service_role ou x-internal-secret (29/11/2026) |
 | `ai-sdr`                        | Server-to-Server        | SDR de IA processando leads                                                |
 | `crm-inventory-feed`            | Server-to-Server        | Feed de estoque para o CRM                                                 |
-| `nina-estoque`                  | Server-to-Server        | Ponte de estoque com o CRM Nina (01/12/2026): `ler` e `gravar` (carro novo só como rascunho, sem publicar); valida `x-nina-estoque-secret` contra o secret próprio `NINA_ESTOQUE_SECRET` |
+| `nina-estoque`                  | Server-to-Server        | Ponte de estoque com o CRM Nina (01/12/2026): `ler` e `gravar` (carro novo só como rascunho; `gravar` aceita `url_fipe`/`historico_fipe` em `info_personalizadas`); bloco 6 (01/12/2026): `url_foto` (PUT assinado no R2, pasta `media`), `consultar_placa` (cache primeiro; sem `API_BRASIL_TOKEN` = 503, nunca simulação), `mapear`, `ler_mapeamento`, `opcoes_mapeamento`, `confirmar_mapeamento` (mesmo código do painel, em `_shared/`) e `publicar` (`disponivel` + `exibir_no_site=true` + fila do ML; só com mapeamento confirmado por pessoa nas duas plataformas). Detalhe em `docs/pedido-nina-estoque-bloco6.md`; valida `x-nina-estoque-secret` contra o secret próprio `NINA_ESTOQUE_SECRET` |
 | `lead-automation`               | Server-to-Server / Cron | Automação de leads (Brevo, follow-up)                                      |
 | `sync-plataforma`               | Server-to-Server / Cron | Sincronização genérica de plataforma                                       |
 | `send-lead-email`               | Server-to-Server        | Envio de email de lead                                                     |
-| `consultar-placa`               | Server-to-Server        | Consulta de placa via API Brasil                                           |
 | `consultar-cpf`                 | Server-to-Server        | Consulta de CPF via API Brasil                                             |
 | `enviar-para-assinatura`        | Server-to-Server        | Envio de contrato para assinatura                                          |
 | `gerar-pdf-contrato`            | Server-to-Server        | Geração de PDF de contrato                                                 |
@@ -122,11 +121,23 @@ Isso quebra sincronizações de estoque, automações de leads, disparos de What
 | `montar-post-veiculo` | Monta o carrossel de um veículo na fila de redes sociais (`social_posts`); só cria Rascunho por padrão; chamada pelo painel/automação autenticados (03/10/2026) |
 | `narrar-veiculo` | Narração dos vídeos de veículo. Etapa 1 (10/11/2026): só modo de ensaio, devolve áudio mudo com a duração estimada e NÃO chama a ElevenLabs; modo real = 501 até a Etapa 2. Chamada pelo painel autenticado. Ver `docs/video-narrado-padrao.md` |
 | `napista-confirmar-mapeamento` | Confirma modelo/versão NaPista escolhidos no diálogo de mapeamento do admin (declarada em 01/10/2026) |
+| `consultar-placa`         | Consulta de placa via API Brasil, botão do cadastro do veículo. Corrigido em 01/12/2026: este doc a listava como Server-to-Server, mas o `config.toml` sempre disse `true` e o único chamador é o painel logado |
 | `wm-catalog-fetch`        | Consulta de catálogo a partir do admin                                                                                                                   |
 | `gerar-vaga-ia`           | Gera título/descrição de vaga via IA, tela `/admin/vagas`                                                                                                |
 | `gerar-imagem-vaga`       | Gera imagem padrão de vaga via IA, tela `/admin/vagas`                                                                                                   |
 | `gerar-criativo-anuncio`  | Trata a foto (IA) do gerador de criativos de anúncio, aba "Marketing IA" do cadastro de veículo (28/09/2026) — só a foto, preço/km/texto nunca vêm da IA |
 | `ad-copy-generator`       | Gera textos de anúncio (Meta/Google/Orgânico) para veículo do estoque, aba "Criador de Anúncios" de `/admin/anuncios` (05/11/2026); lê o veículo no banco e valida limites e preço no código; só browser autenticado |
+
+> **Duas portas, um miolo (01/12/2026).** `get-r2-presigned-url`, `consultar-placa`,
+> `wm-mapear-veiculo`, `wm-confirmar-mapeamento`, `napista-mapear-veiculo` e
+> `napista-confirmar-mapeamento` continuam `true` e só o painel as chama. O código de
+> verdade delas mora em `_shared/` (`r2-url-envio.ts`, `consulta-placa.ts`,
+> `wm-mapeamento.ts`, `napista-mapeamento.ts`) e é o mesmo que a `nina-estoque`
+> (`false`, segredo próprio) usa. Mudou a regra num lugar, mudou para as duas. Onde as
+> portas diferem, é por opção explícita (`permitirSimulacao` na placa,
+> `checarNapista` na confirmação Webmotors). `_shared/catalogos-portais.ts` é **cópia**
+> de `src/services/catalogos-portais.ts` (o painel usa a de `src/`): as duas precisam
+> andar juntas.
 
 > `wm-sync` estava classificada aqui como Server-to-Server / Cron e declarada
 > `false` no `config.toml`, enquanto produção rodava `true`. O único chamador é
