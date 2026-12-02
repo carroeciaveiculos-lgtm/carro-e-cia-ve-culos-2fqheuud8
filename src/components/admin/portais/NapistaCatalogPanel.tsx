@@ -5,9 +5,9 @@ import { useToast } from '@/hooks/use-toast'
 import { syncNapistaCatalogo, type NapistaCatalogSyncResult } from '@/services/plataformas'
 import { NapistaPendenciasReview } from './NapistaPendenciasReview'
 
-// Só a etapa de catálogo (marcas/modelos/versões) existe até agora — a
-// publicação de anúncios de verdade (napista-sync) é a próxima etapa, ainda
-// não implementada. Ver docs/integracao-napista.md.
+// Catálogo de referência (marcas/modelos/versões) e pendências de mapeamento
+// do NaPista. A publicação dos anúncios é feita pelo napista-sync (log acima,
+// no mesmo bloco da plataforma). Ver docs/integracao-napista.md.
 export function NapistaCatalogPanel() {
   const [syncing, setSyncing] = useState(false)
   const [result, setResult] = useState<NapistaCatalogSyncResult | null>(null)
@@ -27,7 +27,11 @@ export function NapistaCatalogPanel() {
         variant: res.success ? 'default' : 'destructive',
       })
     } catch (err: any) {
-      toast({ title: 'Erro ao sincronizar catálogo', description: err.message, variant: 'destructive' })
+      toast({
+        title: 'Erro ao sincronizar catálogo',
+        description: err.message,
+        variant: 'destructive',
+      })
     } finally {
       setSyncing(false)
     }
@@ -38,9 +42,9 @@ export function NapistaCatalogPanel() {
   return (
     <div className="space-y-3">
       <p className="text-xs text-gray-500">
-        Publicação de anúncios no NaPista ainda não existe — isso só sincroniza o catálogo de
-        referência (marcas/modelos/versões) do NaPista pros veículos que temos em estoque,
-        passo necessário antes de publicar.
+        Atualiza o catálogo de referência do NaPista (marcas, modelos e versões) para os veículos do
+        estoque. Cada carro precisa estar ligado a uma versão desse catálogo antes de ser publicado
+        lá — os que ainda não estão aparecem abaixo, com o botão Remapear.
       </p>
 
       <Button size="sm" onClick={handleSync} disabled={syncing}>

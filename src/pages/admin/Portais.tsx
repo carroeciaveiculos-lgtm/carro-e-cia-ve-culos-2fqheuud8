@@ -848,6 +848,14 @@ export default function Portais() {
                 </AccordionTrigger>
                 <AccordionContent>
                   <PlatformSyncPanel platformSlug={p.slug} platformColor={p.cor || '#2563eb'} />
+                  {/* 02/12/2026: o painel de catálogo/pendências do NaPista (com o
+                      botão "Remapear") ficava só no bloco de plataformas SEM sync —
+                      como o NaPista sincroniza, ele nunca aparecia (achado da Nina). */}
+                  {p.slug === 'napista' && (
+                    <div className="border-t pt-4 mt-4">
+                      <NapistaCatalogPanel />
+                    </div>
+                  )}
                 </AccordionContent>
               </AccordionItem>
             ))}
@@ -865,15 +873,11 @@ export default function Portais() {
                   </span>
                 </AccordionTrigger>
                 <AccordionContent>
-                  {p.slug === 'napista' ? (
-                    <NapistaCatalogPanel />
-                  ) : (
-                    <p className="text-xs text-gray-500 px-1">
-                      Sem integração real com {p.nome} ainda — o botão de publicar aqui só marca uma
-                      flag interna, não avisa a plataforma. Nenhum anúncio é criado, atualizado ou
-                      removido lá de verdade.
-                    </p>
-                  )}
+                  <p className="text-xs text-gray-500 px-1">
+                    Sem integração real com {p.nome} ainda — o botão de publicar aqui só marca uma
+                    flag interna, não avisa a plataforma. Nenhum anúncio é criado, atualizado ou
+                    removido lá de verdade.
+                  </p>
                 </AccordionContent>
               </AccordionItem>
             ))}

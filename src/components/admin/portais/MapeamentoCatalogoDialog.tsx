@@ -130,7 +130,12 @@ export function MapeamentoCatalogoDialog({
   const onResolvidoRef = useRef(onResolvido)
   onResolvidoRef.current = onResolvido
 
-  const nomePlataforma = plataforma ? NOME_PLATAFORMA_MAPEAVEL[plataforma] : ''
+  // 02/12/2026: ao fechar, o pai zera "plataforma" antes de a animação de saída
+  // terminar e o texto virava "A precisa saber..." (achado da Nina). Guarda o
+  // último nome conhecido para a janela fechar com o texto inteiro.
+  const ultimoNomePlataforma = useRef('')
+  if (plataforma) ultimoNomePlataforma.current = NOME_PLATAFORMA_MAPEAVEL[plataforma]
+  const nomePlataforma = ultimoNomePlataforma.current
 
   // Nomes legíveis do que está mapeado (catálogo local da plataforma).
   const carregarNomes = useCallback(
