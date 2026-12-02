@@ -18,6 +18,8 @@ Substitui: 30/11/2026
 - **Pendente da Adriana:** gráfico de disco; canal do alerta (e-mail GitHub ou WhatsApp); **repositório está público**
   (é de propósito?); prazos de log (uso nas telas + LGPD); repetir com a Nina os 3 testes do painel (Remapear,
   placa do cache, 1 foto em rascunho) — interrompidos pela pane.
+- Beco sem saída: **não rodar `oxfmt` em `.md`** — em 02/12 ele quebrou crases e emendou palavras no
+  `PROXIMA_SESSAO.md` (desfeito antes do merge).
 
 ## SESSÃO 01–02/12/2026 — bloco 6 da etapa 2: a Nina publica carro (`nina-estoque`)
 
@@ -47,14 +49,12 @@ Estado em 02/12/2026: branch `feat/nina-estoque-publicar`, commit `5f126f5` (+ c
 Hash de referência: conferir `git log --oneline -1` contra o merge do PR #65 (`fix/whatsapp-quebra-linha`).
 
 **Ação da Adriana:**
-
 1. ~~Emojis~~ **feito em 30/11/2026, PR #63 (`11bdd71`)**: tirados dos 2 textos de WhatsApp (`getCommercialText`). Quebras de linha
    nas 2 mensagens: **feito em 30/11/2026, PR #65** (`sanitizeText(texto, true)` só em `getCommercialText`).
 2. Datas de saída dos 32 carros antigos (planilha) ou deixar "—"; Parte B (3 posts/dia: "3 imagens", horários, Stories);
    campanha CTWA e orçamento; capas de 33 carros; confirmar GHU2B54, SYI6C55, TCQ0B23.
 
 **Andamento meu (conferir no início):**
-
 - 1º envio real do `simulador-clara-cron`: `select status, created_at from marketing_logs where tipo='simulador_clara_template'`.
   Em 30/11 ~11:50 UTC: **0 linhas** (nenhum lead `site_simulador` desde que ligou em 29/11 17:00 UTC). Status `aceito_meta` = ok.
 - Trava do `send-whatsapp` (PR #59): logs de 29/11 11:49 → 30/11 11:47 UTC só têm as 2 chamadas do meu teste (401 e 400);
@@ -169,16 +169,17 @@ chegando de fato no WhatsApp do Pedro (precisa de agendamento real ou teste comb
 - **Artigo da Central de Ajuda:** aplicado em 25/11 depois do deploy, timestamp real `20261125162954` (arquivo renomeado na
   branch `chore/renomeia-migration-artigo-25-11`); passos 3 e 6 conferidos no banco.
 - **Bloco B — andamento (25/11/2026 ~20:50 UTC):** decisões dela: conta Meta carroeciaveiculos (templates na conta de
-  mensagens CRM*IA `1530053735172401`), resumo focado em leads, aviso só ao Pedro, aviso na hora. Templates `aviso_novo_lead`
+  mensagens CRM_IA `1530053735172401`), resumo focado em leads, aviso só ao Pedro, aviso na hora. Templates `aviso_novo_lead`
   e `resumo_diario_leads` criados e **APROVADOS (UTILITY)**; `teste_claude_apagar` apagado (sem uso no código). Funções
   `aviso-lead-novo` e `resumo-leads-cron` **no ar (PR #41, `fa697bb`)**, verify_jwt=false, ensaio 200 e sem segredo 401;
   números do ensaio batem com contagem direta. Gotcha: 1ª chamada pg_net estourou o timeout padrão de 5 s → usar 30 s.
   **Regra + cron APLICADOS (25/11 ~20:49 UTC, ela liberou a ferramenta):** `trg_aviso_lead_novo` em `leads` e cron
-  `resumo-leads-pedro` `0 11 * * *` ativos; arquivo `20261125204906*...` (renomeado ao timestamp real). Artigo da Central
-criado (`5b56d3de…`, migration `20261125205955`). 3º template `relatorio_diario_loja`criado (PENDING) — texto aprovado
-por ela;`daily-report-cron`alterado (template → texto livre se recusado; log com resposta real) ~~só local, sem
-commit/deploy~~ **publicado em`833f133`em 26/11; template APROVADO; envios aceitos em 26 e 27/11**. ML das 2 SW4:`sync_log`success 19:50 UTC (API pública do ML dá 403, não deu para ler direto).
-**Falta:** commit/push/deploy; teste real com o Pedro (lead de teste combinado; conferir`marketing_logs`tipo`aviso_lead_novo`); 1º resumo real amanhã 11:00 UTC (conferir `marketing_logs`tipo`resumo_leads_pedro`).
+  `resumo-leads-pedro` `0 11 * * *` ativos; arquivo `20261125204906_...` (renomeado ao timestamp real). Artigo da Central
+  criado (`5b56d3de…`, migration `20261125205955`). 3º template `relatorio_diario_loja` criado (PENDING) — texto aprovado
+  por ela; `daily-report-cron` alterado (template → texto livre se recusado; log com resposta real) ~~só local, sem
+  commit/deploy~~ **publicado em `833f133` em 26/11; template APROVADO; envios aceitos em 26 e 27/11**. ML das 2 SW4: `sync_log` success 19:50 UTC (API pública do ML dá 403, não deu para ler direto).
+  **Falta:** commit/push/deploy; teste real com o Pedro (lead de teste combinado; conferir `marketing_logs` tipo
+  `aviso_lead_novo`); 1º resumo real amanhã 11:00 UTC (conferir `marketing_logs` tipo `resumo_leads_pedro`).
 - **Bloco B — respostas dela (25/11):** resumo diário do Pedro **às 8h**; aviso de **todo lead novo**; Luiz Fernando como
   equipe = já está (é o `5534984080000` de `AUTHORIZED_PHONES`, CEO no `brand.ts`) — nada a mudar. **Ainda em aberto:** o
   CONTEÚDO do resumo (o mesmo dela ou focado em leads) — ela respondeu só o horário. Os dois avisos precisam de template novo
@@ -245,6 +246,7 @@ Estado verificado em 24/11/2026 ~21:10 UTC. **`origin/main` = `c17b109`** (merge
   horário (inferido). Achado: o celular da loja (final 3615) mandou 22 imagens para a Clara em 23/11 — ver se virou lead.
 - **Fila "um de cada vez" (continua a de 11/11, abaixo).**
 
+
 ## SESSÃO 11–12/11/2026 — painel no iPhone (PR #27), Cloudflare só publica a main, retomada automática da Clara (PR #28)
 
 Estado verificado em 12/11/2026 ~10:10 UTC (git, gh, Supabase, Cloudflare). **`origin/main` = `0c7180d`** (merge do PR #28).
@@ -264,7 +266,7 @@ Reconferido em 12/11/2026 ~15:15 UTC: `origin/main` = `b138698` (merge do PR #30
 
 - **PR #27 (tela branca no iPhone) MESCLADO em 11/11 (`9d400c6`), no ar e confirmado por ela no iPhone.** Causa: arquivo `/assets/*.js`
   ausente devolvia o `index.html` (200 + cache imutável). Correção: `worker/index.ts` (404 `no-store` para asset ausente) + `ErrorBoundary`
-  - recarga única em `lazyWithRetry`. Detalhe: memória `tela-branca-iphone-asset-ausente`.
+  + recarga única em `lazyWithRetry`. Detalhe: memória `tela-branca-iphone-asset-ausente`.
 - **Cloudflare publicava QUALQUER branch em produção — RESOLVIDO em 11/11.** Causa: Configurações > Compilações do worker com
   "Compilações para ramificações de não produção" MARCADA e "Comando da versão" = `npx wrangler deploy`. Ela desmarcou e salvou.
   Verificado em 12/11 09:52 UTC: push de branch não gerou publicação nova e o PR #28 não teve check do Workers Builds. A `main` ainda é
@@ -285,7 +287,7 @@ Reconferido em 12/11/2026 ~15:15 UTC: `origin/main` = `b138698` (merge do PR #30
   redeploya). Motivo: no teste a Clara respondeu como se ela fosse cliente (lead falso criado por mim com o número dela).
 - **PR #29 MESCLADO em 12/11 10:14 UTC (`a574a8c`)** — fecha o "commit/push pendentes" acima: proteção no ar, só `clara-retomada-cron`
   republicada; ensaio 200 e teste em modo ensaio com lead falso no número dela SEM o 9 (`553484080220`) → `ignorado:
-telefone_de_colaborador` (lead apagado). Push de branch não mudou o site (2ª confirmação da Cloudflare).
+  telefone_de_colaborador` (lead apagado). Push de branch não mudou o site (2ª confirmação da Cloudflare).
 - **"Dryka Digital não aparece em Agendamentos" (pergunta dela em 12/11, verificado):** era o TESTE dela de 11/11 (Tucson, 15h). A Clara
   gravou 3 cópias; em 11/11 ela autorizou "cancelar os 3 agendamentos de teste" e eu cancelei os 3 → status `cancelado`; a tela abre em
   "Próximos", que esconde passados/cancelados (aparecem em "Todos"). Duplicação já corrigida no PR #25. Ponto do prompt (só com "autorizo"):
@@ -323,7 +325,6 @@ telefone_de_colaborador` (lead apagado). Push de branch não mudou o site (2ª c
 = 200 e o passo "anti tela branca" do workflow passou. **NÃO testado:** execução real das funções (sem Deno local) e a tela logada. Ainda não entrou mensagem depois do deploy.
 
 **Causas encontradas (caso Janetty, lead `1b2becd9-b239-4e14-9346-7e56357b5d11`):**
-
 1. `conversation_history` NÃO estava na publicação `supabase_realtime` (só `leads`); nenhuma migration jamais a adicionou. O painel dependia só do Realtime e nunca recebia nada novo.
 2. `sendMessage` do `ConversationPanel` não mostrava a mensagem enviada e ignorava o `error` do envio (e limpava a caixa mesmo com falha).
 3. Os avisos da Meta (`statuses` entregue/lido/falhou e `reaction`) chegavam no webhook e ficavam só em `meta_webhook_logs`; ninguém os processava. Reação do cliente virava linha-lixo e chamava a Clara (5 vezes entre 10/09 e 14/10).
@@ -335,7 +336,6 @@ recarrega após enviar e a cada 10 s, aviso vermelho "Mensagem NÃO enviada" com
 agora aparecem no conversador. Detalhe: o `sent` da Meta é ignorado (a linha já nasce `enviado`); status nunca é rebaixado.
 
 **PENDENTE (esperam resposta/"autorizo" dela):**
-
 1. **Teste dela:** com a conversa aberta, mandar mensagem do número de teste e ver a resposta da Clara aparecer sozinha e o ✓ virar ✓✓. Se não aparecer em 10 s, avisar.
 2. **Regra de desligar a Clara ao responder por texto (A/B/C, sem resposta):** hoje texto livre do atendente desliga `ai_enabled` (send-whatsapp, regra de 17/09/2026); template/foto/documento não.
    Foi o que fez o interruptor "parecer quebrado" na Janetty: ela ligava, enviava texto e o sistema desligava de novo. O interruptor em si grava certo (logs 204). A) manter; B) perguntar antes
@@ -363,7 +363,6 @@ PRs de memória abertos (#23) colidem com novas branches de documentação: regi
 "Deploy Edge Functions" do PR #22 terminaram com sucesso; `/estoque` = 200. (Outras telas não reabertas após o PR #22: conferir home e `/admin/login`.)
 
 **Entregue e no ar:**
-
 - PR #18/#19: esteira de criativos estáticos, Fase 1 (4 fotos no cadastro, botão "Gerar criativos", tabela `veiculo_criativos`; migração `20261107204713`).
 - PR #20: Relatório de Estoque imprimível (PDF). PR #21: artigos da Central de Ajuda (3 novos + 3 ajustados, conferido no banco).
 - PR #22 (`6cba797`): `docs/video-narrado-padrao.md` (PADRÃO obrigatório, também citado no `CLAUDE.md`), `src/lib/roteiro-video.ts` (monta e valida o roteiro; não usado
@@ -377,7 +376,6 @@ tom "próximo e confiante"; vídeos 9:16 e 4:5, montados no painel (navegador); 
 Regra permanente: criar/ajustar artigos da Central de Ajuda com commit e push sem pedir a cada vez (09/11).
 
 **PRÓXIMOS PASSOS (nada disso foi iniciado; esperam resposta/"autorizo" dela):**
-
 1. **Voz:** confirmar com ela se a voz clonada que a Clara usa (secrets `ELEVENLABS_API_KEY`/`ELEVENLABS_VOICE_ID` já no Supabase, inferido) é a dela para os
    vídeos. A chave do CLI em `.env.local` (git-ignorada, final 4190) é de OUTRA conta, só tem 21 vozes padrão: vale só para teste local. Se não for, ela envia o Voice ID.
 2. **Filtro de data no relatório** (só front, `RelatorioEstoque.tsx`): mostrar antes→depois e pedir "autorizo". Dois períodos opcionais: entrada (de/até) e venda (de/até).
@@ -392,7 +390,7 @@ Regra permanente: criar/ajustar artigos da Central de Ajuda com commit e push se
 7. Artigos da Central de Ajuda adiados até ela testar: "Criar textos de anúncio com IA", "Agendador de Redes Sociais", "Ideias com IA". Features novas
    (filtro de data, narração, Fase 2) precisarão de artigo.
 
-**Estado dos crons (verificado 10/11):** 14 `publicar-social-cron-job` ativo (\*/15); 19 `post-organico-diario-cron-job` PAUSADO desde 08/11; 20 `esteira-proximo-post-cron-job`
+**Estado dos crons (verificado 10/11):** 14 `publicar-social-cron-job` ativo (*/15); 19 `post-organico-diario-cron-job` PAUSADO desde 08/11; 20 `esteira-proximo-post-cron-job`
 ativo mas `esteira_config.ativa=false` (a esteira só monta carrosséis).
 
 **Outras sobras:** rodapé do criativo (~26–28 px) e layout 1,91:1; operador gerar criativos dos ~29 veículos; regenerar tipos do Supabase e tirar `as any` de
@@ -420,6 +418,7 @@ funções com `Deno.serve` simulado em Node + `ffprobe`; `numeroPorExtenso` já 
   `FRASES_PROIBIDAS` (promessas que a loja nunca pode fazer; único `TODO(human)` em `ad-copy-generator/index.ts`). Padrões usados sem resposta dela: card 1 do
   carrossel com preço, mínimo 3 fotos, RLS "autenticado vê tudo". Limites de caracteres por canal vêm de conhecimento geral, NÃO conferidos na doc oficial.
 - **Fase 2 (não iniciada):** catálogo de ofertas de financiamento, consignação, consórcio e seguro; checar categoria especial "Crédito" da Meta.
+
 
 ## SESSÃO 41 (04/11/2026) — PR #12 mesclado e no ar; falha do "Enviar para aprovação" = CSP bloqueia o envio ao R2
 
@@ -570,7 +569,6 @@ Todos os PRs abaixo foram mesclados e o `Deploy producao` de cada um terminou co
 ## SESSÃO 37 (continuação, 01/11/2026) — novo padrão de criativo (Feed) + incidente do Compass
 
 Branch `feat/criativo-padrao-feed` (criada de `origin/main` = `d764a17`), commit e push autorizados em 01/11. Merge e deploy: NÃO pedidos.
-
 - **Feito (verificado):** novo `src/lib/criativo-padrao.ts` (Feed 1080x1350 na linha da arte de referência da pasta
   `Fotos\IMAGENS PARA ANUNCIOS`) e 3º cartão "Padrão Carro e Cia (novo)" em `CriativoAnuncioPanel.tsx`. Os 2 modelos antigos
   (`criativo-anuncio.ts`) ficaram intactos. `bun run lint` 0 erros (92 avisos, nenhum novo), `bun run build` ok.
@@ -598,7 +596,6 @@ Branch `feat/criativo-padrao-feed` (criada de `origin/main` = `d764a17`), commit
 ## SESSÃO 37 (01/11/2026) — conferência do estado real (nenhum código novo)
 
 Verificado em 01/11/2026, ~08:50 (git, gh, MCP do Supabase e Chrome):
-
 - `origin/main` = `9a754fa` (merge do PR #3). PR #2 mesclado em 31/10 13:31 UTC; PR #3 mesclado em 31/10 17:20 UTC.
   `Deploy producao` e `Deploy Edge Functions` com sucesso nos dois (runs `41217993787` e `41243510847`).
 - Functions: todas ACTIVE; `receive-leads` v244 atualizada ~21:26 UTC de 31/10 (pós PR #3).
@@ -623,7 +620,6 @@ Verificado em 01/11/2026, ~08:50 (git, gh, MCP do Supabase e Chrome):
 ## SESSÃO 36 (31/10/2026) — Clara: frases + confirmação SIM/NÃO (PR #2 MESCLADO em 31/10, verificado em 01/11)
 
 Estado registrado em 31/10/2026 (git/gh) — superado pela sessão 37 acima:
-
 - ~~`origin/main` = `3a1e88e`, PR #2 aberto~~ → FECHADO em 01/11: PR #2 mesclado em 31/10 13:31 UTC, deploys ok.
   Branch `feat/clara-confirmacao-comandos` empurrada; continha `d657e23` (remove fallback do número alheio dos avisos) e
   `b849aa2` (confirmação SIM/NÃO). Na época o merge foi barrado pelo classificador de segurança ("merge sem revisão").
@@ -633,12 +629,11 @@ Estado registrado em 31/10/2026 (git/gh) — superado pela sessão 37 acima:
 - Merge em `main` publica as 87 pastas de function (mexe em `_shared/`); deploy geral igual rodou com sucesso em 10/10.
 
 Pendente / com a Adriana:
-
 - [x] ~~Mesclar o PR #2 e conferir `gh run list` + `list_edge_functions`~~ — FECHADO em 01/11/2026: mesclado em 31/10,
-      deploy ok (run `41217993787`), `receive-leads` v244 no ar.
+  deploy ok (run `41217993787`), `receive-leads` v244 no ar.
 - [ ] **Teste ao vivo (D)**: LISTAR; "Clara pausar [alvo]" → "não" (nada muda) → de novo → "sim" (confirmação real);
-      alvo seguro: campanha do Google (só registra solicitação) ou campanha Meta sem anúncio ativo, a combinar.
-      Conferir depois em `comandos_pendentes_whatsapp` e `agente_interacoes`.
+  alvo seguro: campanha do Google (só registra solicitação) ou campanha Meta sem anúncio ativo, a combinar.
+  Conferir depois em `comandos_pendentes_whatsapp` e `agente_interacoes`.
 - [ ] Artigo da Central de Ajuda (`ajuda_conteudos`) sobre os comandos da Clara — inserção de dado = pedido separado.
 - [ ] Mensagem "anúncios ativos no Meta" (de +55 34 9738-4177 para a Adriana) NÃO foi enviada (aguardava "enviar").
 - [ ] Em pausa: filtro "equipe não vira lead" (5 pessoas/6 números), avisos proativos por template, 401 do `ml-webhook`, FIPE 1/3/4.
@@ -652,37 +647,37 @@ Verificar cada uma antes de assumir que estão resolvidas.
 Marcar como RESOLVIDO, PENDENTE ou BLOQUEADO.
 
 - [ ] **1. Interruptor 0 km e "mês de referência" testados no PAINEL PUBLICADO**
-      (o teste em localhost foi feito; o teste em produção ficou pendente)
-      Como verificar: cadastrar um veículo de teste no admin publicado,
-      conferir se o interruptor aparece, se o mês é gravado e o que
-      /tabela-fipe mostra depois.
+  (o teste em localhost foi feito; o teste em produção ficou pendente)
+  Como verificar: cadastrar um veículo de teste no admin publicado,
+  conferir se o interruptor aparece, se o mês é gravado e o que
+  /tabela-fipe mostra depois.
 
 - [ ] **2. Os 2 avisos de WhatsApp da FIPE chegaram no celular da Adriana**
-      Como verificar: perguntar a ela diretamente; não há como confirmar
-      por código.
+  Como verificar: perguntar a ela diretamente; não há como confirmar
+  por código.
 
 - [ ] **3. A function fipe-atualizar-estoque foi rodada com um 0 km REAL**
-      (só a regra foi testada em script isolado; a function real nunca rodou
-      com um 0 km. Rodá-la envia WhatsApp de verdade para a Adriana.)
-      Como verificar: marcar um veículo de teste como is_zero_km=true e
-      disparar a function. Confirmar o valor 32000 aplicado e o aviso enviado.
+  (só a regra foi testada em script isolado; a function real nunca rodou
+  com um 0 km. Rodá-la envia WhatsApp de verdade para a Adriana.)
+  Como verificar: marcar um veículo de teste como is_zero_km=true e
+  disparar a function. Confirmar o valor 32000 aplicado e o aviso enviado.
 
 - [ ] **4. O cron das 07h grava linha em fipe_estoque_execucoes quando não há novidade**
-      (disparou em 09/10 mas nenhuma linha nova apareceu na tabela)
-      Como verificar: ler o código da function e verificar se o caminho
-      sem_novidade faz INSERT. Se não faz, decidir se deve fazer
-      (registrar que rodou sem novidade é útil para auditoria).
+  (disparou em 09/10 mas nenhuma linha nova apareceu na tabela)
+  Como verificar: ler o código da function e verificar se o caminho
+  sem_novidade faz INSERT. Se não faz, decidir se deve fazer
+  (registrar que rodou sem novidade é útil para auditoria).
 
 - [ ] **5. Conectores Meta (meta_social_technologies e whatsapp_business_tools) — todos logados?**
-      (funcionam, mas a Adriana ainda não tinha logado em tudo)
-      Como verificar: perguntar a ela; se algum não estiver logado, orientar
-      a logar pelo painel.
+  (funcionam, mas a Adriana ainda não tinha logado em tudo)
+  Como verificar: perguntar a ela; se algum não estiver logado, orientar
+  a logar pelo painel.
 
 - [ ] **6. Pedido da Community Management API do LinkedIn (w_organization_social) — aprovado?**
-      (pedido feito em 21/08/2026; lembrete era para checar em 26/08/2026)
-      Como verificar: perguntar a ela o status no LinkedIn Developers.
-      Se aprovado: trocar escopo no linkedin-oauth-start/callback e no
-      publicar-social (detalhe em docs/linkedin-integracao.md).
+  (pedido feito em 21/08/2026; lembrete era para checar em 26/08/2026)
+  Como verificar: perguntar a ela o status no LinkedIn Developers.
+  Se aprovado: trocar escopo no linkedin-oauth-start/callback e no
+  publicar-social (detalhe em docs/linkedin-integracao.md).
 
 ## ONDE ESTAMOS (verificado pelo git e gh em 01/11/2026, ~22h BRT)
 
