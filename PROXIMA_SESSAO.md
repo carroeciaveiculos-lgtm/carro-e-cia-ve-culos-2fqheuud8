@@ -3,6 +3,24 @@
 Atualizado em: 02/12/2026
 Substitui: 30/11/2026
 
+## FECHAMENTO 02/12/2026 (tarde) — bloco 6 no ar, pane do banco, plano de limpeza
+
+- **Bloco 6 concluído:** teste da Nina com carro real feito e limpo (carro `excluido`, nada no ML/redes/portais; 8 fotos
+  com remoção agendada no R2 para 01/01/2027). PR #67 mesclado em `9207623` (02/12 11:29), 94/94 functions publicadas,
+  site 200. Resultado em `docs/teste-nina-estoque-bloco6.md`. **Fecha** as anotações de "Andamento" abaixo.
+- **Pane do banco 02/12, 12:45–13:36 (Brasília):** disco do banco gravando 15–25× mais devagar com a mesma carga →
+  504 no painel/site/functions, 51 consultas canceladas, 44 crons sem iniciar. Não foi o merge. Causa do disco lento
+  **em aberto**: Adriana olhar Reports → Database → "Disk IO % consumed"; se não for 100%, chamado na Supabase.
+  Nenhuma foto órfã (as 2 chamadas de envio deram 400).
+- **Feito com autorizo (02/12):** `VACUUM FULL net._http_response` — 79 MB → 688 kB, mesmas 492 linhas.
+- **Plano:** `docs/plano-limpeza-e-monitoramento.md` (revisado com os argumentos contra). Próximo passo: Fase A
+  (limpar `cron.job_run_details` > 14 dias, 37 MB/67 mil linhas, nunca limpo) e Fase B (alerta), cada uma com autorizo.
+- **Pendente da Adriana:** gráfico de disco; canal do alerta (e-mail GitHub ou WhatsApp); **repositório está público**
+  (é de propósito?); prazos de log (uso nas telas + LGPD); repetir com a Nina os 3 testes do painel (Remapear,
+  placa do cache, 1 foto em rascunho) — interrompidos pela pane.
+- Beco sem saída: **não rodar `oxfmt` em `.md`** — em 02/12 ele quebrou crases e emendou palavras no
+  `PROXIMA_SESSAO.md` (desfeito antes do merge).
+
 ## SESSÃO 01–02/12/2026 — bloco 6 da etapa 2: a Nina publica carro (`nina-estoque`)
 
 Estado em 02/12/2026: branch `feat/nina-estoque-publicar`, commit `5f126f5` (+ commit de memória). `origin/main` = `efa8f4d`

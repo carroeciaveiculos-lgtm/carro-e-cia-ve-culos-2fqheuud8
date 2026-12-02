@@ -17,6 +17,18 @@ REGRA: não leia este arquivo inteiro. Leia o índice, escolha o bloco, use offs
 
 # Memória de trabalho — Carro e Cia
 
+## [02/12/2026, tarde] Pane do banco + limpezas do sistema
+
+- Bloco 6 no ar: PR #67 mesclado em `9207623`, teste da Nina com carro real feito e limpo.
+- Pane 12:45–13:36 BRT: disco do banco lento com carga igual (checkpoints de 1 s → 12–29 s, logs `postgres_logs`).
+  Merge descartado como causa. Causa do disco em aberto (gráfico "Disk IO % consumed" / suporte Supabase).
+- `VACUUM FULL net._http_response` (autorizado): 79 MB → 688 kB. Roda via MCP `execute_sql` como `postgres`.
+- Achados: `cron.job_run_details` 37 MB/67 mil linhas nunca limpo (Supabase não limpa sozinho); 6 tabelas de log sem
+  retenção (~17 MB, usadas nas telas Auditoria/Logs); `simulador-clara-cron` = ~63% das execuções de cron;
+  repositório GitHub **público**. Plano: `docs/plano-limpeza-e-monitoramento.md`.
+- Becos sem saída: `query_logs` usa `from logs where source = 'postgres_logs'|'edge_logs'|'function_edge_logs'`
+  (as tabelas com esses nomes não existem); `get_project` do plugin supabase não tem permissão neste projeto.
+
 ## [01–02/12/2026] Bloco 6 da etapa 2: a Nina publica carro pela `nina-estoque`
 
 - Branch `feat/nina-estoque-publicar` (`5f126f5`): 7 ações novas + miolo de 6 functions do painel em `_shared/`
