@@ -1,7 +1,7 @@
 # ÍNDICE — MEMORY_WORK Carro e Cia
 
 > ESTADO ATUAL: leia `PROXIMA_SESSAO.md` primeiro. Este arquivo é histórico.
-> Última sessão registrada: 30/11/2026.
+> Última sessão registrada: 02/12/2026.
 
 | Bloco | Conteúdo |
 |---|---|
@@ -16,6 +16,15 @@ REGRA: não leia este arquivo inteiro. Leia o índice, escolha o bloco, use offs
 ---
 
 # Memória de trabalho — Carro e Cia
+
+## [01–02/12/2026] Bloco 6 da etapa 2: a Nina publica carro pela `nina-estoque`
+
+- Branch `feat/nina-estoque-publicar` (`5f126f5`): 7 ações novas + miolo de 6 functions do painel em `_shared/`
+  (`r2-url-envio`, `consulta-placa`, `wm-mapeamento`, `napista-mapeamento`, `erro-mapeamento`, `catalogos-portais`).
+  Detalhe: `docs/pedido-nina-estoque-bloco6.md`; estado: `PROXIMA_SESSAO.md`.
+- PR #66 (`efa8f4d`, `ler`/`gravar`) foi mesclado em outra sessão e não estava na memória.
+- `send-whatsapp` trancado: uso real ok (5×200 em 30/11) — pendência de 30/11 fechada em 01/12.
+- Beco sem saída: Python no Windows grava CRLF; oxlint não olha `supabase/functions/`.
 
 ## [30/11/2026] Fechamento: artigo do simulador atualizado, conferência de logs
 
