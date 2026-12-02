@@ -100,13 +100,20 @@ Even with CORS properly configured, the frontend includes robust fallback handli
 - Prova da CSP no navegador: `document.addEventListener('securitypolicyviolation', ...)` + `fetch` a um host não listado
   gera evento com `disposition: "enforce"`.
 
-## Origens do CRM Nina (pedido de 01/12/2026 — PENDENTE)
+## Origens do CRM Nina — APLICADO em 02/12/2026
 
-- Pedido: a ação `url_foto` da `nina-estoque` devolve um PUT assinado e o navegador da Nina envia a foto direto ao R2.
-  Precisa liberar `PUT` para `http://localhost:8080` e `https://crm.carroeciamotors.com.br`.
-- **Ainda não aplicado (01/12/2026).** Antes de mudar: ler a regra EM VIGOR (`npx wrangler r2 bucket cors list <bucket>`,
-  conta Lgacomerciodeveiculos), porque o JSON deste doc está desatualizado. O comando de CORS **substitui a regra inteira**:
-  a lista nova precisa manter todas as origens atuais do site/painel, senão o envio de fotos do admin quebra.
-- Mudança de produção: só com "autorizo" da Adriana. Depois de aplicar, registrar aqui a regra final, a data e o teste.
+- Motivo: a ação `url_foto` da `nina-estoque` devolve um PUT assinado e o navegador da Nina envia a foto direto ao R2.
+- Bucket: `carroeciamotors-imagens` (conta Lgacomerciodeveiculos). **O JSON do topo deste doc está desatualizado**; a regra
+  real é esta (lida com `npx wrangler r2 bucket cors list carroeciamotors-imagens`).
+- Antes (lida em 02/12/2026): 1 regra, origens `https://www.carroeciamotors.com.br`, `https://carroeciamotors.com.br`,
+  `https://carro-e-cia-veiculos-bf939--preview.goskip.app`, `https://htpcqdbhktmvppfemnad.supabase.co`; métodos
+  `GET, PUT, POST, HEAD, DELETE`; headers `*`; expõe `ETag, Content-Length, Content-Type`; max-age 3600.
+- Depois (aplicado em 02/12/2026 com autorização da Adriana): igual, **mais** `http://localhost:8080` e
+  `https://crm.carroeciamotors.com.br`. Comando: `npx wrangler r2 bucket cors set carroeciamotors-imagens --file <json>`
+  (formato `{"rules":[{"allowed":{"origins":[],"methods":[],"headers":[]},"exposeHeaders":[],"maxAgeSeconds":3600}]}`).
+  **O comando substitui a regra inteira**: sempre repetir todas as origens atuais.
+- Teste (02/12/2026, preflight `OPTIONS` com `Access-Control-Request-Method: PUT` no endpoint S3 do bucket): site = 204,
+  `crm.carroeciamotors.com.br` = 204, `localhost:8080` = 204, origem não listada = 403.
+- Rollback: aplicar a regra "Antes" acima.
 - A Nina hoje não tem CSP; se um dia tiver, o `connect-src` dela precisa de `https://*.r2.cloudflarestorage.com` — o
   mesmo valor que o nosso `public/_headers` usa (conferido em 01/12/2026; funciona no painel desde 04/11/2026).
