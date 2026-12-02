@@ -1,13 +1,23 @@
 # Plano — limpezas, sobras e alerta antecipado do sistema
 
-Criado em 02/12/2026, depois da pane do banco de 12:45–13:36 (Brasília). Estado: **PLANO — nada implementado
-além do item 0.** Cada fase pede autorização própria.
+Criado em 02/12/2026, depois da pane do banco de 12:45–13:36 (Brasília). Estado: **item 0 e Fase A feitos em
+02/12/2026; Fases B, C e D são plano.** Cada fase pede autorização própria.
 
 ## 0. O que já foi feito (02/12/2026, com "autorizo" da Adriana)
 
 - `VACUUM (FULL, ANALYZE) net._http_response` — tabela onde o banco guarda as respostas das chamadas às functions.
   **Antes: 79 MB para 492 linhas. Depois: 688 kB, as mesmas 492 linhas.** O banco inteiro tinha 164 MB.
   Sem perda de dado (compactar não apaga linha). Última faxina automática dessa tabela tinha sido em 05/08/2026.
+- **Fase A aplicada** — migration `20261202182314_limpeza_historico_cron.sql`:
+  - crons novos `limpeza-historico-cron` (`0 5 * * *`, apaga histórico > 14 dias) e `faxina-semanal-banco`
+    (`30 5 * * 0`, `vacuum (analyze) net._http_response, cron.job_run_details`), ambos ativos;
+  - limpeza inicial: `cron.job_run_details` de 67.302 para 15.983 linhas (mais antiga agora 18/11). Antes de
+    apagar, conferido: **0 falhas** nas linhas com mais de 14 dias (22 jobs, desde 24/06) — nada de diagnóstico perdido;
+  - `VACUUM (ANALYZE)` manual logo depois. O arquivo da tabela continua com 37 MB (VACUUM simples não devolve espaço,
+    só o reaproveita — ela para de crescer). Banco inteiro: **164 MB → 85 MB** (a maior parte veio do item anterior).
+  - **A conferir:** 1ª rodada da limpeza 03/12 05:00 UTC; 1ª faxina domingo 07/12 05:30 UTC (`cron.job_run_details`
+    com `status = 'succeeded'`). Se quiser devolver os 37 MB, `VACUUM FULL cron.job_run_details` manual (trava a
+    tabela por segundos; os crons esperam) — só com autorizo.
 
 ## 1. A pane de 02/12 (registro)
 
