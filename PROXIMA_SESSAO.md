@@ -3,6 +3,24 @@
 Atualizado em: 03/12/2026
 Substitui: 02/12/2026
 
+## SESSÃO 03/12/2026 (tarde) — vigia de dentro por e-mail no ar, limpeza de branches
+
+- **Vigia de dentro NO AR (PR #73, `c2fe8be`)** — canal escolhido pela Adriana em 03/12: **e-mail (Resend)**.
+  Function `saude-sistema` publicada só ela pelo workflow; sem segredo = 401; ensaio com segredo = 200, 0 problemas.
+  Função SQL `saude_sistema_verificar()` (migration `20261203135329`; só `service_role` executa; na pane de 02/12 teria
+  avisado 7 rotinas) e cron `saude-sistema-cron-job` `3,18,33,48 * * * *` (migration `20261203141756`). **1ª rodada
+  automática 14:18 UTC: succeeded, 200, 0 problemas.** Rollback: `select cron.unschedule('saude-sistema-cron-job');`.
+  - **FALTA o destino: secret `ALERTA_EMAILS`** (e-mails separados por vírgula) — sem ele, o alerta NÃO sai: a function
+    grava `logs_integracao` `portal='saude_sistema'`, `status='alerta_nao_enviado'` e responde 500. Fora do código porque o
+    repositório é público. **NÃO testado:** e-mail chegando de verdade (só acontece com problema real; depois do secret,
+    dá para forçar um teste combinado com ela).
+- **Branches apagadas (autorizo 03/12):** 25 locais e 30 no GitHub, todas já mescladas no `main`. Ficaram `main` e a
+  local `agents/token-architecture-analysis-and-fixes`.
+- **Vigia do GitHub: o repositório NUNCA teve execução agendada** (API `event=schedule` = 0; verificado 14:20 UTC). Os
+  3 workflows `active`, Actions liberado, cron válido. Causa não identificada — hipótese (inferida): atraso do agendador
+  do GitHub para agendamento novo. Conferir de novo; se seguir em 0 amanhã, investigar (ex.: e-mail do autor do commit
+  `lgacomerciodeveiculos@…` ligado à conta?).
+
 ## SESSÃO 03/12/2026 (manhã) — PR #70 no ar, artigo do Remapear
 
 - **PR #70 MESCLADO em 03/12 ~11:50 UTC (`27d5001`)** depois do teste da Adriana (localhost:8090). Lint 0 erros e build
@@ -14,7 +32,7 @@ Substitui: 02/12/2026
 - **Vigia do GitHub NÃO roda sozinho (verificado 11:56 UTC):** só 2 execuções manuais (09:37 falha antes do #71, 09:52
   sucesso); agendamento `7,22,37,52 * * * *` ativo desde 09:52 UTC e nenhuma execução automática. Hipótese (inferida):
   atraso do agendador do GitHub após religar; o push do merge pode reativar. Conferir `gh run list --workflow vigia-saude.yml`.
-- **Ainda em aberto com a Adriana:** canal do vigia de dentro (WhatsApp com modelo "alerta_sistema" ou e-mail Resend);
+- **Ainda em aberto com a Adriana:** ~~canal do vigia de dentro~~ (e-mail, feito à tarde — ver bloco acima);
   gráfico de disco; repositório público; pasta `ERP Financeiro Carro e Cia Motors/`; os 17 carros com `created_at` do cache.
 
 ## SESSÃO 02–03/12/2026 (noite) — 2º teste da Nina, correções do painel, vigia de saúde

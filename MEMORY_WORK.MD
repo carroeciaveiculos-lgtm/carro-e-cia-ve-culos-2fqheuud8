@@ -1,7 +1,7 @@
 # ÍNDICE — MEMORY_WORK Carro e Cia
 
 > ESTADO ATUAL: leia `PROXIMA_SESSAO.md` primeiro. Este arquivo é histórico.
-> Última sessão registrada: 03/12/2026 (manhã).
+> Última sessão registrada: 03/12/2026 (tarde).
 
 | Bloco | Conteúdo |
 |---|---|
@@ -16,6 +16,15 @@ REGRA: não leia este arquivo inteiro. Leia o índice, escolha o bloco, use offs
 ---
 
 # Memória de trabalho — Carro e Cia
+
+## [03/12/2026, tarde] Vigia de dentro por e-mail (PR #73) + limpeza de branches
+
+- `saude-sistema` + `saude_sistema_verificar()` + cron 3,18,33,48 no ar; 1ª rodada 14:18 UTC ok. Falta o secret
+  `ALERTA_EMAILS` (sem ele nada é enviado; fica `alerta_nao_enviado` em `logs_integracao`).
+- 25 branches locais e 30 remotas mescladas apagadas.
+- Beco sem saída: Edge Function não lê `cron.*`/`net.*` pela API → a checagem fica numa função SQL `security definer`
+  só para `service_role`, e a function só manda o e-mail (chave do Resend nunca no banco).
+- Vigia do GitHub: 0 execuções agendadas na história do repositório — causa em aberto.
 
 ## [03/12/2026, manhã] PR #70 no ar + artigo do Remapear
 
