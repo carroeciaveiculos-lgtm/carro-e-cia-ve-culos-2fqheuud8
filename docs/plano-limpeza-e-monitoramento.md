@@ -99,10 +99,13 @@ Por isso são duas camadas:
 
 1. **Vigia de fora (GitHub Actions, grátis) — FEITO 02/12/2026, `.github/workflows/vigia-saude.yml`.** Às
    `7,22,37,52` de cada hora lê 1 veículo pela API pública (mesma chave do site, lida do `deploy.yml`, sem
-   segredo) e abre a home do site. Se algum falhar ou passar de 5 s, repete em 60 s; falhando de novo, o job
-   falha e o GitHub manda e-mail à conta `carroeciaveiculos-lgtm`. Testado localmente nos dois casos (normal:
-   banco 0,3 s / site 0,5 s → passa; tabela inexistente → falha nas 2 tentativas). Só passa a rodar depois do
-   merge na `main` (agendamento do GitHub só vale na branch padrão). Rodar à mão: aba Actions → "Vigia de saude".
+   segredo). Se falhar ou passar de 5 s, repete em 60 s; falhando de novo, o job falha e o GitHub manda e-mail
+   à conta `carroeciaveiculos-lgtm`. Testado localmente nos dois casos (normal → passa; tabela inexistente →
+   falha nas 2 tentativas). Rodar à mão: aba Actions → "Vigia de saude".
+   **Beco sem saída (03/12/2026):** a 1ª versão também abria a home do site e falhou na 1ª rodada no GitHub —
+   a Cloudflare responde **403** aos servidores do GitHub (proteção contra robôs), com o site no ar. O
+   agendamento foi desligado antes de qualquer alarme falso e a checagem do site saiu; o site já é aberto num
+   Chrome de verdade a cada deploy (`deploy.yml`). Não tentar "disfarçar" o pedido como navegador.
 2. **Vigia de dentro — NÃO FEITO, falta decidir o canal (02/12/2026).** Medido antes de definir limites: em 7
    dias, **0** falhas e **0** execuções > 30 s de cron fora da pane de 02/12 — então "qualquer falha ou > 30 s
    em 15 min" não dispara à toa. Bloqueio: **não há modelo de WhatsApp aprovado para alerta genérico**

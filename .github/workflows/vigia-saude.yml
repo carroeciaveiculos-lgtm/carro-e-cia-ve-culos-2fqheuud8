@@ -4,10 +4,13 @@
 # pararam junto com ele — um vigia de dentro não avisa quando o banco cai.
 #
 # O que faz, a cada ~15 min: uma leitura mínima no banco (1 veículo, pela API
-# pública, mesma chave que o site usa) e abre a página inicial do site. Se
-# alguma das duas falhar ou passar de 5 s em DUAS tentativas seguidas (1 min de
-# intervalo), o job falha e o GitHub manda e-mail para quem editou este arquivo
-# por último (conta carroeciaveiculos-lgtm).
+# pública, mesma chave que o site usa). Se falhar ou passar de 5 s em DUAS
+# tentativas seguidas (1 min de intervalo), o job falha e o GitHub manda e-mail
+# para quem editou este arquivo por último (conta carroeciaveiculos-lgtm).
+#
+# Não checa a página do site: a Cloudflare responde 403 para os servidores do
+# GitHub (proteção contra robôs) — achado na 1ª rodada, 03/12/2026, com o site
+# no ar. O site já é aberto num Chrome de verdade a cada deploy (deploy.yml).
 #
 # Não usa nenhum segredo. Ressalvas (doc do GitHub): agendamentos podem
 # atrasar/ser descartados em horário de pico, por isso fora do minuto 0; em
@@ -37,11 +40,10 @@ jobs:
           sparse-checkout: .github/workflows/deploy.yml
           sparse-checkout-cone-mode: false
 
-      - name: Checar banco e site
+      - name: Checar banco
         run: |
           set -u
           URL='https://htpcqdbhktmvppfemnad.supabase.co'
-          SITE='https://www.carroeciamotors.com.br/'
           LIMITE=5
           # Chave PÚBLICA do site (a mesma do build). Lida do deploy.yml para
           # não ter duas cópias; nunca é impressa no log.
@@ -61,7 +63,6 @@ jobs:
             local ok=0
             checar 'Banco' "$URL/rest/v1/veiculos?select=id&limit=1" \
               -H "apikey: $KEY" -H "Authorization: Bearer $KEY" || ok=1
-            checar 'Site' "$SITE" || ok=1
             return $ok
           }
 
@@ -69,5 +70,5 @@ jobs:
           echo 'Primeira tentativa com problema — repetindo em 60 s.'
           sleep 60
           if rodada; then echo 'Normal na segunda tentativa (oscilação passageira).'; exit 0; fi
-          echo "::error::Banco ou site fora do ar ou lento (> ${LIMITE}s) em 2 tentativas seguidas."
+          echo "::error::Banco fora do ar ou lento (> ${LIMITE}s) em 2 tentativas seguidas."
           exit 1
