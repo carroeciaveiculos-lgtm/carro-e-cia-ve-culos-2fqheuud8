@@ -292,3 +292,7 @@ verify_jwt = false
 # automatico teria ligado o verify_jwt e o cron levaria 401.
 [functions.follow-up-2h-cron]
 verify_jwt = false
+
+# Vigia de saude por dentro (03/12/2026): cron a cada 15 min; valida x-internal-secret no codigo.
+[functions.saude-sistema]
+verify_jwt = false
