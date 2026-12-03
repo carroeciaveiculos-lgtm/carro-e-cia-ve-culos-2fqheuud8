@@ -1,7 +1,7 @@
 # ÍNDICE — MEMORY_WORK Carro e Cia
 
 > ESTADO ATUAL: leia `PROXIMA_SESSAO.md` primeiro. Este arquivo é histórico.
-> Última sessão registrada: 02/12/2026.
+> Última sessão registrada: 03/12/2026.
 
 | Bloco | Conteúdo |
 |---|---|
@@ -16,6 +16,17 @@ REGRA: não leia este arquivo inteiro. Leia o índice, escolha o bloco, use offs
 ---
 
 # Memória de trabalho — Carro e Cia
+
+## [02–03/12/2026, noite] 2º teste da Nina, correções do painel, vigia de saúde
+
+- Compass vendido não foi ao NaPista (sync só age em linha na fila). Mapeamento NaPista dele estava gravado.
+- PR #70 (aberto, aguarda teste): `created_at` vinha do `veiculos_cache` pelo `...data.data` da consulta de placa;
+  Revisão lia todo erro histórico; painel NaPista (Remapear) só no bloco de plataformas sem sync; nome do portal
+  sumia ao fechar a janela. 17 carros antigos com `created_at` igual ao do cache — não alterados.
+- PR #69 e #71 mesclados: `.github/workflows/vigia-saude.yml` lê 1 veículo pela API pública a cada ~15 min.
+- Becos sem saída: Cloudflare responde 403 a servidor do GitHub — vigia não pode checar a página do site;
+  `sync_log.status` tem `success`/`sucesso` e `erro`/`error` (filtrar as duas grafias); não há modelo de WhatsApp
+  para alerta interno genérico (texto livre fora de 24 h é recusado).
 
 ## [02/12/2026, tarde] Pane do banco + limpezas do sistema
 

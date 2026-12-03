@@ -1,7 +1,31 @@
 # Próxima sessão — Carro e Cia Veículos
 
-Atualizado em: 02/12/2026
-Substitui: 30/11/2026
+Atualizado em: 03/12/2026
+Substitui: 02/12/2026
+
+## SESSÃO 02–03/12/2026 (noite) — 2º teste da Nina, correções do painel, vigia de saúde
+
+- **Compass FAR1F97 (vendido) NÃO foi reenviado ao NaPista** (verificado: `napista-sync` só age em linha na fila;
+  as do Compass estão `despublicado` desde 17/11; nenhum `sync_log` novo). O "Sincronização iniciada" aparece
+  mesmo sem nada a enviar. Não conferido direto na conta do NaPista.
+- **PR #70 aberto — NÃO mesclar antes do teste da Adriana** (localhost:8081 no dia; `bun run dev` sobe outra
+  porta se a 8080 estiver ocupada). Corrige: (1) data de criação copiada do cache da placa (`created_at` do
+  `veiculos_cache` ia no formulário; rascunho de 02/12 saiu 25/11); (2) Revisão mostrava erro velho e carro
+  vendido (60 → 15 carros, simulado no banco); (3) botão Remapear do NaPista nunca aparecia; (4) janela de
+  mapeamento perdia o nome do portal ao fechar.
+  - **17 carros antigos** com `created_at` idêntico ao do cache da placa — NÃO alterados; levantar quais estão
+    errados de verdade antes de corrigir (alteração de dado = autorizo).
+- **Limpeza do teste feita (autorizo 02/12):** rascunho Palio `9d4455a9` apagado (+ `ml_listings` bloqueado e
+  log ligado, por cascata); foto dele e a foto solta das 15:05 na fila do R2 (`r2_limpeza_fila`, motivo
+  `excluido`, 01/01/2027). Foto das 12:48 não existe (envio deu 400).
+- **PR #69 mesclado (`bde3143`)** — Fase A no repositório + vigia de saúde. **PR #71 mesclado (`95362f9`)** —
+  vigia checa só o banco: a 1ª rodada falhou porque a Cloudflare responde **403** aos servidores do GitHub com o
+  site no ar; agendamento foi desligado antes de qualquer alarme falso e religado depois. Rodada manual em
+  03/12: banco 200 em 0,9 s, "Tudo normal". Deploys verdes, site 200 em `/`, `/estoque`, `/admin/login`.
+- **Vigia de dentro (`saude-sistema`) NÃO feito:** não há modelo de WhatsApp aprovado para alerta; texto livre
+  fora da janela de 24 h é recusado pela Meta. Decisão da Adriana: modelo "alerta_sistema" na Meta ou e-mail.
+- **A conferir:** 1ª rodada `limpeza-historico-cron` (03/12 05:00 UTC) e `faxina-semanal-banco` (07/12 05:30 UTC);
+  e-mail de falha do vigia chega na conta `carroeciaveiculos-lgtm`?
 
 ## FECHAMENTO 02/12/2026 (tarde) — bloco 6 no ar, pane do banco, plano de limpeza
 
