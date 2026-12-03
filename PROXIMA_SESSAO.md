@@ -3,12 +3,24 @@
 Atualizado em: 03/12/2026
 Substitui: 02/12/2026
 
+## SESSÃO 03/12/2026 (manhã) — PR #70 no ar, artigo do Remapear
+
+- **PR #70 MESCLADO em 03/12 ~11:50 UTC (`27d5001`)** depois do teste da Adriana (localhost:8090). Lint 0 erros e build
+  ok antes do merge; "Deploy producao" success (incluindo o passo anti tela branca); `/`, `/estoque`, `/admin/login` = 200;
+  código novo achado no JS publicado (`Portais-Bh8iHG5u.js` tem o bloco novo do NaPista). **Fecha** o "NÃO mesclar antes
+  do teste" abaixo.
+- **Artigo da Central de Ajuda** "Resolver erro de mapeamento ao publicar" atualizado (migration `20261203115810`,
+  conferida no banco): passo 8 com o "Remapear" do NaPista em Portais + nota de que a Revisão mostra só erro atual.
+- **Vigia do GitHub NÃO roda sozinho (verificado 11:56 UTC):** só 2 execuções manuais (09:37 falha antes do #71, 09:52
+  sucesso); agendamento `7,22,37,52 * * * *` ativo desde 09:52 UTC e nenhuma execução automática. Hipótese (inferida):
+  atraso do agendador do GitHub após religar; o push do merge pode reativar. Conferir `gh run list --workflow vigia-saude.yml`.
+- **Ainda em aberto com a Adriana:** canal do vigia de dentro (WhatsApp com modelo "alerta_sistema" ou e-mail Resend);
+  gráfico de disco; repositório público; pasta `ERP Financeiro Carro e Cia Motors/`; os 17 carros com `created_at` do cache.
+
 ## SESSÃO 02–03/12/2026 (noite) — 2º teste da Nina, correções do painel, vigia de saúde
 
-> **Ao abrir a próxima sessão:** a Adriana reiniciou o computador em 03/12. Para testar o PR #70, fazer
-> `git checkout fix/painel-data-revisao-alerta` e `bun run dev` (ver a porta que aparecer). Depois do OK dela:
-> mesclar o PR #70, conferir deploy e site. Perguntar o canal do vigia de dentro (WhatsApp com modelo
-> "alerta_sistema" aprovado na Meta, ou e-mail pelo Resend).
+> ~~**Ao abrir a próxima sessão:** testar e mesclar o PR #70~~ — **feito em 03/12, ver bloco acima.** Continua em aberto:
+> perguntar o canal do vigia de dentro (WhatsApp com modelo "alerta_sistema" aprovado na Meta, ou e-mail pelo Resend).
 
 - **Compass FAR1F97 (vendido) NÃO foi reenviado ao NaPista** (verificado: `napista-sync` só age em linha na fila;
   as do Compass estão `despublicado` desde 17/11; nenhum `sync_log` novo). O "Sincronização iniciada" aparece

@@ -1,7 +1,7 @@
 # ÍNDICE — MEMORY_WORK Carro e Cia
 
 > ESTADO ATUAL: leia `PROXIMA_SESSAO.md` primeiro. Este arquivo é histórico.
-> Última sessão registrada: 03/12/2026.
+> Última sessão registrada: 03/12/2026 (manhã).
 
 | Bloco | Conteúdo |
 |---|---|
@@ -16,6 +16,14 @@ REGRA: não leia este arquivo inteiro. Leia o índice, escolha o bloco, use offs
 ---
 
 # Memória de trabalho — Carro e Cia
+
+## [03/12/2026, manhã] PR #70 no ar + artigo do Remapear
+
+- PR #70 mesclado (`27d5001`) após teste dela; deploy verde, site 200, código novo no JS publicado.
+- Artigo "Resolver erro de mapeamento ao publicar" ganhou o passo do Remapear do NaPista (`20261203115810`).
+- Vigia do GitHub sem nenhuma execução automática desde 09:52 UTC — a conferir.
+- Beco sem saída: comparar nome de arquivo JS local × publicado NÃO serve para provar deploy (o build do GitHub
+  usa outras `VITE_*`, todos os hashes mudam). Procurar no JS publicado um trecho que só existe após o PR.
 
 ## [02–03/12/2026, noite] 2º teste da Nina, correções do painel, vigia de saúde
 
