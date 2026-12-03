@@ -106,7 +106,12 @@ Por isso são duas camadas:
    a Cloudflare responde **403** aos servidores do GitHub (proteção contra robôs), com o site no ar. O
    agendamento foi desligado antes de qualquer alarme falso e a checagem do site saiu; o site já é aberto num
    Chrome de verdade a cada deploy (`deploy.yml`). Não tentar "disfarçar" o pedido como navegador.
-2. **Vigia de dentro — NÃO FEITO, falta decidir o canal (02/12/2026).** Medido antes de definir limites: em 7
+2. **Vigia de dentro — canal decidido em 03/12/2026: e-mail pelo Resend.** Function `saude-sistema` + função SQL
+   `saude_sistema_verificar()` (só leitura) + cron `saude-sistema-cron-job` (minutos 3,18,33,48). Limites: cron com
+   falha, > 30 s ou preso > 2 min nos últimos 15 min; fila do `pg_net` > 100; banco > 300 MB (era 88 MB). Destino no
+   secret `ALERTA_EMAILS` (fora do código, repositório público). Avisos ficam em `logs_integracao`
+   (`portal='saude_sistema'`). O item do relatório diário ficou de fora. Estado do deploy: ver `PROXIMA_SESSAO.md`.
+   Texto original de 02/12, mantido como histórico: **NÃO FEITO, falta decidir o canal.** Medido antes de definir limites: em 7
    dias, **0** falhas e **0** execuções > 30 s de cron fora da pane de 02/12 — então "qualquer falha ou > 30 s
    em 15 min" não dispara à toa. Bloqueio: **não há modelo de WhatsApp aprovado para alerta genérico**
    (conferido em `whatsapp_templates`), e texto livre só chega se houve conversa nas últimas 24 h — o alerta

@@ -62,6 +62,7 @@ Isso quebra sincronizações de estoque, automações de leads, disparos de What
 | `resumo-leads-cron`             | Cron                    | Resumo de leads das 8h ao Pedro (template `resumo_diario_leads`); valida `x-internal-secret` |
 | `r2-limpeza`                    | Cron                    | Limpeza de fotos do R2 de veículos vendidos/devolvidos/excluídos (ensaio por padrão; real só com `executar` + secret `R2_LIMPEZA_ATIVA`) e inventário; valida `x-internal-secret` |
 | `aviso-lead-novo`               | Server-to-Server        | Chamada pela regra do banco ao criar lead; avisa o Pedro (template `aviso_novo_lead`); valida `x-internal-secret` |
+| `saude-sistema`                 | Cron                    | Vigia de dentro (03/12/2026): chama `saude_sistema_verificar()` a cada 15 min e manda e-mail pelo Resend para `ALERTA_EMAILS` só quando há problema (1 aviso por problema a cada 2 h; `{ensaio:true}` não envia); valida `x-internal-secret` |
 | `re-engagement-cron`            | Cron                    | Re-engagement de leads agendado                                            |
 | `public-inventory-feed`         | Public                  | Feed público de estoque para classificados                                 |
 | `send-whatsapp`                 | Server-to-Server        | Envio de WhatsApp pelo CRM; exige usuário do painel, service_role ou x-internal-secret (29/11/2026) |
