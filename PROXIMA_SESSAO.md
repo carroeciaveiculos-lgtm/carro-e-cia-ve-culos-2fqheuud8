@@ -24,7 +24,8 @@ Substitui: 02/12/2026
   03/12: banco 200 em 0,9 s, "Tudo normal". Deploys verdes, site 200 em `/`, `/estoque`, `/admin/login`.
 - **Vigia de dentro (`saude-sistema`) NÃO feito:** não há modelo de WhatsApp aprovado para alerta; texto livre
   fora da janela de 24 h é recusado pela Meta. Decisão da Adriana: modelo "alerta_sistema" na Meta ou e-mail.
-- **A conferir:** 1ª rodada `limpeza-historico-cron` (03/12 05:00 UTC) e `faxina-semanal-banco` (07/12 05:30 UTC);
+- 1ª rodada `limpeza-historico-cron` **conferida em 03/12**: `succeeded`, `DELETE 359`, histórico mais antigo 19/11.
+- **A conferir:** `faxina-semanal-banco` (07/12 05:30 UTC);
   e-mail de falha do vigia chega na conta `carroeciaveiculos-lgtm`?
 
 ## FECHAMENTO 02/12/2026 (tarde) — bloco 6 no ar, pane do banco, plano de limpeza
