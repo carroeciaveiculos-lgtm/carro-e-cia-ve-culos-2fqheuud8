@@ -679,9 +679,12 @@ export default function VehicleFormModal({ isOpen, onClose, vehicleId, onSuccess
       // não entra, a pessoa escolhe na lista.
       const corPadraoApi = normalizarCor(data.data.cor)
       const corVeioDaApi = !!corPadraoApi
+      // Datas do próprio cache (quando a placa entrou/mudou no veiculos_cache)
+      // não são dados do veículo — não podem ir para o formulário (02/12/2026).
+      const { created_at: _criadoCache, updated_at: _atualizadoCache, ...dadosPlaca } = data.data
       setFormData((p: any) => ({
         ...p,
-        ...data.data,
+        ...dadosPlaca,
         cor: corPadraoApi || normalizarCor(p.cor) || '',
         ano_fabricacao: data.data.ano_fab || p.ano_fabricacao,
         valor_fipe: data.data.preco_fipe || p.valor_fipe,
@@ -805,7 +808,8 @@ export default function VehicleFormModal({ isOpen, onClose, vehicleId, onSuccess
     if (!formData.categoria) missing.push({ field: 'categoria', label: 'Categoria' })
     if (!formData.ano_fabricacao) missing.push({ field: 'ano_fabricacao', label: 'Ano' })
     // Cor tem que estar na lista padrão (masculino: Preto, Branco...).
-    if (!normalizarCor(formData.cor)) missing.push({ field: 'cor', label: 'Cor (escolha na lista)' })
+    if (!normalizarCor(formData.cor))
+      missing.push({ field: 'cor', label: 'Cor (escolha na lista)' })
     if (!formData.combustivel) missing.push({ field: 'combustivel', label: 'Combustível' })
     if (!formData.is_zero_km && !formData.quilometragem)
       missing.push({ field: 'quilometragem', label: 'KM' })
@@ -913,6 +917,11 @@ export default function VehicleFormModal({ isOpen, onClose, vehicleId, onSuccess
       // toda edição de veículo existente vinha falhando desde 19/09/2026,
       // quando esse join foi adicionado).
       delete payload.alterado_por_usuario
+      // 02/12/2026: a data de criação é do banco (default now() no INSERT) e
+      // nunca muda depois. Antes ela ia no payload e podia vir copiada do
+      // cache da consulta de placa (created_at do veiculos_cache) — achado
+      // real: rascunho criado em 02/12 gravado como 25/11.
+      delete payload.created_at
       if (!payload.id) delete payload.id
       const { data, error } = payload.id
         ? await supabase.from('veiculos').update(payload).eq('id', payload.id).select()
@@ -1130,7 +1139,10 @@ export default function VehicleFormModal({ isOpen, onClose, vehicleId, onSuccess
   // libera agora (mapeamento já confirmado) e fecha o formulário.
   const finalizarCadastro = async (id: string, liberar: boolean) => {
     if (liberar) {
-      const { error } = await supabase.from('veiculos').update({ status: 'disponivel' }).eq('id', id)
+      const { error } = await supabase
+        .from('veiculos')
+        .update({ status: 'disponivel' })
+        .eq('id', id)
       if (error) {
         toast({
           title: 'Mapeamento confirmado, mas não consegui liberar o veículo',
@@ -1370,7 +1382,6 @@ export default function VehicleFormModal({ isOpen, onClose, vehicleId, onSuccess
       .catch(() => {})
   }, [])
 
-
   const sanitizeAiText = (raw: string): string => {
     if (!raw) return ''
     return raw
@@ -1449,7 +1460,6 @@ export default function VehicleFormModal({ isOpen, onClose, vehicleId, onSuccess
       setLoadingDescricao(false)
     }
   }
-
 
   const handleGerarAdKit = async () => {
     if (!formData.id) {
@@ -2666,8 +2676,8 @@ export default function VehicleFormModal({ isOpen, onClose, vehicleId, onSuccess
                   </div>
                 ) : (
                   <div className="border-2 border-dashed rounded-xl p-6 text-center text-slate-500 bg-slate-50 text-sm">
-                    Nenhum vídeo. Use o botão "Vídeo" acima ou "Sincronizar vídeo do Drive" (busca
-                    a pasta com a placa em "02-Videos de Veiculos"; pode levar alguns minutos).
+                    Nenhum vídeo. Use o botão "Vídeo" acima ou "Sincronizar vídeo do Drive" (busca a
+                    pasta com a placa em "02-Videos de Veiculos"; pode levar alguns minutos).
                   </div>
                 )}
               </div>

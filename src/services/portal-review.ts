@@ -44,53 +44,95 @@ export interface ReviewVehicle {
 const VEHICLE_FIELDS =
   'id, marca, modelo, versao, ano_modelo, placa, preco_venda, fotos, status, requires_review, em_preparacao, ml_listing_type'
 
+// 02/12/2026: a Revisão mostrava todo erro que o carro já teve, sem data —
+// inclusive de carro vendido (achado real: Compass FAR1F97 vendido aparecia
+// com "sem mapeamento NaPista" de 31/10, já resolvido). Agora:
+// - carro vendido/devolvido/excluído não entra;
+// - erro de sync_log só conta se for mais novo que o último sucesso do mesmo
+//   carro na mesma plataforma;
+// - erro gravado em estoque_publicacoes só conta se a publicação não estiver
+//   resolvida (publicado/despublicado/cancelado).
+const STATUS_FORA_DA_REVISAO = ['vendido', 'devolvido', 'excluido']
+const STATUS_PUBLICACAO_RESOLVIDA = ['publicado', 'despublicado', 'cancelado']
+// O sync_log tem as duas grafias gravadas por functions diferentes.
+const STATUS_LOG_SUCESSO = ['success', 'sucesso']
+const STATUS_LOG_ERRO = ['erro', 'error']
+
 export async function fetchReviewVehicles(): Promise<ReviewVehicle[]> {
   const { data: reviewVehicles } = await supabase
     .from('veiculos')
     .select(VEHICLE_FIELDS)
     .or('requires_review.eq.true,em_preparacao.eq.true')
+    .not('status', 'in', `(${STATUS_FORA_DA_REVISAO.join(',')})`)
     .limit(30)
 
   const { data: syncErrorLogs } = await supabase
     .from('sync_log')
     .select('veiculo_id')
-    .eq('status', 'erro')
+    .in('status', STATUS_LOG_ERRO)
     .not('veiculo_id', 'is', null)
 
-  const syncErrorIds = new Set(
-    (syncErrorLogs || []).map((l) => l.veiculo_id).filter(Boolean) as string[],
-  )
+  const syncErrorIds = [
+    ...new Set((syncErrorLogs || []).map((l) => l.veiculo_id).filter(Boolean) as string[]),
+  ]
   const reviewIds = new Set((reviewVehicles || []).map((v) => v.id))
-  const allIds = [...new Set([...reviewIds, ...syncErrorIds])]
+  const candidateIds = [...new Set([...reviewIds, ...syncErrorIds])]
 
+  if (candidateIds.length === 0) return []
+
+  // Erros e sucessos juntos, do mais novo para o mais antigo: ao achar o
+  // sucesso mais recente de um carro+plataforma, tudo que vem depois (mais
+  // antigo) já foi resolvido.
+  const { data: syncLogs } = await supabase
+    .from('sync_log')
+    .select(
+      'id, veiculo_id, plataforma_id, acao, status, mensagem, metadata, created_at, plataformas(slug)',
+    )
+    .in('veiculo_id', candidateIds)
+    .in('status', [...STATUS_LOG_ERRO, 'warning', ...STATUS_LOG_SUCESSO])
+    .order('created_at', { ascending: false })
+
+  const resolvidos = new Set<string>()
+  const currentSyncLogs = (syncLogs || []).filter((log) => {
+    if (!log.veiculo_id) return false
+    const par = `${log.veiculo_id}-${log.plataforma_id ?? 'sem-plataforma'}`
+    if (STATUS_LOG_SUCESSO.includes(log.status)) {
+      resolvidos.add(par)
+      return false
+    }
+    return !resolvidos.has(par)
+  })
+
+  const { data: pubErrorsRaw } = await supabase
+    .from('estoque_publicacoes')
+    .select('id, veiculo_id, platform, status, erro_msg, updated_at')
+    .in('veiculo_id', candidateIds)
+    .not('erro_msg', 'is', null)
+    .neq('erro_msg', '')
+  const pubErrors = (pubErrorsRaw || []).filter(
+    (p) => !STATUS_PUBLICACAO_RESOLVIDA.includes(p.status || ''),
+  )
+
+  const idsComErroAtual = new Set([
+    ...currentSyncLogs.map((l) => l.veiculo_id as string),
+    ...pubErrors.map((p) => p.veiculo_id),
+  ])
+  const allIds = candidateIds.filter((id) => reviewIds.has(id) || idsComErroAtual.has(id))
   if (allIds.length === 0) return []
 
   const { data: vehicles } = await supabase
     .from('veiculos')
     .select(VEHICLE_FIELDS)
     .in('id', allIds)
+    .not('status', 'in', `(${STATUS_FORA_DA_REVISAO.join(',')})`)
     .order('updated_at', { ascending: false })
     .limit(50)
 
   if (!vehicles || vehicles.length === 0) return []
 
-  const { data: syncLogs } = await supabase
-    .from('sync_log')
-    .select('id, veiculo_id, acao, status, mensagem, metadata, created_at, plataformas(slug)')
-    .in('veiculo_id', allIds)
-    .in('status', ['erro', 'warning'])
-    .order('created_at', { ascending: false })
-
-  const { data: pubErrors } = await supabase
-    .from('estoque_publicacoes')
-    .select('id, veiculo_id, platform, status, erro_msg, updated_at')
-    .in('veiculo_id', allIds)
-    .not('erro_msg', 'is', null)
-    .neq('erro_msg', '')
-
   const syncMap: Record<string, SyncErrorDetail[]> = {}
   const seenSyncErrors = new Set<string>()
-  for (const log of syncLogs || []) {
+  for (const log of currentSyncLogs) {
     if (!log.veiculo_id) continue
     const dedupKey = `${log.veiculo_id}-${log.mensagem}`
     if (seenSyncErrors.has(dedupKey)) continue
@@ -112,7 +154,7 @@ export async function fetchReviewVehicles(): Promise<ReviewVehicle[]> {
 
   const pubMap: Record<string, PublicacaoErrorDetail[]> = {}
   const seenPubErrors = new Set<string>()
-  for (const pub of pubErrors || []) {
+  for (const pub of pubErrors) {
     const dedupKey = `${pub.veiculo_id}-${pub.erro_msg}`
     if (seenPubErrors.has(dedupKey)) continue
     seenPubErrors.add(dedupKey)
