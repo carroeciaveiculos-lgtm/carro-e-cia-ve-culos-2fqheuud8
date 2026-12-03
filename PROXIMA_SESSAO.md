@@ -13,8 +13,10 @@ Substitui: 30/11/2026
   **em aberto**: Adriana olhar Reports → Database → "Disk IO % consumed"; se não for 100%, chamado na Supabase.
   Nenhuma foto órfã (as 2 chamadas de envio deram 400).
 - **Feito com autorizo (02/12):** `VACUUM FULL net._http_response` — 79 MB → 688 kB, mesmas 492 linhas.
-- **Plano:** `docs/plano-limpeza-e-monitoramento.md` (revisado com os argumentos contra). Próximo passo: Fase A
-  (limpar `cron.job_run_details` > 14 dias, 37 MB/67 mil linhas, nunca limpo) e Fase B (alerta), cada uma com autorizo.
+- **Plano:** `docs/plano-limpeza-e-monitoramento.md`. PR #68 mesclado (`e96956c`). **Fase A aplicada em 02/12**
+  (migration `20261202182314`): crons `limpeza-historico-cron` (diário, > 14 dias) e `faxina-semanal-banco` (domingo);
+  histórico 67 mil → 16 mil linhas; banco 164 → 85 MB. Conferir 1ª rodada 03/12 05:00 UTC e 07/12 05:30 UTC.
+  Próximo: Fase B (alerta), com autorizo.
 - **Pendente da Adriana:** gráfico de disco; canal do alerta (e-mail GitHub ou WhatsApp); **repositório está público**
   (é de propósito?); prazos de log (uso nas telas + LGPD); repetir com a Nina os 3 testes do painel (Remapear,
   placa do cache, 1 foto em rascunho) — interrompidos pela pane.
