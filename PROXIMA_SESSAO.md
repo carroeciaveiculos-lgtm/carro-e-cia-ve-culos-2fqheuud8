@@ -5,6 +5,11 @@ Substitui: 02/12/2026
 
 ## SESSÃO 02–03/12/2026 (noite) — 2º teste da Nina, correções do painel, vigia de saúde
 
+> **Ao abrir a próxima sessão:** a Adriana reiniciou o computador em 03/12. Para testar o PR #70, fazer
+> `git checkout fix/painel-data-revisao-alerta` e `bun run dev` (ver a porta que aparecer). Depois do OK dela:
+> mesclar o PR #70, conferir deploy e site. Perguntar o canal do vigia de dentro (WhatsApp com modelo
+> "alerta_sistema" aprovado na Meta, ou e-mail pelo Resend).
+
 - **Compass FAR1F97 (vendido) NÃO foi reenviado ao NaPista** (verificado: `napista-sync` só age em linha na fila;
   as do Compass estão `despublicado` desde 17/11; nenhum `sync_log` novo). O "Sincronização iniciada" aparece
   mesmo sem nada a enviar. Não conferido direto na conta do NaPista.
