@@ -1,13 +1,23 @@
 # Plano — limpezas, sobras e alerta antecipado do sistema
 
-Criado em 02/12/2026, depois da pane do banco de 12:45–13:36 (Brasília). Estado: **PLANO — nada implementado
-além do item 0.** Cada fase pede autorização própria.
+Criado em 02/12/2026, depois da pane do banco de 12:45–13:36 (Brasília). Estado: **item 0 e Fase A feitos em
+02/12/2026; Fase B item 1 (vigia de fora) pronto no PR #69; resto da B, C e D são plano.** Cada fase pede autorização própria.
 
 ## 0. O que já foi feito (02/12/2026, com "autorizo" da Adriana)
 
 - `VACUUM (FULL, ANALYZE) net._http_response` — tabela onde o banco guarda as respostas das chamadas às functions.
   **Antes: 79 MB para 492 linhas. Depois: 688 kB, as mesmas 492 linhas.** O banco inteiro tinha 164 MB.
   Sem perda de dado (compactar não apaga linha). Última faxina automática dessa tabela tinha sido em 05/08/2026.
+- **Fase A aplicada** — migration `20261202182314_limpeza_historico_cron.sql`:
+  - crons novos `limpeza-historico-cron` (`0 5 * * *`, apaga histórico > 14 dias) e `faxina-semanal-banco`
+    (`30 5 * * 0`, `vacuum (analyze) net._http_response, cron.job_run_details`), ambos ativos;
+  - limpeza inicial: `cron.job_run_details` de 67.302 para 15.983 linhas (mais antiga agora 18/11). Antes de
+    apagar, conferido: **0 falhas** nas linhas com mais de 14 dias (22 jobs, desde 24/06) — nada de diagnóstico perdido;
+  - `VACUUM (ANALYZE)` manual logo depois. O arquivo da tabela continua com 37 MB (VACUUM simples não devolve espaço,
+    só o reaproveita — ela para de crescer). Banco inteiro: **164 MB → 85 MB** (a maior parte veio do item anterior).
+  - **A conferir:** 1ª rodada da limpeza 03/12 05:00 UTC; 1ª faxina domingo 07/12 05:30 UTC (`cron.job_run_details`
+    com `status = 'succeeded'`). Se quiser devolver os 37 MB, `VACUUM FULL cron.job_run_details` manual (trava a
+    tabela por segundos; os crons esperam) — só com autorizo.
 
 ## 1. A pane de 02/12 (registro)
 
@@ -87,10 +97,19 @@ aumentar o plano de computação, não mais monitoramento.
 O ponto central: **um vigia que mora dentro do banco não avisa quando o banco cai** (os crons pararam junto).
 Por isso são duas camadas:
 
-1. **Vigia de fora (GitHub Actions, grátis):** workflow agendado a cada 15 min faz uma leitura mínima no Supabase
-   (REST, chave pública) e mede o tempo. Se falhar ou passar de 5 s em 2 rodadas seguidas, o job falha e o GitHub
-   manda e-mail. Não depende do banco estar de pé.
-2. **Vigia de dentro (function `saude-sistema`, cron a cada 15 min):** lê
+1. **Vigia de fora (GitHub Actions, grátis) — FEITO 02/12/2026, `.github/workflows/vigia-saude.yml`.** Às
+   `7,22,37,52` de cada hora lê 1 veículo pela API pública (mesma chave do site, lida do `deploy.yml`, sem
+   segredo) e abre a home do site. Se algum falhar ou passar de 5 s, repete em 60 s; falhando de novo, o job
+   falha e o GitHub manda e-mail à conta `carroeciaveiculos-lgtm`. Testado localmente nos dois casos (normal:
+   banco 0,3 s / site 0,5 s → passa; tabela inexistente → falha nas 2 tentativas). Só passa a rodar depois do
+   merge na `main` (agendamento do GitHub só vale na branch padrão). Rodar à mão: aba Actions → "Vigia de saude".
+2. **Vigia de dentro — NÃO FEITO, falta decidir o canal (02/12/2026).** Medido antes de definir limites: em 7
+   dias, **0** falhas e **0** execuções > 30 s de cron fora da pane de 02/12 — então "qualquer falha ou > 30 s
+   em 15 min" não dispara à toa. Bloqueio: **não há modelo de WhatsApp aprovado para alerta genérico**
+   (conferido em `whatsapp_templates`), e texto livre só chega se houve conversa nas últimas 24 h — o alerta
+   falharia calado exatamente quando importa. Opções: criar e aprovar na Meta um modelo UTILITY
+   "alerta_sistema" (ação externa, autorização dela) ou mandar por e-mail (Resend). Desenho original abaixo:
+   **Function `saude-sistema`, cron a cada 15 min:** lê
    - crons que falharam ou demoraram > 30 s nos últimos 15 min (`cron.job_run_details`);
    - tamanho do banco e das 5 maiores tabelas (alerta se crescer > 20% na semana ou passar de um teto);
    - fila do `pg_net` parada (`net.http_request_queue` > 100);
