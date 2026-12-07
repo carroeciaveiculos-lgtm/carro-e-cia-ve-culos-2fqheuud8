@@ -17,7 +17,16 @@ REGRA: não leia este arquivo inteiro. Leia o índice, escolha o bloco, use offs
 
 # Memória de trabalho — Carro e Cia
 
-## [05–07/12/2026] Leads dos portais e paridade com a Skalo Vendas (Fase 1, NÃO publicada)
+## [07/12/2026, noite] Skalo desligado; portais em publicação; 1º anúncio [CLARA] no ar
+
+- Skalo desativado em 07/12 (decisão dela); exportação das conversas antigas pedida por ela. WABA do 9948-4285 é da loja.
+- Meta (`515820120462587`, autorizado): `[CLARA] ESTOQUE PICAPE` publicado (Clara, R$ 20,16/dia); `[SKALO] PICAPE`
+  pausado. SUV/SEDAN/HATCH/Consignação seguem no 9948-4285 — sem rascunho [CLARA]; `ads_duplicate_entity` não liberado
+  na conta (beco sem saída: recriar pela API exige criativo novo por anúncio).
+- `portal_leads_recebidos` aplicada (`20261207212029`); reengajamento automático exclui leads de portal (opção A).
+- Caixa IMAP dos portais = o Gmail onde NaPista/Webmotors mandam leads (mesma da Nina); Gmail exige senha de app.
+
+## [05–07/12/2026] Leads dos portais e paridade com a Skalo Vendas (Fase 1; publicação em 07/12, ver acima)
 
 - Contexto: a Skalo Vendas (CRM terceirizado) vai ser cancelada; a equipe continua no CRM do site até a Nina ficar
   pronta. Em 30 dias a Skalo recebeu 235 leads e o site 23. Plano e comparação: `docs/plano-paridade-skalo.md`.

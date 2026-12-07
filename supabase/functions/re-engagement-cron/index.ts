@@ -3,6 +3,16 @@ import { createClient } from 'jsr:@supabase/supabase-js@2'
 import { isInternalRequestAuthorized, unauthorizedResponse } from '../_shared/internal-auth.ts'
 import { isEquipePhone } from '../_shared/whatsapp-commands.ts'
 
+// Leads que nunca recebem o reengajamento automático (07/12/2026):
+// - skalo_import: leads importados do Skalo;
+// - napista, webmotors, olx, mercadolivre: leads de portal. O modelo `reengajamento_frio` seria
+//   a PRIMEIRA mensagem da loja para quem só preencheu o portal (o texto é para quem já conversou).
+//   A equipe faz o 1º contato até existir a boas-vindas de portal (Fase 2,
+//   docs/plano-paridade-skalo.md). Decisão da Adriana em 07/12/2026 (opção A).
+// `.or` com `source.is.null`: `not.in` sozinho também descartaria os leads com source vazio.
+const FILTRO_SOURCE_SEM_REENGAJAMENTO =
+  'source.is.null,source.not.in.(skalo_import,napista,webmotors,olx,mercadolivre)'
+
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
@@ -52,9 +62,8 @@ Deno.serve(async (req) => {
       .eq('temperatura', 'frio')
       .neq('status', 'perdido')
       .neq('status', 'fechado')
-      // Leads importados do Skalo (07/12/2026) nunca recebem reengajamento automático.
-      // `.or` e não `.neq`: `.neq` também descartaria os leads com source vazio.
-      .or('source.is.null,source.neq.skalo_import')
+      // Importados do Skalo e leads de portal ficam de fora (ver FILTRO_SOURCE_SEM_REENGAJAMENTO).
+      .or(FILTRO_SOURCE_SEM_REENGAJAMENTO)
       .lt('updated_at', sevenDaysAgo.toISOString())
       .limit(30) // Garantia de estabilidade e prevenção contra quedas de execução
 
@@ -79,7 +88,7 @@ Deno.serve(async (req) => {
       .select('id, telefone, nome, status, temperatura')
       .in('temperatura', ['morno', 'quente'])
       .not('status', 'in', '(perdido,fechado,agendamento,visita)')
-      .or('source.is.null,source.neq.skalo_import')
+      .or(FILTRO_SOURCE_SEM_REENGAJAMENTO)
       .lt('updated_at', twoDaysAgo.toISOString())
       .limit(20)
 

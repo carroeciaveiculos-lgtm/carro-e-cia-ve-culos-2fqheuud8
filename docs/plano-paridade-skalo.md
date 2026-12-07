@@ -94,7 +94,7 @@ Código na branch `feat/leads-portais-fase1`:
 | `napista-leads-sync` (nova)  | Lê a API do NaPista, só leads das últimas 6 h. O histórico não é importado.                                                                                           |
 | `ml-webhook` (reescrita)     | Tira a exigência de `x-signature`, que recusava tudo. Valida o app e a conta. Trata `vis_leads` (lead de veículo) e `questions` (pergunta no anúncio). Não grava CPF. |
 | `aviso-lead-novo` e Kanban   | Mostram os nomes dos portais (NaPista, Webmotors, OLX, Mercado Livre).                                                                                                |
-| Migrations                   | `20261207150000_portal_leads_recebidos.sql` (tabela) e `20261207150100_cron_leads_portais.sql` (rotinas a cada 5 min). **Cada uma pede autorização separada.**        |
+| Migrations                   | `20261207212029_portal_leads_recebidos.sql` (tabela) e `20261207150100_cron_leads_portais.sql` (rotinas a cada 5 min). **Cada uma pede autorização separada.**        |
 
 **Ordem de execução segura:**
 

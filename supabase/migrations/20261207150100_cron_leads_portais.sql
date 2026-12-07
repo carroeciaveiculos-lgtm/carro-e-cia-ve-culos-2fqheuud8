@@ -1,6 +1,6 @@
 -- 07/12/2026 — Fase 1 do plano de paridade com a Skalo (docs/plano-paridade-skalo.md).
 -- Rotinas automáticas dos leads de portal. Aplicar SÓ DEPOIS de:
---   1. a migration 20261207150000_portal_leads_recebidos estar aplicada;
+--   1. a migration 20261207212029_portal_leads_recebidos estar aplicada;
 --   2. as functions portais-email-leads e napista-leads-sync estarem publicadas e testadas em
 --      ensaio ({"dry_run": true});
 --   3. (e-mail) os segredos PORTAIS_IMAP_CAIXAS e da senha estarem cadastrados pela Adriana.
