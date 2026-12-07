@@ -63,7 +63,9 @@ Deno.serve(async (req) => {
         supabase
           .from('leads')
           .select('id', { count: 'exact', head: true })
-          .gte('created_at', ha24h),
+          .gte('created_at', ha24h)
+          // Carga única do Skalo (07/12/2026) não é lead que chegou. `.or`: `.neq` tiraria source vazio.
+          .or('source.is.null,source.neq.skalo_import'),
       ),
       contar(
         supabase

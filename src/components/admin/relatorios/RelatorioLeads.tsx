@@ -20,6 +20,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { estimarRegiaoPorTelefone } from '@/lib/ddd-regiao'
+import { buscarTodasAsPaginas } from '@/services/leads'
 
 export function RelatorioLeads() {
   const [leadsRaw, setLeadsRaw] = useState<any[]>([])
@@ -42,18 +43,21 @@ export function RelatorioLeads() {
       // existe — nunca vira venda, então contava como "lead novo" e diluía
       // a conversão geral (fechados / total) sem representar oportunidade
       // real. Ver docs/leads-e-sdr.md.
-      let query = supabase
-        .from('leads')
-        .select('*, responsavel:usuarios(id, nome)')
-        .gte('created_at', dateLimit.toISOString())
-        .neq('origem', 'clara')
-
-      if (vendedorFilter !== 'todos') {
-        query = query.eq('responsavel_id', vendedorFilter)
+      const montar = () => {
+        let query = supabase
+          .from('leads')
+          .select('*, responsavel:usuarios(id, nome)')
+          .gte('created_at', dateLimit.toISOString())
+          .neq('origem', 'clara')
+          .order('id')
+        if (vendedorFilter !== 'todos') {
+          query = query.eq('responsavel_id', vendedorFilter)
+        }
+        return query
       }
 
       const [leadsRes, vendRes] = await Promise.all([
-        query,
+        buscarTodasAsPaginas<any>(montar),
         supabase.from('usuarios').select('id, nome').eq('role', 'vendedor'),
       ])
 

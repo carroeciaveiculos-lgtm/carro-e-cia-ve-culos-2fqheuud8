@@ -52,6 +52,9 @@ Deno.serve(async (req) => {
       .eq('temperatura', 'frio')
       .neq('status', 'perdido')
       .neq('status', 'fechado')
+      // Leads importados do Skalo (07/12/2026) nunca recebem reengajamento automático.
+      // `.or` e não `.neq`: `.neq` também descartaria os leads com source vazio.
+      .or('source.is.null,source.neq.skalo_import')
       .lt('updated_at', sevenDaysAgo.toISOString())
       .limit(30) // Garantia de estabilidade e prevenção contra quedas de execução
 
@@ -76,6 +79,7 @@ Deno.serve(async (req) => {
       .select('id, telefone, nome, status, temperatura')
       .in('temperatura', ['morno', 'quente'])
       .not('status', 'in', '(perdido,fechado,agendamento,visita)')
+      .or('source.is.null,source.neq.skalo_import')
       .lt('updated_at', twoDaysAgo.toISOString())
       .limit(20)
 

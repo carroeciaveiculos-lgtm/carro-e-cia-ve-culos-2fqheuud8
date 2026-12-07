@@ -3,6 +3,26 @@ import { Database } from '@/lib/supabase/types'
 
 export type Lead = Database['public']['Tables']['leads']['Row']
 
+// A API do Supabase devolve no máximo 1.000 linhas por consulta (07/12/2026: com a importação
+// do Skalo, `leads` passou de 1.000 e as telas que buscavam tudo de uma vez perdiam as últimas
+// linhas). Busca página por página até vir uma página incompleta.
+// `montar` precisa criar a consulta do zero a cada chamada (o builder do supabase-js é mutável)
+// e ter uma ordenação única, terminando em `.order('id')`: com empate na ordenação (muitos leads
+// importados têm o mesmo created_at), as páginas podem repetir ou pular linhas.
+const TAMANHO_PAGINA = 1000
+export async function buscarTodasAsPaginas<T>(
+  montar: () => any,
+): Promise<{ data: T[] | null; error: any }> {
+  const todos: T[] = []
+  for (let de = 0; ; de += TAMANHO_PAGINA) {
+    const { data, error } = await montar().range(de, de + TAMANHO_PAGINA - 1)
+    if (error) return { data: null, error }
+    todos.push(...((data as T[]) || []))
+    if (!data || data.length < TAMANHO_PAGINA) break
+  }
+  return { data: todos, error: null }
+}
+
 export const getLeads = async () => {
   const { data, error } = await supabase
     .from('leads')
