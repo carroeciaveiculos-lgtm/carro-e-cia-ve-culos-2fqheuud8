@@ -155,6 +155,7 @@ minúsculo, snake_case:
 | `site_formulario` | Formulário genérico do site (Contato, Home) | `Contato.tsx`, `Hero.tsx` |
 | `site_consignacao` | Formulário de vender/consignar carro | `LeadForm.tsx`, `ConsignacaoLPForm.tsx`, `Consignment.tsx` |
 | `mercadolivre` / `webmotors` / `icarros` | Portal (via `portal` na URL do webhook) | `ml-webhook`, `webhook-portais` |
+| `mercadolivre` / `napista` / `webmotors` / `olx` (desde 07/12/2026) | Lead de portal pelo aviso do ML, pela API do NaPista ou pelo e-mail do portal; `tipo='compra'`, sem mensagem automática ao cliente | `ml-webhook`, `napista-leads-sync`, `portais-email-leads` (via `_shared/lead-portal.ts`) |
 | `avaliacao_avulsa` | Pedido de avaliação avulso | `avaliacoes.ts` |
 | `manual` | Cadastro manual pelo time no painel | `LeadFormModal.tsx` |
 | `clara` | Lead interno criado pela IA durante o atendimento (ex: encaminhamento pra seguro/consórcio) — sempre nasce dentro de uma conversa que já tem seu próprio lead com origem correta | `ai-sdr`, `criar_lead_crm` |
@@ -319,6 +320,10 @@ agendamento, relatório diário, etc.) — isso não mudou.
   comportamento anterior).
 
 ## Em aberto
+
+- **07/12/2026 — Fase 1 do plano de paridade com a Skalo** (`docs/plano-paridade-skalo.md`): código das
+  entradas de portal escrito na branch `feat/leads-portais-fase1`, **ainda não publicado** (status: NÃO VERIFICADO
+  até o deploy e o ensaio). Quando estiver no ar, incluir `mercadolivre`/`napista`/`webmotors` no alerta de silêncio.
 
 - **Agendado pro futuro (decisão da Adriana, 19/08/2026)**: confirmar
   cadastro dos webhooks de lead no painel do Mercado Livre e da

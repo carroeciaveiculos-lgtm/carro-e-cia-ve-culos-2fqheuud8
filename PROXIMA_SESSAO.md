@@ -1,7 +1,44 @@
 # Próxima sessão — Carro e Cia Veículos
 
-Atualizado em: 03/12/2026
-Substitui: 02/12/2026
+Atualizado em: 07/12/2026 (noite)
+Substitui: 03/12/2026
+
+## SESSÃO 07/12/2026 (noite) — Skalo desligado hoje; portais e anúncios passando para o site
+
+- **Skalo desativado em 07/12/2026 (decisão da Adriana).** Pedido de exportação das conversas antigas ENVIADO por ela
+  (07/12). A conta do WhatsApp Business do 9948-4285 é da loja (confirmado por ela em 07/12): dá para ligar esse número
+  ao site depois (não feito).
+- **Anúncios da Meta (conta `515820120462587`, autorizado em 07/12):**
+  - PUBLICADO: conjunto `[CLARA] [Lote] - ESTOQUE PICAPE` (`120251084257810331`, R$ 20,16/dia, WhatsApp da Clara
+    +55 34 9738-4177, 11 anúncios). Leitura às ~21:20 UTC: ACTIVE, em análise (IN_PROCESS).
+  - PAUSADO: `[SKALO] [Lote] - ESTOQUE PICAPE` (`120250867294940331`).
+  - **SUV, SEDAN, HATCH e Consignação ainda apontam para o 9948-4285** (não havia rascunho [CLARA] deles; o
+    `ads_duplicate_entity` não está liberado para a conta). Fazer pelo Gerenciador (Duplicar → trocar o número) ou pelo
+    Chrome. Decisão pendente: pausá-los já ou só quando a cópia [CLARA] estiver no ar.
+- **Leads de portal:** tabela `portal_leads_recebidos` APLICADA (`20261207212029`, arquivo renomeado). Reengajamento
+  automático deixa de fora os leads de portal (opção A, `FILTRO_SOURCE_SEM_REENGAJAMENTO` em `re-engagement-cron`).
+  Segredos IMAP: a caixa é o Gmail onde NaPista/Webmotors mandam os leads (a mesma que a Nina lê); senha de app nova.
+- **Próximos passos:** merge/deploy do PR → Adriana cadastra `PORTAIS_IMAP_CAIXAS` + `PORTAIS_IMAP_SENHA_1` → ensaio
+  `{"dry_run":true}` das 2 functions → migration `20261207150100` (rotinas) → 1º lead real de cada portal conferido.
+- **`leads_backup_20261207`:** cópia dos leads antes da importação do Skalo; apagar só depois de 06/01/2027, se a
+  Adriana quiser (motivo: é uma 2ª cópia de dados pessoais — LGPD, minimização). Não é obrigatório.
+
+## SESSÃO 05–07/12/2026 — leads dos portais (Fase 1 do plano de paridade com a Skalo) — EM PUBLICAÇÃO (ver acima)
+
+- **Por quê:** a Skalo Vendas será cancelada; a equipe continua no CRM do site até a Nina ficar pronta. Plano completo:
+  `docs/plano-paridade-skalo.md` (Fases 0 a 4).
+- **Código na branch `feat/leads-portais-fase1` (07/12, commit local, sem push):** `ml-webhook` reescrito,
+  `portais-email-leads`, `napista-leads-sync`, `_shared/lead-portal.ts`, `_shared/portais-email.ts`, rótulos dos portais
+  em `aviso-lead-novo` e no Kanban, `config.toml`. Build ok, lint ok; Deno não testado (não instalado).
+- **Ordem segura (cada passo com autorização própria):** 1) migration da tabela — APLICADA em 07/12 como `20261207212029`;
+  2) push + PR + merge (publica as functions); 3) Adriana cadastra `PORTAIS_IMAP_CAIXAS` e a senha; 4) ensaio
+  `{"dry_run":true}` — conferir no NaPista se a página começa em 0 e se a lista vem do mais novo; 5) migration
+  `20261207150100` (rotinas a cada 5 min); 6) gravar o lead do ML de 29/11 (`/vis/leads/10c7d472-…`).
+- **Decidido (07/12):** avisos do Pedro continuam no `5534997150409` (aparelho da loja).
+- **Aguardando a Adriana:** escolha A/C1/C2/C3 para as 21 perguntas sem resposta no ML; e-mail das caixas IMAP;
+  pedido ao suporte da Skalo (número da caixa #467, prompt da IA, exportação dos leads); troca do WhatsApp de destino
+  dos anúncios da Meta (pedido a mim em 07/12, conta `515820120462587`, pelo Chrome — confirmar antes de publicar).
+- **Não cancelar a Skalo** antes de cada origem ter 1 lead real chegando no site (Fase 4).
 
 ## SESSÃO 03/12/2026 (tarde) — vigia de dentro por e-mail no ar, limpeza de branches
 

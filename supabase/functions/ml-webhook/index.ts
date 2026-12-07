@@ -2,119 +2,59 @@ import 'jsr:@supabase/functions-js/edge-runtime.d.ts'
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 import { corsHeaders } from '../_shared/cors.ts'
 import { getValidMLToken, fetchWithBackoff } from '../_shared/ml-client.ts'
-import { validateHMACAsync } from '../_shared/hmac-validator.ts'
+import { registrarLeadPortal } from '../_shared/lead-portal.ts'
 
-Deno.serve(async (req: Request) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
+// Avisos (notificações) do Mercado Livre — reescrito em 07/12/2026, Fase 1 do plano de paridade
+// com a Skalo (docs/plano-paridade-skalo.md).
+//
+// POR QUE MUDOU (verificado em 05/12/2026 na lista de avisos perdidos do próprio ML,
+// GET /missed_feeds): a versão antiga exigia o cabeçalho `x-signature`, que o Mercado Livre NÃO
+// manda nas notificações. Todo aviso era recusado com 401 "Missing x-signature header" (28 só
+// num dia), inclusive leads de veículo com nome, telefone e e-mail. Além disso ela não tratava o
+// tópico `vis_leads`, que é como o ML entrega os leads de veículo.
+//
+// COMO VALIDA AGORA (o aviso do ML só traz o endereço do recurso, nunca o dado em si):
+// 1. `application_id` do aviso tem que ser o nosso app (o mesmo do token) e `user_id`, a nossa
+//    conta de vendedor;
+// 2. o recurso só é aceito se começar por `/vis/leads/` ou `/questions/`;
+// 3. o dado é buscado no próprio Mercado Livre com o NOSSO token. Um aviso falso não consegue
+//    inventar um lead: no máximo faz a gente consultar um recurso que não existe.
+//
+// Não manda mensagem ao cliente (a versão antiga mandava texto livre, que o WhatsApp recusa
+// fora da janela de 24 h). O lead novo avisa a equipe pela regra do banco (aviso-lead-novo).
+// CPF (`identification_number`) que vem no lead NÃO é gravado (LGPD, minimização).
+//
+// Sempre responde 200 rápido para avisos válidos: o ML reenvia o que recebe erro, e o registro
+// em portal_leads_recebidos impede duplicar.
 
-  try {
-    const supabase = createClient(
-      Deno.env.get('SUPABASE_URL')!,
-      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
-    )
+const json = (corpo: unknown, status = 200) =>
+  new Response(JSON.stringify(corpo), {
+    status,
+    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+  })
 
-    const rawBody = await req.text()
-    const webhookSecret =
-      Deno.env.get('ML_WEBHOOK_SECRET') || Deno.env.get('ML_CLIENT_SECRET') || ''
+// Erro ao gravar (banco fora do ar, por exemplo) responde 500 para o ML reenviar o aviso mais tarde;
+// a chave em portal_leads_recebidos foi liberada, então a nova tentativa grava normalmente.
+const respostaDoResultado = (status: string) =>
+  json({ ok: status !== 'erro', resultado: status }, status === 'erro' ? 500 : 200)
 
-    if (!webhookSecret) {
-      return new Response(
-        JSON.stringify({
-          error: 'Webhook secret not configured (ML_WEBHOOK_SECRET / ML_CLIENT_SECRET not set)',
-        }),
-        {
-          status: 500,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        },
-      )
-    }
-
-    const signature = req.headers.get('x-signature') || ''
-    if (!signature) {
-      return new Response(JSON.stringify({ error: 'Missing x-signature header' }), {
-        status: 401,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      })
-    }
-
-    const isValid = await validateHMACAsync(rawBody, signature, webhookSecret)
-
-    if (!isValid) {
-      return new Response(JSON.stringify({ error: 'Invalid signature' }), {
-        status: 401,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      })
-    }
-
-    const payload = JSON.parse(rawBody)
-
-    const { token, error: tokenError } = await getValidMLToken(supabase)
-    if (tokenError || !token) {
-      return new Response(JSON.stringify({ error: tokenError || 'No ML token' }), {
-        status: 401,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      })
-    }
-
-    if (payload.topic && payload.resource) {
-      const resourceUrl = payload.resource
-      const detailRes = await fetch(resourceUrl, { headers: { Authorization: `Bearer ${token}` } })
-
-      if (!detailRes.ok) {
-        return new Response(JSON.stringify({ error: 'Failed to fetch resource' }), {
-          status: 200,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        })
-      }
-
-      const resource = await detailRes.json()
-
-      if (payload.topic === 'questions' && resource.text) {
-        await handleQuestion(supabase, token, resource)
-      }
-
-      if (payload.topic === 'items' && resource.contact) {
-        await handleItemContact(supabase, token, resource)
-      }
-    }
-
-    if (payload.topic === 'leads' && payload.resource) {
-      const leadRes = await fetchWithBackoff(payload.resource, {
-        headers: { Authorization: `Bearer ${token}` },
-      })
-
-      if (leadRes.ok) {
-        const leadData = await leadRes.json()
-        await handleLead(supabase, leadData)
-      }
-    }
-
-    return new Response(JSON.stringify({ success: true }), {
-      status: 200,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    })
-  } catch (err: any) {
-    console.error('ML webhook error:', err)
-    return new Response(JSON.stringify({ error: err.message }), {
-      status: 500,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    })
-  }
-})
+/** App do Mercado Livre dono do token: `APP_USR-<app_id>-<data>-<hash>-<user_id>`. */
+function appIdDoToken(token: string): string {
+  return token.split('-')[1] ?? ''
+}
 
 async function resolveVehicle(
   supabase: any,
-  itemId: string,
-): Promise<{ veiculoId: string | null; veiculoInteresse: string }> {
-  if (!itemId) return { veiculoId: null, veiculoInteresse: '' }
+  itemId: string | null | undefined,
+): Promise<{ veiculoId: string | null; veiculoInteresse: string | null }> {
+  if (!itemId) return { veiculoId: null, veiculoInteresse: null }
 
   const { data: listing } = await supabase
     .from('ml_listings')
     .select('veiculo_id')
     .eq('ml_item_id', itemId)
     .maybeSingle()
-
-  if (!listing) return { veiculoId: null, veiculoInteresse: '' }
+  if (!listing?.veiculo_id) return { veiculoId: null, veiculoInteresse: null }
 
   const { data: veiculo } = await supabase
     .from('veiculos')
@@ -126,134 +66,111 @@ async function resolveVehicle(
     veiculoId: listing.veiculo_id,
     veiculoInteresse: veiculo
       ? `${veiculo.marca} ${veiculo.modelo} ${veiculo.ano_modelo || ''}`.trim()
-      : '',
+      : null,
   }
 }
 
-async function handleQuestion(supabase: any, _token: string, resource: any) {
-  const buyerId = resource.from?.id
-  const buyerName = resource.from?.nickname || 'Cliente ML'
-  const questionText = resource.text
-
-  const { veiculoId, veiculoInteresse } = await resolveVehicle(supabase, resource.item_id)
-
-  const { data: existingLead } = await supabase
-    .from('leads')
-    .select('id')
-    .eq('external_lead_id', String(buyerId))
-    .eq('source', 'mercadolivre')
-    .maybeSingle()
-
-  if (!existingLead) {
-    await supabase.from('leads').insert({
-      nome: buyerName,
-      external_lead_id: String(buyerId),
-      origem: 'mercadolivre',
-      source: 'mercadolivre',
-      tipo: 'compra',
-      status: 'novo',
-      temperatura: 'morno',
-      veiculo_id: veiculoId,
-      veiculo_interesse: veiculoInteresse,
-      observacoes: `Pergunta ML: ${questionText}`,
-    })
-  }
+const TIPO_CONTATO: Record<string, string> = {
+  whatsapp: 'chamou no WhatsApp',
+  call: 'pediu ligação',
+  question: 'fez uma pergunta',
+  visit_request: 'pediu para visitar',
+  contact_request: 'pediu contato',
+  reservation: 'quis reservar',
+  quotations: 'pediu cotação',
 }
 
-async function handleItemContact(supabase: any, _token: string, resource: any) {
-  const buyerName = resource.buyer?.nickname || 'Cliente ML'
-  const buyerPhone = resource.buyer?.phone?.number || ''
-  const buyerEmail = resource.buyer?.email || ''
-
-  const { veiculoId, veiculoInteresse } = await resolveVehicle(supabase, resource.item_id)
-
-  const { data: newLead } = await supabase
-    .from('leads')
-    .insert({
-      nome: buyerName,
-      telefone: buyerPhone || null,
-      email: buyerEmail || null,
-      origem: 'mercadolivre',
-      source: 'mercadolivre',
-      tipo: 'compra',
-      status: 'novo',
-      temperatura: 'quente',
-      veiculo_id: veiculoId,
-      veiculo_interesse: veiculoInteresse,
-    })
-    .select()
-    .single()
-
-  if (newLead && buyerPhone) {
-    try {
-      await supabase.functions.invoke('send-whatsapp', {
-        body: {
-          action: 'text',
-          to: buyerPhone,
-          text: `Olá ${buyerName}! Recebemos seu contato sobre o ${veiculoInteresse}. Como podemos te ajudar?`,
-          leadId: newLead.id,
-          origem: 'sistema',
-        },
-      })
-    } catch {
-      /* non-critical */
-    }
-  }
-}
-
-async function handleLead(supabase: any, leadData: any) {
-  const buyerName = leadData.buyer?.nickname || leadData.buyer?.name || 'Cliente ML'
-  const buyerPhone = leadData.buyer?.phone?.number || ''
-  const buyerEmail = leadData.buyer?.email || ''
-  const itemId = leadData.item_id || leadData.inventory_id
-
-  const { veiculoId, veiculoInteresse } = await resolveVehicle(supabase, itemId)
-
-  const { data: newLead, error } = await supabase
-    .from('leads')
-    .insert({
-      nome: buyerName,
-      telefone: buyerPhone || null,
-      email: buyerEmail || null,
-      origem: 'mercadolivre',
-      source: 'mercadolivre',
-      tipo: 'compra',
-      status: 'novo',
-      temperatura: 'quente',
-      veiculo_id: veiculoId,
-      veiculo_interesse: veiculoInteresse,
-    })
-    .select()
-    .single()
-
-  if (error || !newLead) return
-
-  if (buyerPhone) {
-    try {
-      await supabase.functions.invoke('send-whatsapp', {
-        body: {
-          action: 'text',
-          to: buyerPhone,
-          text: `Olá ${buyerName}! Recebemos seu contato sobre o ${veiculoInteresse}. Como podemos te ajudar?`,
-          leadId: newLead.id,
-          origem: 'sistema',
-        },
-      })
-    } catch {
-      /* non-critical */
-    }
-  }
+Deno.serve(async (req: Request) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
 
   try {
-    await supabase.functions.invoke('ai-sdr', {
-      body: {
-        action: 'init_conversation',
-        lead_id: newLead.id,
-        source: 'mercadolivre',
-        veiculo: veiculoInteresse || 'nosso estoque',
-      },
+    const supabase = createClient(
+      Deno.env.get('SUPABASE_URL')!,
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
+    )
+
+    const payload = await req.json().catch(() => null)
+    const topic: string = payload?.topic ?? ''
+    const resource: string = payload?.resource ?? ''
+    if (!topic || !resource) return json({ error: 'aviso sem topic/resource' }, 400)
+
+    const { token, error: tokenError } = await getValidMLToken(supabase)
+    if (tokenError || !token) {
+      // 500 de propósito: o ML reenvia e o aviso não se perde enquanto o token é renovado.
+      console.error('[ml-webhook] sem token do ML')
+      return json({ error: 'sem token do Mercado Livre' }, 500)
+    }
+
+    // Validação 1: aviso do nosso app e da nossa conta.
+    const { data: cred } = await supabase
+      .from('ml_credentials')
+      .select('ml_user_id')
+      .order('updated_at', { ascending: false })
+      .limit(1)
+      .maybeSingle()
+    if (String(payload.application_id ?? '') !== appIdDoToken(token)) {
+      return json({ error: 'aviso de outro aplicativo' }, 401)
+    }
+    if (cred?.ml_user_id && String(payload.user_id ?? '') !== String(cred.ml_user_id)) {
+      return json({ error: 'aviso de outra conta' }, 401)
+    }
+
+    // Validação 2: só os recursos que viram lead. O resto (items, preços...) é ignorado com 200.
+    const ehLeadVeiculo = topic.startsWith('vis_leads') && resource.startsWith('/vis/leads/')
+    const ehPergunta = topic === 'questions' && resource.startsWith('/questions/')
+    if (!ehLeadVeiculo && !ehPergunta) return json({ ignorado: topic })
+
+    // Validação 3: o dado vem do próprio Mercado Livre, com o nosso token.
+    const detalhe = await fetchWithBackoff(`https://api.mercadolibre.com${resource}`, {
+      headers: { Authorization: `Bearer ${token}` },
     })
-  } catch {
-    /* non-critical */
+    if (!detalhe.ok) {
+      console.error(`[ml-webhook] ${topic}: ML respondeu ${detalhe.status} ao buscar o recurso`)
+      return json(
+        { error: `recurso respondeu ${detalhe.status}` },
+        detalhe.status >= 500 ? 500 : 200,
+      )
+    }
+    const dado = await detalhe.json()
+
+    if (ehLeadVeiculo) {
+      // Formato verificado em 05/12/2026: id, name, email, phone, item_id, contact_type, status...
+      const { veiculoId, veiculoInteresse } = await resolveVehicle(supabase, dado.item_id)
+      const acao = TIPO_CONTATO[dado.contact_type] ?? `contato (${dado.contact_type ?? 'tipo?'})`
+      const res = await registrarLeadPortal(supabase, {
+        chave: `ml:${resource}`,
+        origem: 'mercadolivre',
+        externalId: String(dado.id ?? resource.split('/').pop()),
+        nome: dado.name,
+        telefone: dado.phone,
+        email: dado.email,
+        veiculoId,
+        veiculoInteresse: veiculoInteresse ?? (dado.item_id ? `Anúncio ${dado.item_id}` : null),
+        observacao: `Mercado Livre: o cliente ${acao} no anúncio ${dado.item_id ?? ''}.`.trim(),
+      })
+      return respostaDoResultado(res.status)
+    }
+
+    // Pergunta no anúncio: pública e sem telefone. Vira lead para a equipe responder no ML.
+    if (dado.status && dado.status !== 'UNANSWERED')
+      return json({ ignorado: 'pergunta já respondida' })
+    const { veiculoId, veiculoInteresse } = await resolveVehicle(supabase, dado.item_id)
+    const res = await registrarLeadPortal(supabase, {
+      chave: `ml:${resource}`,
+      origem: 'mercadolivre',
+      externalId: `pergunta:${dado.id}`,
+      nome: `Pergunta ML ${dado.from?.id ?? ''}`.trim(),
+      email: null,
+      telefone: null,
+      veiculoId,
+      veiculoInteresse: veiculoInteresse ?? (dado.item_id ? `Anúncio ${dado.item_id}` : null),
+      temperatura: 'morno',
+      permitirSemContato: true,
+      observacao: `Pergunta no Mercado Livre (responder pelo painel do ML): ${String(dado.text ?? '').slice(0, 500)}`,
+    })
+    return respostaDoResultado(res.status)
+  } catch (err: any) {
+    console.error('[ml-webhook] erro:', err?.message)
+    return json({ error: 'erro interno' }, 500)
   }
-}
+})

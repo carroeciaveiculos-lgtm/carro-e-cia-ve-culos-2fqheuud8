@@ -31,6 +31,11 @@ const ORIGENS: Record<string, string> = {
   site_consignacao: 'Site (consignação)',
   site_simulador: 'Site (simulador de financiamento)',
   clara: 'Clara (WhatsApp)',
+  // 07/12/2026: leads de portal (Fase 1 do plano de paridade com a Skalo).
+  mercadolivre: 'Mercado Livre',
+  napista: 'NaPista',
+  webmotors: 'Webmotors',
+  olx: 'OLX',
 }
 
 // Parâmetros de template não aceitam quebra de linha, tab nem 4+ espaços seguidos.
