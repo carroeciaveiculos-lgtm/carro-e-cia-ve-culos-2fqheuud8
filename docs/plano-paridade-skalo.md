@@ -5,6 +5,12 @@ Criado em 07/12/2026, autorizado pela Adriana ("autorizo a Fase 1 e salvar o pla
 **Objetivo:** a equipe continuar trabalhando os leads no CRM do site, sem perder nenhum, enquanto a
 Skalo Vendas é cancelada e até a Nina (`C:\Projeto\CRM Carro e Cia - Nina`) ficar pronta.
 
+**Continuação (07/12/2026):**
+
+- O plano completo, com a geração reversa do atendimento do Skalo no CRM do site, está em
+  `docs/plano-geracao-reversa-skalo.md`.
+- O que foi visto no Skalo está em `docs/skalo-achados-07-12.md`.
+
 ## 1. Situação verificada (07/12/2026)
 
 ### Leads nos últimos 30 dias (desde 07/11)
