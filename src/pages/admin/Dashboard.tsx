@@ -17,6 +17,7 @@ import {
   Pie,
   Cell,
 } from 'recharts'
+import { buscarTodasAsPaginas } from '@/services/leads'
 import {
   Car,
   Target,
@@ -181,7 +182,9 @@ export default function Dashboard() {
       .select('id', { count: 'exact' })
       .eq('status', 'fechado')
 
-    const { data: allLeads } = await supabase.from('leads').select('id, status, origem, source')
+    const { data: allLeads } = await buscarTodasAsPaginas<any>(() =>
+      supabase.from('leads').select('id, status, origem, source').order('id'),
+    )
     const total = allLeads?.length || 0
 
     const sourceMap: Record<string, { total: number; vendidos: number }> = {}

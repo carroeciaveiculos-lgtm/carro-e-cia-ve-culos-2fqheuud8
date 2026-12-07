@@ -11,6 +11,7 @@ import { getOriginIcon } from '@/lib/lead-origin'
 import { ConversationPanel } from '@/components/admin/leads/ConversationPanel'
 import { LeadManagementPanel } from '@/components/admin/leads/LeadManagementPanel'
 import { MotivoPerdaModal } from '@/components/admin/leads/MotivoPerdaModal'
+import { buscarTodasAsPaginas } from '@/services/leads'
 
 // Fase 4 do plano "Clara ponta a ponta" — tela dedicada às conversas,
 // separada do Kanban de leads (docs/leads-e-sdr.md). Reaproveita o
@@ -86,7 +87,9 @@ export default function Conversas() {
   const loadInitialData = async () => {
     setLoading(true)
     const [{ data: leadsData }, { data: veicsData }, { data: mensagensData }] = await Promise.all([
-      supabase.from('leads').select('*').order('updated_at', { ascending: false }),
+      buscarTodasAsPaginas<any>(() =>
+        supabase.from('leads').select('*').order('updated_at', { ascending: false }).order('id'),
+      ),
       supabase.from('veiculos').select('*'),
       supabase
         .from('conversation_history')
