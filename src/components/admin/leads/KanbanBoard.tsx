@@ -75,6 +75,10 @@ export function KanbanBoard({
     if (o.includes('mercado livre') || o.includes('mercadolivre'))
       return { label: 'Mercado Livre', className: 'bg-yellow-100 text-yellow-700' }
     if (o.includes('webmotors')) return { label: 'Webmotors', className: 'bg-red-100 text-red-700' }
+    // 07/12/2026: leads de portal que agora entram pelo e-mail e pela API.
+    if (o.includes('napista'))
+      return { label: 'NaPista', className: 'bg-purple-100 text-purple-700' }
+    if (o === 'olx') return { label: 'OLX', className: 'bg-violet-100 text-violet-700' }
     if (o.includes('icarros'))
       return { label: 'iCarros', className: 'bg-orange-100 text-orange-700' }
     if (o.includes('meta_lead_ads'))

@@ -1,7 +1,7 @@
 # ÍNDICE — MEMORY_WORK Carro e Cia
 
 > ESTADO ATUAL: leia `PROXIMA_SESSAO.md` primeiro. Este arquivo é histórico.
-> Última sessão registrada: 03/12/2026 (tarde).
+> Última sessão registrada: 07/12/2026.
 
 | Bloco | Conteúdo |
 |---|---|
@@ -16,6 +16,22 @@ REGRA: não leia este arquivo inteiro. Leia o índice, escolha o bloco, use offs
 ---
 
 # Memória de trabalho — Carro e Cia
+
+## [05–07/12/2026] Leads dos portais e paridade com a Skalo Vendas (Fase 1, NÃO publicada)
+
+- Contexto: a Skalo Vendas (CRM terceirizado) vai ser cancelada; a equipe continua no CRM do site até a Nina ficar
+  pronta. Em 30 dias a Skalo recebeu 235 leads e o site 23. Plano e comparação: `docs/plano-paridade-skalo.md`.
+- Causa raiz no Mercado Livre: `ml-webhook` exigia `x-signature`, que o ML não manda → 401 em todo aviso (`missed_feeds`,
+  05/12). Reescrito na branch `feat/leads-portais-fase1` (valida app/conta, busca o recurso no ML, trata `vis_leads` e
+  `questions`, sem CPF, sem WhatsApp livre).
+- Novas: `portais-email-leads` (IMAP só leitura, adaptado da Nina) e `napista-leads-sync` (API, só últimas 6 h), com
+  `_shared/lead-portal.ts` (trava por chave em `portal_leads_recebidos` + trava por telefone/e-mail).
+- Migrations em arquivo, NÃO aplicadas: `20261207150000_portal_leads_recebidos`, `20261207150100_cron_leads_portais`.
+- Pedro: avisos continuam no `5534997150409` (aparelho da loja) — decisão dela 07/12.
+- Becos sem saída: não voltar a exigir assinatura no webhook do ML; `missed_feeds` dura poucos dias (lead de 29/11 só
+  lido em `/vis/leads/<id>`); API de leads da Webmotors exige `client_id` próprio; `bun run format` reformata o
+  repositório inteiro (≈110 arquivos de conteúdo + troca CRLF→LF em ≈430) — rodar o formatador só nos arquivos tocados
+  (`npx oxfmt <arquivos>`), nunca no projeto todo.
 
 ## [03/12/2026, tarde] Vigia de dentro por e-mail (PR #73) + limpeza de branches
 

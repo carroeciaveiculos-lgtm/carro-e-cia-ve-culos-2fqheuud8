@@ -296,3 +296,11 @@ verify_jwt = false
 # Vigia de saude por dentro (03/12/2026): cron a cada 15 min; valida x-internal-secret no codigo.
 [functions.saude-sistema]
 verify_jwt = false
+
+# Leads dos portais (07/12/2026, Fase 1 do plano de paridade com a Skalo): chamadas pelo cron do
+# banco; validam x-internal-secret no codigo.
+[functions.portais-email-leads]
+verify_jwt = false
+
+[functions.napista-leads-sync]
+verify_jwt = false

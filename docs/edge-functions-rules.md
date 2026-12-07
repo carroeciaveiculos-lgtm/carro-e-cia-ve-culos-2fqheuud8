@@ -50,7 +50,7 @@ Isso quebra sincronizações de estoque, automações de leads, disparos de What
 | `admin-plataformas-api`         | Server-to-Server        | API interna do admin chamada pelo frontend autenticado via service role    |
 | `notify-new-vehicle`            | Server-to-Server        | Notificação automática ao adicionar veículo                                |
 | `sync-estoque`                  | Cron / Server-to-Server | Sincronização de estoque agendada                                          |
-| `ml-webhook`                    | Webhook                 | Webhook do Mercado Livre                                                   |
+| `ml-webhook` | Webhook | Webhook do Mercado Livre. Desde 07/12/2026 não exige `x-signature` (o ML não manda; recusava tudo). Valida `application_id`/`user_id` e busca o recurso no ML com o nosso token; trata `vis_leads` e `questions` |
 | `whatsapp-webhook`              | Webhook                 | Webhook do WhatsApp/Meta                                                   |
 | `webhook-portais`               | Webhook                 | Webhook genérico de portais                                                |
 | `google-ads-leads`              | Webhook                 | Lead Form do Google Ads; valida `google_key` (secret `GOOGLE_ADS_LEAD_WEBHOOK_KEY`) |
@@ -63,6 +63,8 @@ Isso quebra sincronizações de estoque, automações de leads, disparos de What
 | `r2-limpeza`                    | Cron                    | Limpeza de fotos do R2 de veículos vendidos/devolvidos/excluídos (ensaio por padrão; real só com `executar` + secret `R2_LIMPEZA_ATIVA`) e inventário; valida `x-internal-secret` |
 | `aviso-lead-novo`               | Server-to-Server        | Chamada pela regra do banco ao criar lead; avisa o Pedro (template `aviso_novo_lead`); valida `x-internal-secret` |
 | `saude-sistema`                 | Cron                    | Vigia de dentro (03/12/2026): chama `saude_sistema_verificar()` a cada 15 min e manda e-mail pelo Resend para `ALERTA_EMAILS` só quando há problema (1 aviso por problema a cada 2 h; `{ensaio:true}` não envia); valida `x-internal-secret` |
+| `portais-email-leads` | Cron | Leads dos portais por e-mail (07/12/2026): lê por IMAP, só leitura, as caixas de `PORTAIS_IMAP_CAIXAS` e cria leads via `_shared/lead-portal.ts`; valida `x-internal-secret` |
+| `napista-leads-sync` | Cron | Leads do NaPista pela API (07/12/2026): só os criados nas últimas 6 h; valida `x-internal-secret` |
 | `re-engagement-cron`            | Cron                    | Re-engagement de leads agendado                                            |
 | `public-inventory-feed`         | Public                  | Feed público de estoque para classificados                                 |
 | `send-whatsapp`                 | Server-to-Server        | Envio de WhatsApp pelo CRM; exige usuário do painel, service_role ou x-internal-secret (29/11/2026) |
