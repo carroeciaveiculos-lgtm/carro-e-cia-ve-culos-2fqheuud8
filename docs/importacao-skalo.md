@@ -1,0 +1,114 @@
+# Procedimento seguro: importar os leads do Skalo para o CRM do site
+
+07/12/2026. Detalha o Bloco G de `docs/plano-geracao-reversa-skalo.md`.
+
+## O que foi verificado (07/12, só leitura)
+
+**Arquivo:** a planilha completa do Skalo (`leads_campanha_2026-12-07.csv`).
+
+- 944 linhas, 25 colunas, `;`, UTF-8.
+- Telefones: 933 sem o 55, 5 com 10 dígitos, 1 com 55; 5 leads sem telefone.
+- CPF: 49 (43 só números, 6 com pontuação).
+- Data de criação só com o dia (25/06/2026 a 07/12/2026).
+- Etapas: 830 PERDIDOS, 53 EM CONTATO, 27 "-", 16 VENDAS, 14 LEADS, 4 AGENDAMENTOS. São 98 abertos.
+- 1 agendamento futuro (confirmado). Não há id do lead do Skalo: a chave é o telefone.
+- O arquivo fica **fora do projeto** (pasta temporária) e é apagado no fim.
+
+**Banco (site):**
+
+- `leads` tem 157 linhas hoje.
+- Não há regra de unicidade de telefone, só as chaves de vendedor e de veículo.
+
+**O que dispara sozinho e precisa ser travado antes:**
+
+| Gatilho ou rotina                                     | O que faria com 944 leads importados                                                                             |
+| ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `trg_aviso_lead_novo` (ao inserir)                    | **944 WhatsApps** de "lead novo" para o celular da loja                                                          |
+| `trigger_notify_lead_fechado` (inserir com `fechado`) | **16 "compras" enviadas à Meta** (Conversions API), estragando as métricas dos anúncios                          |
+| `re-engagement-cron` (todo dia às 10h UTC)            | Mensagem para os leads abertos e frios, **sem olhar se a Clara está ligada nem a origem** (cerca de 98 clientes) |
+| `ai_enabled` vale `true` por padrão                   | A Clara poderia responder ou ser acionada                                                                        |
+| `lembrete-agendamento` e `no-show`                    | Mensagem ao cliente se o agendamento entrar em `agendamentos_visita`                                             |
+| `handle_lead_status_notification`                     | Só na mudança de etapa (UPDATE). A inserção não aciona                                                           |
+| `clara-retomada-cron`                                 | Só pega lead com `ai_desligada_auto_em` preenchido. A importação deixa esse campo vazio: seguro                  |
+
+## Por que este caminho
+
+- **Os dados não passam pela conversa com o Claude.** A Adriana sobe o CSV pelo painel do
+  Supabase (Table Editor, "Import data from CSV") numa tabela de passagem. O Claude só vê
+  contagens.
+- **Tabela de passagem** (`importacao_skalo_leads`): RLS ligada e sem nenhuma política, ou seja,
+  ninguém lê pelo site ou pelo app. Só o serviço e o painel. É apagada no fim.
+- **Os leads importados são marcados com `source = 'skalo_import'`.** Isso serve para
+  três coisas:
+  1. os gatilhos e as rotinas pularem esses leads;
+  2. dar para conferir;
+  3. desfazer tudo de uma vez.
+- **A carga é uma transação só:** ou entram todos, ou nenhum.
+- **Lead que já existe no site** (mesmo telefone, com ou sem 55): **não é sobrescrito**. Só os
+  campos vazios são completados (CPF, e-mail, veículo), e o resto do Skalo vai para
+  `notas_internas`.
+- **Backup** de `leads` numa tabela de cópia antes da carga.
+
+## Etapas
+
+### Etapa 1: travas (antes de qualquer dado)
+
+- **1a. Migration [A]:** os dois gatilhos passam a ter
+  `WHEN (NEW.source IS DISTINCT FROM 'skalo_import')`. Nada muda para os leads de verdade.
+- **1b. Código:** no `re-engagement-cron`, pular `source = 'skalo_import'`. Segue o fluxo de PR,
+  merge e deploy, com o deploy conferido.
+- **1c. Migration [A]:** criar a tabela de passagem `importacao_skalo_leads`, com as 25 colunas em
+  texto, RLS ligada e sem acesso de `anon` nem de `authenticated`.
+
+### Etapa 2: subir o arquivo (Adriana, no painel do Supabase)
+
+Table Editor → `importacao_skalo_leads` → Insert → Import data from CSV →
+`skalo_leads_utf8.csv`, que o Claude já preparou: UTF-8, vírgula e cabeçalhos sem acento.
+
+### Etapa 3: ensaio (só leitura, o Claude)
+
+Relatório só com contagens:
+
+- quantos são novos e quantos já existem no site pelo telefone;
+- etapas e canais mapeados;
+- vendedores que não casam com nenhum usuário;
+- CPFs inválidos.
+
+### Etapa 4: carga [A] (gravação de dado, autorização separada)
+
+Uma transação:
+
+1. Copiar `leads` para `leads_backup_20261207`.
+2. Inserir os novos com:
+   - `source='skalo_import'`, `origem` pelo canal;
+   - `status` pela etapa: LEADS e "-" → novo, EM CONTATO → em_contato, AGENDAMENTOS → agendamento,
+     VENDAS → fechado, PERDIDOS → perdido;
+   - `temperatura` pela prioridade;
+   - `responsavel_id` pelo nome, sem acento. "Carro & Cia" e "-" ficam sem responsável;
+   - `cpf` só com números;
+   - `telefone` com 55;
+   - `created_at` = a data do Skalo;
+   - `ai_enabled=false`;
+   - `motivo_perda`;
+   - `notas_internas`: as notas do Skalo, mais o agendamento, a visita e as tags em texto.
+3. Para os que já existem: completar só os campos vazios e anotar "Importado do Skalo em 07/12".
+
+**Agendamentos:** **não** entram em `agendamentos_visita`, porque as rotinas mandariam lembrete
+ao cliente. Ficam em texto nas notas. O único agendamento futuro é avisado à equipe para
+lançar à mão.
+
+### Etapa 5: conferência e limpeza
+
+- Contagem por etapa e por canal, Skalo contra site.
+- 5 leads conferidos à mão no Kanban.
+- Apagar a tabela de passagem e os arquivos locais.
+- O backup fica 30 dias.
+
+**Plano de volta:** `delete from leads where source='skalo_import'`, mais a restauração dos campos
+completados a partir de `leads_backup_20261207`.
+
+### Depois: as conversas
+
+Quando o suporte da Skalo mandar a exportação, ou se a Adriana decidir pela leitura pelo
+navegador: mesmo desenho (passagem → ensaio → carga em `conversation_history` com
+`sender` mapeado e a data original), ligado ao lead pelo telefone.
