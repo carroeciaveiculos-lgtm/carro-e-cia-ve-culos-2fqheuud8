@@ -20,6 +20,7 @@ import { ConversationPanel } from '@/components/admin/leads/ConversationPanel'
 import { MotivoPerdaModal } from '@/components/admin/leads/MotivoPerdaModal'
 import { LeadManagementPanel } from '@/components/admin/leads/LeadManagementPanel'
 import { getOriginIcon } from '@/lib/lead-origin'
+import { buscarTodasAsPaginas } from '@/services/leads'
 
 // Agrupa valores de `tipo` por significado — 'compra' (ML/site) e 'comprador'
 // (Clara) representam a mesma coisa com nomes diferentes por origem (ver
@@ -154,13 +155,20 @@ export default function AdminLeads() {
   }
 
   const loadLeads = async () => {
-    let query = supabase.from('leads').select('*').order('created_at', { ascending: false })
-    if (search)
-      query = query.or(
-        `nome.ilike.%${search}%,carro_modelo.ilike.%${search}%,telefone.ilike.%${search}%`,
-      )
-    if (tipoFilter !== 'todos') query = query.in('tipo', TIPO_FILTROS[tipoFilter] || [tipoFilter])
-    const { data } = await query
+    const montar = () => {
+      let query = supabase
+        .from('leads')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .order('id')
+      if (search)
+        query = query.or(
+          `nome.ilike.%${search}%,carro_modelo.ilike.%${search}%,telefone.ilike.%${search}%`,
+        )
+      if (tipoFilter !== 'todos') query = query.in('tipo', TIPO_FILTROS[tipoFilter] || [tipoFilter])
+      return query
+    }
+    const { data } = await buscarTodasAsPaginas<any>(montar)
     if (data) setLeads(data)
   }
 

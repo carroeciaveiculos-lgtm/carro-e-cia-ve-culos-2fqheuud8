@@ -112,3 +112,43 @@ completados a partir de `leads_backup_20261207`.
 Quando o suporte da Skalo mandar a exportação, ou se a Adriana decidir pela leitura pelo
 navegador: mesmo desenho (passagem → ensaio → carga em `conversation_history` com
 `sender` mapeado e a data original), ligado ao lead pelo telefone.
+
+## Resultado (07/12/2026, executado)
+
+- **Carga:** uma transação só, via SQL (`execute_sql`). A tabela de backup `leads_backup_20261207`
+  é temporária e foi criada fora das migrations de propósito: tem RLS ligada, sem acesso de `anon` nem
+  de `authenticated`, e fica com os 157 leads de antes. **Apagar depois de 06/01/2027.**
+- **Números:**
+  - `leads` passou de 157 para 1.090;
+  - 933 leads entraram com `source='skalo_import'` (928 novos com telefone e 5 sem telefone), todos com
+    a Clara desligada;
+  - 11 leads do Skalo já existiam no site. Eles completaram 13 leads do site, porque há telefone
+    repetido no site, e nada foi sobrescrito.
+- **Por etapa:** 820 perdido, 53 em_contato, 41 novo, 15 fechado e 4 agendamento. Bate com o Skalo
+  descontados os 11 que já existiam. 71 ficaram sem responsável ("Carro & Cia" ou "-").
+- **Chave de telefone:** DDD mais os 8 últimos dígitos. O site guarda a maioria no formato do WhatsApp,
+  **sem o 9**; o Skalo, com o 9. A comparação pelo número inteiro achou só 2 repetidos, em vez de 11.
+- **Avisos:** nenhuma chamada a `aviso-lead-novo` nem a `meta-messaging-capi-purchase`, e nenhuma
+  mensagem para leads importados (logs e `conversation_history` conferidos às 12:25 UTC e depois).
+- **5 linhas sorteadas** conferidas campo a campo (nome, CPF, e-mail, etapa, data, vendedor, Clara
+  desligada): todas batem.
+- **Limpeza:** a tabela de passagem foi apagada (migration `20261207131455`) e os CSVs locais também.
+
+### Problemas encontrados e corrigidos (07/12/2026, mesmo PR)
+
+- **Corte de 1.000 linhas.** A API do Supabase devolve no máximo 1.000 linhas por consulta
+  (inferido: é o padrão; a configuração deste projeto não foi conferida). Com 1.090 leads, as telas que
+  buscavam tudo de uma vez perdiam linhas. O mais grave era **Conversas**: ela ordena por
+  `updated_at`, os 933 importados entraram com `updated_at` = hoje e ocupavam o topo, então até
+  90 leads reais do site podiam sumir da lista.
+  - **Correção:** `buscarTodasAsPaginas()` em `src/services/leads.ts` busca página por página com
+    `.range()`, sempre com `.order('id')` no fim para desempatar. Usada em `Leads.tsx`,
+    `Conversas.tsx`, `Dashboard.tsx` (gráfico por origem) e `RelatorioLeads.tsx`.
+  - **Sem correção:** `RelatorioClientes` (só vendas, hoje 16) e `ConversionMonitor` (só leads com
+    veículo).
+- **Resumos internos.** A regra:
+  - **"Chegou agora" pula a carga do Skalo:** os novos das últimas 24 h em `resumo-leads-cron`,
+    os leads do dia em `daily-report-cron` e o alerta de canal silencioso, que seria escondido
+    por um lead importado com data recente.
+  - **"Carteira em aberto" continua contando:** em contato e parados em novo no resumo do Pedro.
+    Esses importados são o trabalho real da equipe a partir de 07/12.
