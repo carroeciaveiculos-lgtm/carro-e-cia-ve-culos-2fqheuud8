@@ -152,3 +152,40 @@ navegador: mesmo desenho (passagem → ensaio → carga em `conversation_history
     por um lead importado com data recente.
   - **"Carteira em aberto" continua contando:** em contato e parados em novo no resumo do Pedro.
     Esses importados são o trabalho real da equipe a partir de 07/12.
+
+## Conversas ativas do Skalo (07/12/2026, executado)
+
+**Como foram copiadas (só leitura, com a sessão de Administrador do Skalo no Chrome):**
+- A tela `/conversador` busca a lista em `GET /api/chat/conversations` e as mensagens em
+  `GET /api/chat/conversations/{id}/messages`. Ler as mensagens **não** marca a conversa como
+  lida: isso é um `POST …/read` separado, que nunca foi chamado.
+- A lista só traz a **caixa ativa** (84 conversas, mensagens de 14/11 a 07/12). As conversas mais
+  antigas não aparecem na lista; buscar números de conversa fora dela foi recusado de propósito,
+  porque não daria para garantir que são da Carro e Cia. O histórico antigo depende do pedido
+  formal de exportação ao Skalo.
+- Ritmo de 1 conversa a cada 0,7 s. O arquivo foi montado no navegador e baixado; o conteúdo das
+  mensagens não passou pelo chat do Claude.
+
+**Carga (mesmo desenho dos leads):** tabela de passagem `importacao_skalo_conversas` (RLS, sem
+acesso), CSV subido pelo Table Editor, ensaio, carga e remoção da passagem.
+
+| Item | Número |
+|---|---|
+| Mensagens copiadas | 1.193 (84 conversas) |
+| Gravadas em `conversation_history` | **1.169**, ligadas a 82 leads, todos `source='skalo_import'` |
+| Descartadas | 24 mensagens de 2 conversas sem lead no site (decisão da Adriana: virão na exportação completa) |
+| Remetente | `client` 233, `bot` 320 (o Skalo marcava como IA), `human` 627, `internal_note` 13 (contagem antes do descarte) |
+
+- **Marca:** `wamid = 'skalo:<id da mensagem no Skalo>'`. Repetir a carga não duplica, e o
+  rollback é `delete from conversation_history where wamid like 'skalo:%'`.
+- **Data original** de cada mensagem em `created_at`. Fotos e áudios entraram como `[imagem]`,
+  `[áudio]` etc. (os arquivos ficam no Skalo); falha de entrega como `[Skalo: não entregue]`.
+- **Por que nada disparou:** `conversation_history` não tem gatilho. As rotinas que leem o
+  histórico (`follow-up-2h-cron`, `clara-retomada-cron`, `re-engagement-cron` e outras) só agem em
+  lead com `ai_enabled=true` ou `ai_desligada_auto_em` preenchido; os 82 estão com os dois
+  desligados (conferido antes da carga). O tempo real da tela Conversas só atualiza a prévia.
+- Arquivos locais apagados e passagem removida (migration `20261207192221`).
+
+### Becos sem saída
+- Status `resolved`, `pending`, `snoozed`, `closed`, `attendance=all` e a paginação por cursor
+  não mostram conversas fora da caixa ativa.
