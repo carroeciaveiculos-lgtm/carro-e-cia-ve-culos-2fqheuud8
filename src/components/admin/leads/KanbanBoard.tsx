@@ -234,7 +234,17 @@ export function KanbanBoard({
                             {lead.nome || 'Sem Nome'}
                           </span>
                         </div>
-                        {getTemperatureBadge(lead.temperatura)}
+                        <div className="flex items-center gap-1 shrink-0">
+                          {lead.ai_score != null && (
+                            <span
+                              className="text-[10px] font-semibold text-slate-500"
+                              title="Nota do lead (0 a 100)"
+                            >
+                              {lead.ai_score}
+                            </span>
+                          )}
+                          {getTemperatureBadge(lead.temperatura)}
+                        </div>
                       </div>
 
                       <div className="flex items-center gap-1 flex-wrap mb-2">

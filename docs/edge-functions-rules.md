@@ -65,6 +65,8 @@ Isso quebra sincronizações de estoque, automações de leads, disparos de What
 | `saude-sistema`                 | Cron                    | Vigia de dentro (03/12/2026): chama `saude_sistema_verificar()` a cada 15 min e manda e-mail pelo Resend para `ALERTA_EMAILS` só quando há problema (1 aviso por problema a cada 2 h; `{ensaio:true}` não envia); valida `x-internal-secret` |
 | `portais-email-leads` | Cron | Leads dos portais por e-mail (07/12/2026): lê por IMAP, só leitura, as caixas de `PORTAIS_IMAP_CAIXAS` e cria leads via `_shared/lead-portal.ts`; valida `x-internal-secret` |
 | `napista-leads-sync` | Cron | Leads do NaPista pela API (07/12/2026): só os criados nas últimas 6 h; valida `x-internal-secret` |
+| `score-leads-cron` | Cron | Recalcula a nota dos leads 1x/dia (queda por tempo, 08/12/2026); pula `skalo_import`; valida `x-internal-secret` |
+| `resumir-lead` | Browser autenticado (`verify_jwt = true`) | Botão "Resumo com IA" do Conversador (08/12/2026): grava `leads.ai_summary`; só texto da conversa vai ao Gemini |
 | `re-engagement-cron`            | Cron                    | Re-engagement de leads agendado                                            |
 | `public-inventory-feed`         | Public                  | Feed público de estoque para classificados                                 |
 | `send-whatsapp`                 | Server-to-Server        | Envio de WhatsApp pelo CRM; exige usuário do painel, service_role ou x-internal-secret (29/11/2026) |

@@ -23,6 +23,7 @@ import {
   ArrowLeft,
   Plus,
   UserCheck,
+  Sparkles,
 } from 'lucide-react'
 import { useToast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
@@ -65,6 +66,37 @@ export function ConversationPanel({ lead, onBack, onLeadUpdated }: ConversationP
   const podeCriarTemplate = nivel === 'admin_master' || setorNomes.includes('Marketing')
 
   const [isEditModalOpen, setIsEditModalOpen] = useState(false)
+  // "Resumo com IA" (08/12/2026): grava leads.ai_summary pela function resumir-lead.
+  const [resumo, setResumo] = useState<string | null>(lead?.ai_summary ?? null)
+  const [gerandoResumo, setGerandoResumo] = useState(false)
+  useEffect(() => {
+    setResumo(lead?.ai_summary ?? null)
+  }, [lead?.id, lead?.ai_summary])
+
+  const gerarResumo = async () => {
+    setGerandoResumo(true)
+    try {
+      const { data, error } = await supabase.functions.invoke('resumir-lead', {
+        body: { lead_id: lead.id },
+      })
+      if (error) {
+        // Em resposta não-2xx o corpo real vem em error.context (Response).
+        let motivo = 'Não foi possível gerar o resumo agora.'
+        try {
+          const corpo = await (error as any).context?.json?.()
+          if (corpo?.error) motivo = corpo.error
+        } catch {
+          /* mantém a mensagem padrão */
+        }
+        toast({ title: 'Resumo não gerado', description: motivo, variant: 'destructive' })
+        return
+      }
+      setResumo(data?.summary ?? null)
+      onLeadUpdated?.()
+    } finally {
+      setGerandoResumo(false)
+    }
+  }
   const [message, setMessage] = useState('')
   const [isInternalNote, setIsInternalNote] = useState(false)
   const [conversation, setConversation] = useState<any[]>([])
@@ -542,11 +574,39 @@ export function ConversationPanel({ lead, onBack, onLeadUpdated }: ConversationP
           >
             <MessageCircle className="w-4 h-4 mr-2" /> WhatsApp
           </Button>
+          <Button size="sm" variant="outline" onClick={gerarResumo} disabled={gerandoResumo}>
+            {gerandoResumo ? (
+              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+            ) : (
+              <Sparkles className="w-4 h-4 mr-2" />
+            )}
+            Resumo com IA
+          </Button>
           <Button size="sm" variant="outline" onClick={() => setIsEditModalOpen(true)}>
             <Pencil className="w-4 h-4 mr-2" /> Editar
           </Button>
         </div>
       </div>
+
+      {(resumo || lead.ai_score != null) && (
+        <div className="px-4 py-2 border-b bg-slate-50 text-xs text-slate-600 space-y-1">
+          {lead.ai_score != null && (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="font-semibold text-slate-700">
+                Nota {lead.ai_score}/100
+                {lead.temperatura ? ` · ${lead.temperatura}` : ''}
+              </span>
+              {Array.isArray(lead.score_detalhe) &&
+                lead.score_detalhe.map((l: { motivo: string; pontos: number }) => (
+                  <span key={l.motivo} className="text-slate-500">
+                    {l.motivo} {l.pontos > 0 ? `+${l.pontos}` : l.pontos}
+                  </span>
+                ))}
+            </div>
+          )}
+          {resumo && <p className="whitespace-pre-line text-slate-700">{resumo}</p>}
+        </div>
+      )}
 
       <LeadFormModal
         open={isEditModalOpen}

@@ -724,6 +724,8 @@ Deno.serve(async (req: Request) => {
                   let gclidDetectado: string | null = null
                   let thumbnailAnuncio: string | null = null
                   let videoAnuncio: string | null = null
+                  let tituloAnuncio: string | null = null
+                  let textoAnuncio: string | null = null
                   // Achado 24/08/2026 (pedido da Adriana, Conversions API for
                   // Messaging): ctwa_clid identifica o clique exato no anuncio
                   // que abriu essa conversa de WhatsApp — sempre chegou dentro
@@ -756,6 +758,13 @@ Deno.serve(async (req: Request) => {
                       thumbnailAnuncio = await rehospedarThumbnail(referral.thumbnail_url)
                     }
                     videoAnuncio = referral.video_url || null
+                    // 08/12/2026 (paridade com o Skalo, cartão do anúncio no Conversador): o título e o
+                    // texto do anúncio sempre chegaram em referral.headline/body e eram descartados.
+                    // A Clara passa a saber o que o anúncio dizia, não só o modelo do carro.
+                    tituloAnuncio = referral.headline
+                      ? String(referral.headline).slice(0, 300)
+                      : null
+                    textoAnuncio = referral.body ? String(referral.body).slice(0, 1500) : null
                   } else if (refMatch) {
                     const [, pagina, ctaType, veiculo, utmSource, utmCampaign, gclid] = refMatch
                     origemDetectada = 'site_whatsapp'
@@ -780,6 +789,8 @@ Deno.serve(async (req: Request) => {
                       veiculo_interesse: veiculoDoAnuncio,
                       anuncio_thumbnail_url: thumbnailAnuncio,
                       anuncio_video_url: videoAnuncio,
+                      anuncio_titulo: tituloAnuncio,
+                      anuncio_texto: textoAnuncio,
                       ctwa_clid: ctwaClidDetectado,
                       tipo: 'compra',
                       status: 'novo',

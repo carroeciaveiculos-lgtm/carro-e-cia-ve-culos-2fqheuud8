@@ -2458,6 +2458,10 @@ export type Database = {
           ai_processing_started_at: string | null
           ai_score: number | null
           ai_summary: string | null
+          anuncio_texto: string | null
+          anuncio_titulo: string | null
+          score_atualizado_em: string | null
+          score_detalhe: Json | null
           anuncio_thumbnail_url: string | null
           anuncio_video_url: string | null
           brevo_contact_id: string | null
@@ -2510,6 +2514,10 @@ export type Database = {
           ai_processing_started_at?: string | null
           ai_score?: number | null
           ai_summary?: string | null
+          anuncio_texto?: string | null
+          anuncio_titulo?: string | null
+          score_atualizado_em?: string | null
+          score_detalhe?: Json | null
           anuncio_thumbnail_url?: string | null
           anuncio_video_url?: string | null
           brevo_contact_id?: string | null
@@ -2562,6 +2570,10 @@ export type Database = {
           ai_processing_started_at?: string | null
           ai_score?: number | null
           ai_summary?: string | null
+          anuncio_texto?: string | null
+          anuncio_titulo?: string | null
+          score_atualizado_em?: string | null
+          score_detalhe?: Json | null
           anuncio_thumbnail_url?: string | null
           anuncio_video_url?: string | null
           brevo_contact_id?: string | null
