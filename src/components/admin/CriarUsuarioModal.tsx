@@ -21,6 +21,24 @@ import { useToast } from '@/hooks/use-toast'
 import { SetoresSelect } from './SetoresSelect'
 import { normalizarWhatsApp } from '@/services/usuarios'
 
+const MSG_REGRA_SENHA =
+  'Use no mínimo 8 caracteres com letra minúscula, letra maiúscula, número e símbolo (ex.: !@#$%).'
+
+function senhaForte(s: string) {
+  return /[a-z]/.test(s) && /[A-Z]/.test(s) && /[0-9]/.test(s) && /[^A-Za-z0-9]/.test(s)
+}
+
+// Lê o corpo JSON da resposta de erro de uma Edge Function (FunctionsHttpError).
+async function mensagemDoErro(error: any): Promise<string | null> {
+  try {
+    const corpo = await error?.context?.json?.()
+    if (corpo?.error) return String(corpo.error)
+  } catch {
+    // corpo ausente ou não-JSON: cai na mensagem padrão
+  }
+  return error?.message ?? null
+}
+
 interface CriarUsuarioModalProps {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -57,6 +75,16 @@ export function CriarUsuarioModal({ open, onOpenChange, onSuccess }: CriarUsuari
       toast({ title: 'A senha precisa ter no mínimo 8 caracteres', variant: 'destructive' })
       return
     }
+    // A Auth do Supabase exige as 4 classes de caractere (achado 07/12/2026: duas tentativas
+    // recusadas sem a tela explicar o motivo). Avisa aqui, antes de chamar o servidor.
+    if (!senhaForte(senha)) {
+      toast({
+        title: 'Senha fraca demais',
+        description: MSG_REGRA_SENHA,
+        variant: 'destructive',
+      })
+      return
+    }
 
     if (whatsapp.trim() && !/^\d{12,13}$/.test(normalizarWhatsApp(whatsapp))) {
       toast({
@@ -82,7 +110,10 @@ export function CriarUsuarioModal({ open, onOpenChange, onSuccess }: CriarUsuari
       })
 
       if (error || data?.error) {
-        throw new Error(data?.error || error?.message || 'Falha ao criar usuário')
+        // Resposta não-2xx: o supabase-js devolve `data` vazio e deixa o corpo (com a mensagem
+        // real, já em português) em error.context. Sem ler isso, só aparecia "non-2xx status code".
+        const detalhe = data?.error || (await mensagemDoErro(error))
+        throw new Error(detalhe || 'Falha ao criar usuário')
       }
 
       toast({ title: 'Usuário criado com sucesso!' })
@@ -120,7 +151,9 @@ export function CriarUsuarioModal({ open, onOpenChange, onSuccess }: CriarUsuari
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="senha">Senha (mín. 8 caracteres)</Label>
+            <Label htmlFor="senha">
+              Senha (mín. 8, com maiúscula, minúscula, número e símbolo)
+            </Label>
             <Input
               id="senha"
               type="text"

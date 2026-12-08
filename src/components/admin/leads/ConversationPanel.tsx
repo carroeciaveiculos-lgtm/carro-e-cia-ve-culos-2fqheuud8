@@ -70,6 +70,8 @@ export function ConversationPanel({ lead, onBack, onLeadUpdated }: ConversationP
   const [conversation, setConversation] = useState<any[]>([])
   const [isTemplateModalOpen, setIsTemplateModalOpen] = useState(false)
   const [templates, setTemplates] = useState<any[]>([])
+  // Templates já enviados à Meta que ainda não foram aprovados (ou foram recusados).
+  const [templatesPendentes, setTemplatesPendentes] = useState<any[]>([])
   const [loadingTemplates, setLoadingTemplates] = useState(false)
   const [templateSelecionado, setTemplateSelecionado] = useState<any>(null)
   const [valoresVariaveis, setValoresVariaveis] = useState<Record<number, string>>({})
@@ -204,6 +206,7 @@ export function ConversationPanel({ lead, onBack, onLeadUpdated }: ConversationP
           'Pode levar de minutos a alguns dias. Clique em "Atualizar" mais tarde pra ver o status.',
       })
       setCriandoTemplate(false)
+      await carregarTemplates()
     } catch (err: any) {
       toast({ title: 'Erro ao criar template', description: err.message, variant: 'destructive' })
     } finally {
@@ -222,6 +225,17 @@ export function ConversationPanel({ lead, onBack, onLeadUpdated }: ConversationP
       .neq('idioma', 'en_US')
       .order('nome')
     if (data) setTemplates(data)
+
+    // 07/12/2026: template recém-criado fica PENDING na Meta e sumia da tela (parecia que não
+    // tinha salvo). Mostra os não aprovados numa seção à parte, só para acompanhamento.
+    const { data: naoAprovados } = await supabase
+      .from('whatsapp_templates')
+      .select('id, nome, corpo, status, created_at')
+      .neq('status', 'APPROVED')
+      .neq('idioma', 'en_US')
+      .order('created_at', { ascending: false })
+      .limit(20)
+    if (naoAprovados) setTemplatesPendentes(naoAprovados)
   }
 
   // Etapa 1 do plano de templates (15/09/2026) — puxa da Meta o que foi
@@ -921,6 +935,34 @@ export function ConversationPanel({ lead, onBack, onLeadUpdated }: ConversationP
                   <p className="text-xs text-slate-500 mt-1">{t.corpo}</p>
                 </div>
               ))}
+              {templatesPendentes.length > 0 && (
+                <div className="border-t pt-3">
+                  <p className="text-xs font-semibold text-slate-600 mb-2">
+                    Aguardando aprovação da Meta (não podem ser enviados ainda)
+                  </p>
+                  {templatesPendentes.map((t) => (
+                    <div key={t.id} className="border p-3 rounded-lg bg-slate-50 mb-2 opacity-80">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="font-bold text-sm">{t.nome}</p>
+                        <span
+                          className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
+                            t.status === 'PENDING'
+                              ? 'bg-amber-100 text-amber-800'
+                              : 'bg-red-100 text-red-800'
+                          }`}
+                        >
+                          {t.status === 'PENDING'
+                            ? 'Em análise'
+                            : t.status === 'REJECTED'
+                              ? 'Recusado'
+                              : t.status}
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-500 mt-1">{t.corpo}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
         </DialogContent>

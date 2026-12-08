@@ -25,7 +25,15 @@ function traduzErro(msg: string | undefined): string {
   if (m.includes('password should be at least') || m.includes('password is too short')) {
     return 'Senha muito curta — use pelo menos 8 caracteres.'
   }
-  if (m.includes('unable to validate email') || m.includes('invalid email') || m.includes('invalid format')) {
+  // 07/12/2026: a Auth exige minúscula + maiúscula + número + símbolo; a mensagem vinha em inglês.
+  if (m.includes('password should contain')) {
+    return 'Senha fraca: use no mínimo 8 caracteres com letra minúscula, maiúscula, número e símbolo (ex.: !@#$%).'
+  }
+  if (
+    m.includes('unable to validate email') ||
+    m.includes('invalid email') ||
+    m.includes('invalid format')
+  ) {
     return 'E-mail em formato inválido.'
   }
   if (m.includes('rate limit')) {
