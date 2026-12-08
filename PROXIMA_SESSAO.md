@@ -8,18 +8,34 @@ Substitui: 03/12/2026
 - **Skalo desativado em 07/12/2026 (decisão da Adriana).** Pedido de exportação das conversas antigas ENVIADO por ela
   (07/12). A conta do WhatsApp Business do 9948-4285 é da loja (confirmado por ela em 07/12): dá para ligar esse número
   ao site depois (não feito).
-- **Anúncios da Meta (conta `515820120462587`, autorizado em 07/12):**
-  - PUBLICADO: conjunto `[CLARA] [Lote] - ESTOQUE PICAPE` (`120251084257810331`, R$ 20,16/dia, WhatsApp da Clara
-    +55 34 9738-4177, 11 anúncios). Leitura às ~21:20 UTC: ACTIVE, em análise (IN_PROCESS).
-  - PAUSADO: `[SKALO] [Lote] - ESTOQUE PICAPE` (`120250867294940331`).
-  - **SUV, SEDAN, HATCH e Consignação ainda apontam para o 9948-4285** (não havia rascunho [CLARA] deles; o
-    `ads_duplicate_entity` não está liberado para a conta). Fazer pelo Gerenciador (Duplicar → trocar o número) ou pelo
-    Chrome. Decisão pendente: pausá-los já ou só quando a cópia [CLARA] estiver no ar.
+- **Anúncios da Meta (conta `515820120462587`, autorizado em 07/12) — CORRIGIDO em 07/12 (noite):** a versão anterior
+  deste bloco dizia que só o PICAPE tinha sido trocado e que SUV, SEDAN, HATCH e Consignação ainda apontavam para o
+  9948-4285. **Isso está superado.** Estado verificado no log de atividade da conta às 20:11 (07/12): os 4 conjuntos
+  `[CLARA]` (Picape, SUV, Sedan/Hatch e Consignação) foram publicados e estão ACTIVE, com os anúncios copiados
+  (13 anúncios, `active_errors: []`), e os 4 conjuntos `[SKALO]` antigos foram PAUSADOS. Orçamento igual ao dos
+  originais (R$ 20,16/dia por conjunto de estoque; R$ 7/dia Consignação). **Não conferido:** o número de destino
+  (`promoted_object.whatsapp_phone_number`) — a ferramenta não devolve esse campo; o número é inferido da resposta
+  de criação. **Falta a Adriana testar:** abrir o anúncio pela pré-visualização do Gerenciador e tocar em
+  "Enviar mensagem" para ver se cai no WhatsApp da Clara (+55 34 9738-4177).
 - **Leads de portal:** tabela `portal_leads_recebidos` APLICADA (`20261207212029`, arquivo renomeado). Reengajamento
   automático deixa de fora os leads de portal (opção A, `FILTRO_SOURCE_SEM_REENGAJAMENTO` em `re-engagement-cron`).
   Segredos IMAP: a caixa é o Gmail onde NaPista/Webmotors mandam os leads (a mesma que a Nina lê); senha de app nova.
 - **Próximos passos:** merge/deploy do PR → Adriana cadastra `PORTAIS_IMAP_CAIXAS` + `PORTAIS_IMAP_SENHA_1` → ensaio
-  `{"dry_run":true}` das 2 functions → migration `20261207150100` (rotinas) → 1º lead real de cada portal conferido.
+  `{"dry_run":true}` das 2 functions → migration `20261207214157` (rotinas) → 1º lead real de cada portal conferido.
+- **Bug do cadastro de usuário e de template (relatado por ela em 07/12, corrigido na branch `feat/leads-portais-fase1`,
+  AGUARDANDO TESTE dela no painel):** (1) usuário novo era recusado 2 vezes (23:16 e 23:17 UTC) porque a senha não tinha
+  minúscula + maiúscula + número + símbolo; a tela só mostrava "non-2xx" e escondia o motivo (o corpo do erro fica em
+  `error.context`). Agora `CriarUsuarioModal.tsx` valida antes e mostra o motivo real, e `criar-usuario-admin` traduz a
+  mensagem. (2) Template novo SALVAVA (4 `atendimento_*` ficaram `PENDING`), mas a lista do chat só mostra `APPROVED`;
+  `ConversationPanel.tsx` ganhou a seção "Aguardando aprovação da Meta" e recarrega a lista depois de criar.
+  Compila (lint 0 erros, build ok); **tela logada NÃO testada por mim**. Não confirmado por ela se os 4 templates são os dela.
+- **NaPista — erro de telefone (`(telefone || '').replace is not a function`, 2 leads, a cada 5 min):** correção em
+  `napista-leads-sync/index.ts` (função `telefoneComoTexto`) — só vale em produção depois do merge e do deploy;
+  conferir `erros: 0` na resposta da function depois.
+- **Registrado na sessão (07/12), conferir antes de confiar:** rotinas dos leads de portal ativas (migration
+  `20261207214157`), segredos IMAP cadastrados, 2 leads do NaPista entraram pelo e-mail.
+- Beco sem saída: `bun run format` reformatou o REPOSITÓRIO INTEIRO (556 arquivos mudaram, a maioria só quebra de linha;
+  em `.md` o `oxfmt` ainda emenda palavras e muda recuos). Para formatar: `bunx oxfmt <arquivos .ts/.tsx>`; nunca em `.md`.
 - **`leads_backup_20261207`:** cópia dos leads antes da importação do Skalo; apagar só depois de 06/01/2027, se a
   Adriana quiser (motivo: é uma 2ª cópia de dados pessoais — LGPD, minimização). Não é obrigatório.
 
@@ -33,7 +49,7 @@ Substitui: 03/12/2026
 - **Ordem segura (cada passo com autorização própria):** 1) migration da tabela — APLICADA em 07/12 como `20261207212029`;
   2) push + PR + merge (publica as functions); 3) Adriana cadastra `PORTAIS_IMAP_CAIXAS` e a senha; 4) ensaio
   `{"dry_run":true}` — conferir no NaPista se a página começa em 0 e se a lista vem do mais novo; 5) migration
-  `20261207150100` (rotinas a cada 5 min); 6) gravar o lead do ML de 29/11 (`/vis/leads/10c7d472-…`).
+  `20261207214157` (rotinas a cada 5 min); 6) gravar o lead do ML de 29/11 (`/vis/leads/10c7d472-…`).
 - **Decidido (07/12):** avisos do Pedro continuam no `5534997150409` (aparelho da loja).
 - **Aguardando a Adriana:** escolha A/C1/C2/C3 para as 21 perguntas sem resposta no ML; e-mail das caixas IMAP;
   pedido ao suporte da Skalo (número da caixa #467, prompt da IA, exportação dos leads); troca do WhatsApp de destino

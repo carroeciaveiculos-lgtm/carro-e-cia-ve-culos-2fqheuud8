@@ -37,12 +37,43 @@ const json = (corpo: unknown, status = 200) =>
 interface LeadNapista {
   id: string | number
   clientName?: string | null
-  clientPhone?: string | null
+  clientPhone?: unknown
   clientEmail?: string | null
   contactMessage?: string | null
   createdAt?: string | null
   vehiclePlate?: string | null
   vehicleVersion?: string | null
+}
+
+// 07/12/2026: na 1ª rodada real, clientPhone não veio como texto e o registro quebrou em
+// `(telefone || '').replace is not a function` (2 leads; ambos entraram pelo e-mail). O formato
+// real ainda não foi visto: aceita texto, número e objeto/lista com DDD + número. Quando não
+// reconhece, loga só o tipo e as chaves (nunca o valor) e o lead entra sem telefone.
+function telefoneComoTexto(valor: unknown, leadId: string | number): string | null {
+  if (valor == null || valor === '') return null
+  if (typeof valor === 'string') return valor
+  if (typeof valor === 'number' || typeof valor === 'bigint') return String(valor)
+  if (Array.isArray(valor)) {
+    for (const item of valor) {
+      const t = telefoneComoTexto(item, leadId)
+      if (t) return t
+    }
+    return null
+  }
+  if (typeof valor === 'object') {
+    const o = valor as Record<string, unknown>
+    const ddd = o.ddd ?? o.areaCode ?? o.area_code
+    const num = o.number ?? o.numero ?? o.phone ?? o.phoneNumber ?? o.value
+    if (num != null && (typeof num === 'string' || typeof num === 'number')) {
+      return `${ddd != null ? String(ddd) : ''}${String(num)}`
+    }
+    console.warn(
+      `[napista-leads-sync] lead ${leadId}: clientPhone em formato não reconhecido (objeto com chaves: ${Object.keys(o).join(', ')})`,
+    )
+    return null
+  }
+  console.warn(`[napista-leads-sync] lead ${leadId}: clientPhone do tipo ${typeof valor}`)
+  return null
 }
 
 async function veiculoPelaPlaca(supabase: any, placa: string | null | undefined) {
@@ -112,7 +143,7 @@ Deno.serve(async (req) => {
       origem: 'napista',
       externalId: String(l.id),
       nome: l.clientName,
-      telefone: l.clientPhone,
+      telefone: telefoneComoTexto(l.clientPhone, l.id),
       email: l.clientEmail,
       veiculoId: veiculo?.id ?? null,
       veiculoInteresse: interesse,

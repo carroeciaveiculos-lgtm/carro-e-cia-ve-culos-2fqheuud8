@@ -35,7 +35,7 @@ REGRA: não leia este arquivo inteiro. Leia o índice, escolha o bloco, use offs
   `questions`, sem CPF, sem WhatsApp livre).
 - Novas: `portais-email-leads` (IMAP só leitura, adaptado da Nina) e `napista-leads-sync` (API, só últimas 6 h), com
   `_shared/lead-portal.ts` (trava por chave em `portal_leads_recebidos` + trava por telefone/e-mail).
-- Migrations em arquivo, NÃO aplicadas: `20261207150000_portal_leads_recebidos`, `20261207150100_cron_leads_portais`.
+- Migrations em arquivo, NÃO aplicadas: `20261207150000_portal_leads_recebidos`, `20261207214157_cron_leads_portais`.
 - Pedro: avisos continuam no `5534997150409` (aparelho da loja) — decisão dela 07/12.
 - Becos sem saída: não voltar a exigir assinatura no webhook do ML; `missed_feeds` dura poucos dias (lead de 29/11 só
   lido em `/vis/leads/<id>`); API de leads da Webmotors exige `client_id` próprio; `bun run format` reformata o
