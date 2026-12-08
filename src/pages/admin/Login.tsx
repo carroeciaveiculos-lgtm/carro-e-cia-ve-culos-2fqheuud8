@@ -111,9 +111,9 @@ export default function Login() {
               <button
                 type="button"
                 onClick={() => setModoRecuperar(true)}
-                className="text-sm text-muted-foreground hover:text-foreground underline w-full text-center"
+                className="text-base font-semibold text-primary hover:underline w-full text-center py-3"
               >
-                Esqueci minha senha
+                Esqueci minha senha / Recuperar acesso
               </button>
             </form>
           ) : linkEnviado ? (
