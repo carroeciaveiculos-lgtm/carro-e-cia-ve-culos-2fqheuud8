@@ -7,7 +7,10 @@
 export function mensagemErroAmigavel(err: any): string {
   const original = String(err?.message || err || '')
 
-  if (/column .* (of|in) .* schema cache/i.test(original) || /could not find the .* column/i.test(original)) {
+  if (
+    /column .* (of|in) .* schema cache/i.test(original) ||
+    /could not find the .* column/i.test(original)
+  ) {
     return 'Erro interno ao salvar (campo inesperado enviado ao banco). Tente novamente; se persistir, avise o suporte técnico.'
   }
   if (/duplicate key value violates unique constraint/i.test(original)) {
@@ -30,6 +33,24 @@ export function mensagemErroAmigavel(err: any): string {
   }
   if (/Failed to fetch|NetworkError|network request failed/i.test(original)) {
     return 'Falha de conexão. Verifique sua internet e tente de novo.'
+  }
+
+  // Erros de senha do Supabase Auth (tela "Nova Senha", 08/12/2026). A regra da senha vem da
+  // configuração do projeto no Auth: minúscula + MAIÚSCULA + número + 1 símbolo.
+  if (/password should contain|weak_password|known to be weak|easy to guess/i.test(original)) {
+    return 'A senha precisa ter letra minúscula, letra MAIÚSCULA, número e um símbolo (como ! @ # $ % & * ? - _ . ,). Espaço e letras com acento não contam como símbolo.'
+  }
+  if (/password should be at least|password.*too short/i.test(original)) {
+    return 'A senha precisa ter no mínimo 8 caracteres.'
+  }
+  if (/different from the old password|same_password/i.test(original)) {
+    return 'A senha nova precisa ser diferente da senha atual.'
+  }
+  if (/auth session missing|session_not_found|session.*(expired|missing)/i.test(original)) {
+    return 'Este link de redefinição expirou ou já foi usado. Volte ao login e peça um novo em "Esqueci minha senha".'
+  }
+  if (/rate limit|too many requests|over_request_rate_limit/i.test(original)) {
+    return 'Muitas tentativas seguidas. Espere alguns minutos e tente de novo.'
   }
 
   return 'Não foi possível salvar. Tente novamente; se persistir, avise o suporte técnico.'

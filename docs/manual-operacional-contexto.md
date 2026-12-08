@@ -104,6 +104,10 @@ Sem página dedicada hoje.
 `/admin/redefinir-senha` — acessíveis por qualquer pessoa logada, sem
 exigir setor.
 
+✅ `/admin/login` + `/admin/redefinir-senha`: artigo "Como alterar ou redefinir a senha
+(Esqueci minha senha)" (setor Todos, FAQ), reescrito em 08/12/2026 a partir do código real.
+Não foi testado o envio do e-mail de ponta a ponta.
+
 ---
 
 ## Backlog — decisão futura, não documentar como fluxo real
