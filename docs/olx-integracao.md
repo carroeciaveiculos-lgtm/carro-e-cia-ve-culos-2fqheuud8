@@ -1,0 +1,174 @@
+# Integração do estoque com a OLX (autos)
+
+**Criado em 08/12/2026.** Estado: **só pesquisa e plano. Nada foi construído e nenhuma credencial existe.**
+Fonte única da documentação: <https://developers.olx.com.br/> (lida pelo navegador em 08/12/2026; o servidor
+devolve **403** para leitura automática — ver "Becos sem saída").
+
+Este arquivo é a referência técnica atualizável. Ao descobrir algo novo, acrescente com **data e fonte**.
+
+## 1. Resumo em 5 linhas
+
+- A OLX tem **API oficial** para a categoria **Carros, vans e utilitários** (`category = 2020`), marcada "Estável".
+- Autenticação **OAuth 2.0**: a OLX registra o nosso aplicativo (por e-mail) e a dona da conta autoriza a conexão uma vez.
+- Envio por `PUT https://apps.olx.com.br/autoupload/import`; marca, modelo e versão são **IDs do catálogo da OLX**.
+- A conta precisa de **plano Empresa**. Os planos para autônomos (Essencial e Plus) **não podem** usar a API (erro `-6`).
+- Anúncio vendido **só sai do ar se enviarmos `delete`**.
+
+## 2. Estado atual no sistema (verificado em 08/12/2026)
+
+| Item | Situação |
+| --- | --- |
+| Plataforma `olx` em `plataformas` | existe, `ativo = true` |
+| `integracao_plataforma` da OLX | **sem linha e sem credencial** |
+| Edge Function `olx-*` | **não existe** |
+| `publicado_olx` em `veiculos` | flag antiga; **não é fonte de verdade** (usar `sync_log`, regra do projeto) |
+| Leads da OLX | chegam por **e-mail** (`portais-email-leads`), não pela API de leads |
+
+## 3. Fatos confirmados na documentação oficial
+
+Páginas lidas em 08/12/2026. Não foi registrada a data de "última atualização" de cada página.
+
+| Fato | Página |
+| --- | --- |
+| Importação por **API** ou por arquivo **JSON**; XML não atende carros; no JSON, "Carros" aparece como "Em breve" | `/anuncio/home.html`, `/anuncio/json/autos/home.html` |
+| Registro do aplicativo: enviar à OLX nome do cliente, nome e descrição do aplicativo, site, telefone, e-mail e **1 a 3 URIs de redirecionamento**; a OLX responde com `client_id` e chave secreta | `/anuncio/api/oauth.html` |
+| Autorização em `https://auth.olx.com.br/oauth` (`response_type=code`, `client_id`, `redirect_uri`, `scope`, `state`); o código vale **10 minutos** e não é reutilizável; troca por token em `https://auth.olx.com.br/oauth/token` | `/anuncio/api/oauth.html` |
+| Escopo para anúncios: **`autoupload`** (há também `basic_user_info` e escopo de chat) | `/anuncio/api/oauth.html`, `/anuncio/api/import.html` |
+| Envio: **`PUT https://apps.olx.com.br/autoupload/import`**, `Content-Type: application/json`, UTF-8, **até 1 MB** por chamada, `access_token` dentro do corpo | `/anuncio/api/import.html` |
+| Operação `insert` (insere **ou edita**) e `delete` (despublica); o anúncio continua no ar até receber `delete` com o mesmo `id` | `/anuncio/api/import.html` |
+| `id` do anúncio: regex `[A-Za-z0-9_{}-]{1,19}` (**máx. 19 caracteres**), único no JSON | `/anuncio/api/import.html` |
+| Campos básicos obrigatórios: `id`, `operation`, `category`, `body` (2 a 6000 caracteres), `phone` (10 a 11 dígitos, DDD + número), `type` (`s` = venda), `price` (inteiro, **sem centavos**), `zipcode`, **`images`** (até 20, sem repetir, a 1ª é a principal). `price` e `images` obrigatórios desde 05/08/2025 | `/anuncio/api/import.html` |
+| `subject` de Carros é **preenchido automaticamente pela OLX** | `/anuncio/api/import.html` (nota 5) |
+| Vídeo opcional, só YouTube (1 por anúncio) | `/anuncio/api/import.html` |
+| **Não enviar** parâmetro opcional vazio ou `0`: a operação falha; simplesmente não enviar | `/anuncio/api/import.html` (nota 1) |
+| Parâmetros de carro (`params`): `regdate`, `mileage`, `vehicle_brand`, `vehicle_model`, `vehicle_version`, `vehicle_tag` (placa **maiúscula**, obrigatória para usado) e opcionais (câmbio, combustível, cor, portas, opcionais etc.) | `/anuncio/api/autos/sub_auto.html` |
+| Catálogo: `POST https://apps.olx.com.br/autoupload/car_info` (marcas), `.../car_info/{id_marca}` (modelos), `.../car_info/{id_marca}/{id_modelo}` (versões), todos com `{"access_token": "..."}`. O catálogo foi **equalizado em 25/09/2025**; IDs errados são rejeitados | `/anuncio/api/autos/car_models.html` |
+| Imagens: JPG, GIF ou PNG, **até 5 MB**, de 50×50 a 2160×3840 px | `/faq/images.html` |
+| Resposta síncrona: `statusCode 0` = recebido; `-4` = algum anúncio falhou na validação (lote inteiro cancelado); `-6` = sem permissão (plano); `-7` = sem vaga (limite de anúncios do plano); `-2` = bloqueado por excesso de requisições | `/anuncio/api/import.html` |
+| Status da importação: `POST https://apps.olx.com.br/autoupload/import/{token}`; o token vale **7 dias**; `autoupload_status` = `done` ou `pending`; por anúncio: `pending`, `error`, `queued`, `accepted`, `refused` | `/anuncio/api/publishing_status.html` |
+| Limite: **5.000 chamadas por minuto por IP**; ao passar, bloqueio de 10 minutos (erro 429) | `/faq/rate_limit.html` |
+| **Planos:** para autônomos (**Essencial** e **Plus**) a API **não é permitida**; só **Essencial Empresa, Plus Empresa e Premium Empresa**. Contato informado: 0800 022 9800 (seg a sex, 9h às 18h) | `/anuncio/api/import.html` |
+| Leads: a OLX tem API de leads; leads de **chat** chegam só como aviso (responder exige o portal); a versão com dados detalhados do anúncio vale para Carros, Caminhões e Motos | `/lead/home.html` |
+
+### Valores específicos de carro que já sabemos que a OLX recusa
+
+Se enviar, o lote inteiro é rejeitado (`-4`): `fuel = 4` (gás natural); `financial = 1`; `car_features` com `2`;
+`cartype` com `1` ou `4`. Placa ausente ou inválida e marca/modelo/versão fora do catálogo também derrubam o lote
+(`ERROR_VEHICLE_*`, `INVALID_PLATE`).
+
+## 4. O que NÃO foi lido ou NÃO está confirmado
+
+- Páginas **não lidas**: webhooks (só o resumo), destaques, chat, renovação, histórico veicular, listagem de
+  anúncios publicados, status dos anúncios publicados, "inferência de operações" e a versão de leads com dados
+  detalhados.
+- **`regdate` (ano):** a OLX diz só "Ano do automóvel". **Não confirmado** se é ano do modelo ou de fabricação.
+  Perguntar à OLX antes de usar.
+- **Homologação:** a página de API **não menciona** fase de homologação, prazo de resposta ao registro, nem custo.
+  Perguntar.
+- **Endereço de e-mail do suporte da OLX:** aparece protegido na página (`[email protected]`); copiar do navegador.
+- O exemplo de `client_id` e de token que aparecem na documentação são **exemplos**, não credenciais nossas.
+
+## 5. Bloqueios e quem resolve
+
+| # | Bloqueio | Quem resolve |
+| --- | --- | --- |
+| 1 | A conta OLX da loja tem plano **Empresa**? Qual? Custo? | Adriana, com a OLX (0800 022 9800) |
+| 2 | Registro do aplicativo e entrega de `client_id` e chave secreta | Adriana envia o e-mail (rascunho na seção 8); a OLX responde |
+| 3 | Autorizar a conexão com o login da conta da loja (OAuth, uma vez) | Adriana, no navegador, **sem passar senha para ninguém** |
+| 4 | Guardar `client_id`, chave secreta e tokens como segredos | Adriana cria o segredo no Supabase (o Claude não lê nem registra credencial no código) |
+| 5 | Telefone e CEP que vão nos anúncios | **DECIDIDO em 08/12/2026 (Adriana):** telefone **(34) 99738-4177** (WhatsApp da Clara, já configurado para os anúncios da OLX; a Clara atende quem chama por ele) e CEP **38022-200** (confirmado) |
+| 6 | Regra de publicação: **todos os disponíveis** ou **só aprovados** | **DECIDIDO em 08/12/2026 (Adriana):** aprovação dela **só no início** (1 carro de teste conferido no site da OLX, depois os demais); depois de estável, pode virar automático |
+
+## 6. De/para: nosso veículo → anúncio da OLX
+
+| `veiculos` | Campo OLX | Observação |
+| --- | --- | --- |
+| (novo) id curto | `id` | **UUID tem 36 caracteres e a OLX aceita no máximo 19.** Criar tabela de ligação com id curto (ex.: número sequencial) |
+| `marca`, `modelo`, `versao` | `vehicle_brand`, `vehicle_model`, `vehicle_version` | **IDs do catálogo da OLX**; precisa de tabela de de/para como a `wm_*` e conferência manual das versões |
+| `ano_modelo` (ou `ano_fabricacao`) | `regdate` | **a confirmar** com a OLX |
+| `quilometragem` | `mileage` | inteiro |
+| `placa` | `vehicle_tag` | **maiúscula**; obrigatória para usado |
+| `preco_venda` | `price` | inteiro, **sem centavos** (arredondar; decidir regra) |
+| `descricao` | `body` | 2 a 6000 caracteres |
+| `fotos` (R2) | `images` | máx. 20, sem repetir, 1ª = principal, **URL pública** e até 5 MB / 2160×3840 px |
+| `cambio` | `gearbox` | 1 manual, 2 automático, 3 semi-automático, 4 automatizado |
+| `combustivel` | `fuel` | 1 gasolina, 2 álcool, 3 flex, 5 diesel, 6 híbrido, 7 elétrico (**4 é proibido**) |
+| `cor` | `carcolor` | 1 a 10 (preto, branco, prata, vermelho, cinza, azul, amarelo, verde, laranja, outras) |
+| `portas` | `doors` | **cuidado:** 1 = 2 portas, 2 = 4 portas, 3 = 3 portas |
+| `blindado` | `car_features` (`10`) | opcional |
+| `unico_dono` | `owner` | 1 sim, 2 não |
+| `ipva_pago` / quitação | `financial` (`2` = IPVA pago), `financial_status` | `financial` é lista de textos |
+| `renavam`, `chassi` | `renavam`, `chassi` | `renavam` + `cpf_cnpj` só são exigidos se aplicarmos o **Histórico Veicular** |
+| telefone do anúncio | `phone` | **5534997384177 → enviar `34997384177`** (DDD + número, 11 dígitos, sem o 55). Decidido em 08/12/2026 |
+| CEP da loja | `zipcode` | **`38022200`** (só números). Confirmado pela Adriana em 08/12/2026 (`brand.ts` `addressCep`) |
+| (fixo) | `category = 2020`, `type = "s"` | |
+
+## 7. Desenho proposto (ainda não construído)
+
+1. **`olx-auth`** (Edge Function): inicia o OAuth e recebe o retorno; guarda o token. Chamada pelo navegador da
+   Adriana. Precisa de `[functions.olx-auth]` no `supabase/config.toml` e linha em `docs/edge-functions-rules.md`.
+2. **Tabelas** (migration com RLS na mesma migration): `olx_anuncios` (veículo ↔ id curto ↔ status) e
+   `olx_catalogo` (marca/modelo/versão da OLX + de/para com o nosso cadastro).
+3. **`olx-sync`** (Edge Function): monta o JSON, envia em **lotes pequenos** (limite de 1 MB e lote cancelado
+   inteiro se um anúncio falhar), consulta o status pelo token e grava tudo em `sync_log`.
+4. **Modo de ensaio:** monta e valida o JSON **sem enviar**, para você ver o resultado antes de publicar de verdade.
+5. **Remoção:** veículo vendido ou despublicado envia `delete`.
+6. **Página Portais:** botão "Conectar OLX" e status por veículo (lendo `sync_log`, não a flag).
+7. **Central de Ajuda:** artigo do fluxo, como manda a regra do projeto.
+
+Regras de segurança: nada de credencial em migration ou no código; `x-internal-secret` nas chamadas internas;
+primeira publicação real com **1 veículo**, conferido por você, antes de liberar o lote.
+
+## 8. Rascunho do e-mail à OLX (NÃO ENVIADO)
+
+**Antes de enviar:** copiar o endereço de e-mail do suporte direto da página
+<https://developers.olx.com.br/anuncio/api/oauth.html> (está protegido contra leitura automática), preencher os
+campos entre colchetes e confirmar a URI de retorno (seção 5, item 4) com o desenvolvimento.
+
+> **Assunto:** Registro de aplicativo para integração de anúncios (API de importação, Autos)
+>
+> Olá, equipe de integração da OLX,
+>
+> Gostaríamos de registrar um aplicativo para a integração de anúncios pela API de importação (escopo
+> `autoupload`), categoria **Autos — Carros, vans e utilitários**.
+>
+> - **Nome do cliente:** Carro e Cia Veículos (razão social: [razão social], CNPJ: [CNPJ])
+> - **Nome da aplicação:** Carro e Cia — Sincronização de Estoque
+> - **Descrição:** sistema próprio de gestão de estoque da loja, que enviará à OLX os veículos disponíveis e
+>   removerá os vendidos.
+> - **Website:** https://www.carroeciamotors.com.br
+> - **Telefone:** (34) 3315-9400
+> - **E-mail:** contato@carroeciamotors.com.br
+> - **URI(s) de redirecionamento:** [URI de retorno a confirmar, ex.: endereço da função `olx-auth`]
+>
+> Aproveitamos para pedir três esclarecimentos:
+>
+> 1. A nossa conta OLX é [plano atual]. Para usar a API de importação, qual plano de **Empresa** é necessário e
+>    qual o valor? (A documentação informa que os planos Essencial e Plus não permitem a integração.)
+> 2. Há **etapa de homologação** ou ambiente de testes antes de publicar de verdade? Qual o prazo para a resposta
+>    ao registro?
+> 3. No parâmetro `regdate` da categoria Carros, o valor deve ser o **ano do modelo** ou o **ano de fabricação**?
+>
+> Obrigado,
+> [nome de quem assina] — Carro e Cia Veículos
+
+## 9. Becos sem saída
+
+- **08/12/2026:** `developers.olx.com.br` devolve **403** para leitura automática (ferramenta de busca de páginas).
+  O que funcionou foi abrir a página no **navegador** (Chrome) e ler o texto de lá. A ferramenta de leitura do
+  navegador esconde trechos que parecem chave ou endereço com parâmetros; para ler esses trechos, trocar `=`, `&`
+  e `?` por outro símbolo antes de exibir.
+- A OLX **não** tem documentação pública equivalente na busca da web (a documentação de `developer.olxgroup.com`
+  é a da OLX Europa e **não serve** ao Brasil).
+
+## 10. Checklist
+
+- [ ] Adriana: confirmar plano **Empresa** e custo (seção 5, item 1)
+- [ ] Adriana: revisar e enviar o e-mail à OLX (seção 8)
+- [ ] OLX: devolver `client_id` e chave secreta
+- [ ] Adriana: guardar os segredos no Supabase
+- [x] Decidir regra de publicação, telefone e CEP (seção 5, itens 5 e 6): decidido em 08/12/2026
+- [ ] Construir `olx-auth`, tabelas e `olx-sync` (seção 7), com modo de ensaio
+- [ ] Autorizar a conexão OAuth com o login da loja
+- [ ] Teste com **1 veículo**, conferido no site da OLX
+- [ ] Artigo na Central de Ajuda

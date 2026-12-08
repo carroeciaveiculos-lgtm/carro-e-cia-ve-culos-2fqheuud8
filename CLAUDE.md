@@ -150,6 +150,8 @@ falhou; ao descobrir algo novo, acrescente lá com data e fonte.
 
 - `docs/webmotors-integracao.md` — pipeline, fatos confirmados pelo suporte,
   de/para de vocabulário, pendências e consultas de diagnóstico
+- `docs/olx-integracao.md` — pesquisa da API da OLX (autos): OAuth, envio, de/para de campos, bloqueios
+  (plano Empresa, registro do aplicativo) e rascunho do e-mail à OLX. **Só plano: nada construído** (08/12/2026)
 - `docs/edge-functions-rules.md` — classificação de `verify_jwt` por função
 - `docs/R2_CORS_CONFIGURATION.md` — CORS do bucket de imagens
 - `docs/supabase-migrations.md` — integridade de migrations e crons,
