@@ -86,7 +86,7 @@ export function StockAndFeatures() {
             {[
               {
                 icon: Star,
-                t: '+20 anos no mercado',
+                t: '+25 anos no mercado',
                 d: 'Tradição e confiança consolidadas em Uberaba e região.',
               },
               {

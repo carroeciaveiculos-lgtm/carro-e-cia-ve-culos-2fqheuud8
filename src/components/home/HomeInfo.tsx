@@ -18,7 +18,7 @@ export function HomeInfo() {
             <div className="w-14 h-14 bg-primary/10 text-primary rounded-full flex items-center justify-center mb-4">
               <Clock className="w-7 h-7" />
             </div>
-            <h3 className="text-lg font-bold mb-2">+20 Anos de Mercado</h3>
+            <h3 className="text-lg font-bold mb-2">+25 Anos de Mercado</h3>
             <p className="text-sm text-muted-foreground">
               Experiência, tradição e mais de 5.000 clientes satisfeitos em Uberaba.
             </p>

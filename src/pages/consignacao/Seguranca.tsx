@@ -45,7 +45,7 @@ export default function Seguranca() {
 
           <div className="mt-12 grid md:grid-cols-3 gap-6 text-center border-t border-white/10 pt-8">
             <div>
-              <div className="text-3xl font-bold text-red-500 mb-1">+20 anos</div>
+              <div className="text-3xl font-bold text-red-500 mb-1">+25 anos</div>
               <div className="text-sm text-gray-400">protegendo vendedores</div>
             </div>
             <div>

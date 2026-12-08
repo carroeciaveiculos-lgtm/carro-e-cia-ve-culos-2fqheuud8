@@ -29,7 +29,7 @@ export default function TrabalheConosco() {
             Trabalhe Conosco
           </h1>
           <p className="text-xl text-muted-foreground">
-            Há mais de 20 anos construindo uma equipe apaixonada por atender bem. Se você quer
+            Há mais de 25 anos construindo uma equipe apaixonada por atender bem. Se você quer
             fazer parte do time Carro e Cia, deixe seus dados e seu currículo abaixo.
           </p>
         </div>

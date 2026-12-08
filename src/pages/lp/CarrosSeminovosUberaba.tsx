@@ -147,7 +147,7 @@ export default function CarrosSeminovosUberaba() {
               transparência e confiança.
             </p>
             <p className="text-lg text-muted-foreground mb-10 leading-relaxed">
-              Com mais de 20 anos de experiência no mercado de veículos usados, mantemos um estoque
+              Com mais de 25 anos de experiência no mercado de veículos usados, mantemos um estoque
               de dezenas de veículos selecionados, garantindo a melhor relação custo-benefício. Aqui
               você não compra um carro — você compra tranquilidade.
             </p>
@@ -347,7 +347,7 @@ export default function CarrosSeminovosUberaba() {
 
           <h2>Por Que Somos Referência em Uberaba?</h2>
           <ul>
-            <li>Mais de 20 anos de experiência consolidada no mercado.</li>
+            <li>Mais de 25 anos de experiência consolidada no mercado.</li>
             <li>Mais de 5.000 clientes satisfeitos na região do Triângulo Mineiro.</li>
             <li>Localização estratégica e equipe familiar especializada em gerar confiança.</li>
           </ul>

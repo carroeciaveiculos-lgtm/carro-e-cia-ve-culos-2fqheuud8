@@ -49,7 +49,7 @@ export default function Sobre() {
     mainEntity: {
       '@type': 'Organization',
       name: 'Carro e Cia Veículos',
-      description: 'Mais de 20 anos de experiência em consignação e venda de veículos em Uberaba.',
+      description: 'Mais de 25 anos de experiência em consignação e venda de veículos em Uberaba.',
     },
   }
 
