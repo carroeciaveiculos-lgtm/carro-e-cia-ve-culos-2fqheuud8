@@ -304,3 +304,9 @@ verify_jwt = false
 
 [functions.napista-leads-sync]
 verify_jwt = false
+
+[functions.score-leads-cron]
+verify_jwt = false
+
+[functions.resumir-lead]
+verify_jwt = true

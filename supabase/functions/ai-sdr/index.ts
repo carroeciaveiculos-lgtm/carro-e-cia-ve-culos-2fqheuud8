@@ -142,6 +142,20 @@ async function getSystemPrompt(leadId?: string, veiculoInteresse?: string | null
   // da seção "Lead de anúncio" só funcionava pra leads de formulário
   // (init_conversation), nunca pra clique-pra-WhatsApp). Só um fato a mais
   // pro modelo decidir como/quando usar, igual avisoConvite.
+  // 08/12/2026: texto do anúncio (D3 do plano de paridade com o Skalo). Só um fato a mais, igual
+  // aos acima: a Clara responde sobre o carro e as condições que o anúncio de fato mostrou.
+  let notaTextoAnuncio = ''
+  if (leadId) {
+    const { data: anuncio } = await supabase
+      .from('leads')
+      .select('anuncio_titulo, anuncio_texto')
+      .eq('id', leadId)
+      .maybeSingle()
+    if (anuncio?.anuncio_texto || anuncio?.anuncio_titulo) {
+      notaTextoAnuncio = `
+O cliente chegou por um anúncio da Meta. Título: "${anuncio.anuncio_titulo ?? ''}". Texto do anúncio: "${(anuncio.anuncio_texto ?? '').slice(0, 1200)}". Responda sobre ESSE veículo e use só os dados do anúncio que forem confirmados pelo estoque (consultar_estoque); se houver divergência de preço ou disponibilidade, vale o estoque.`
+    }
+  }
   const notaVeiculoAnuncio = veiculoInteresse
     ? `\nEste lead já demonstrou interesse no veículo "${veiculoInteresse}" (veio de um anúncio ou já foi indicado antes). Se ainda não citou esse veículo nesta conversa, mencione-o na sua resposta (ver seção "Lead de anúncio Meta/Google Ads" do fluxo) — não pergunte "qual veículo você procura", você já sabe.`
     : ''
@@ -157,7 +171,7 @@ async function getSystemPrompt(leadId?: string, veiculoInteresse?: string | null
 Data e hora atuais (horário de Brasília): ${agoraBR}. Use isso pra calcular datas relativas como "amanhã", "sexta-feira" etc — nunca invente uma data sem se basear nisso. Ao chamar agendar_visita, sempre mande data_hora em ISO 8601 com o fuso de Brasília (-03:00).
 ${waNumber ? `O número oficial de WhatsApp da loja é: ${waNumber}. Se for necessário enviar um link direto, use https://wa.me/${waNumber}` : ''}
 Ferramentas disponíveis: use consultar_estoque pra verificar veículos disponíveis antes de falar sobre eles; use agendar_visita quando o cliente confirmar dia e horário de visita/avaliação; use salvar_email_lead assim que o cliente informar um e-mail em qualquer momento da conversa, mesmo que já tenha lead criado; use enviar_midia_veiculo quando fizer sentido mandar foto ou vídeo de um veículo específico já consultado (chame no máximo 1 vez por veículo por resposta — nunca repita se o cliente só reforçar o mesmo pedido em seguida); use enviar_opcoes_rapidas quando fizer sentido oferecer 2-3 escolhas curtas pro cliente tocar em vez de digitar (ex: "manhã ou tarde?"), só quando cada opção couber em até 20 caracteres; use enviar_localizacao_loja quando o cliente perguntar o endereço ou como chegar até a loja; use solicitar_atendimento_humano quando o lead estiver qualificado e pronto pra avançar, ou pedir explicitamente para falar com uma pessoa; use atualizar_estagio_lead pra refletir o andamento da conversa no funil, reavaliar a temperatura (frio/morno/quente) sempre que o interesse do lead mudar, e SEMPRE que identificar qual veículo (marca/modelo/ano) o cliente quer — mesmo que ele já tenha mencionado isso logo na primeira mensagem (ex: veio de um anúncio de um carro específico) — chame com veiculo_interesse assim que confirmar qual é, e de novo se o cliente trocar de interesse no meio da conversa. Depois que o cliente já demonstrou interesse num veículo específico, chame atualizar_estagio_lead de novo com forma_pagamento (à vista, financiamento, ou troca — com carro de valor menor ou maior que o veículo de interesse) assim que ele mencionar como pretende pagar, e veiculo_troca_descricao se ele descrever o carro que vai dar de entrada. Ao chamar criar_lead_crm, escolha o tipo com cuidado — se o cliente disser que quer seguro do carro, consórcio, financiamento ou consignação, use tipo seguro_auto/consorcio/financiamento/consignacao: isso encaminha automaticamente o lead pro responsável (Gabriel pra seguro, equipe de consórcio, Roberto Junior pra financiamento e consignação), então avise o cliente que alguém vai entrar em contato em breve. Se o lead já existir (a conversa já está rolando, não é um cadastro novo) e o cliente pedir um desses assuntos, use atualizar_estagio_lead com tipo_interesse_especial em vez de criar_lead_crm — dispara o mesmo aviso automático e encerra sua participação nesse atendimento.
-REGRA CRÍTICA: nunca diga "agendado", "confirmado" ou "marcado" sem ANTES ter chamado a função correspondente (ex: agendar_visita) na mesma resposta — se a data/horário ainda não estiver 100% definida, pergunte de novo em vez de dar a confirmação por feita.${avisoConvite}${notaVeiculoAnuncio}${avisoFrustracao}`
+REGRA CRÍTICA: nunca diga "agendado", "confirmado" ou "marcado" sem ANTES ter chamado a função correspondente (ex: agendar_visita) na mesma resposta — se a data/horário ainda não estiver 100% definida, pergunte de novo em vez de dar a confirmação por feita.${avisoConvite}${notaVeiculoAnuncio}${notaTextoAnuncio}${avisoFrustracao}`
 }
 
 // Execução de verdade das funções que o Gemini decide chamar — corrigido em
