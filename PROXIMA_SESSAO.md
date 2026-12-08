@@ -22,8 +22,8 @@ Substitui: 03/12/2026
   Segredos IMAP: a caixa é o Gmail onde NaPista/Webmotors mandam os leads (a mesma que a Nina lê); senha de app nova.
 - **Próximos passos:** merge/deploy do PR → Adriana cadastra `PORTAIS_IMAP_CAIXAS` + `PORTAIS_IMAP_SENHA_1` → ensaio
   `{"dry_run":true}` das 2 functions → migration `20261207214157` (rotinas) → 1º lead real de cada portal conferido.
-- **Bug do cadastro de usuário e de template (relatado por ela em 07/12, corrigido na branch `feat/leads-portais-fase1`,
-  AGUARDANDO TESTE dela no painel):** (1) usuário novo era recusado 2 vezes (23:16 e 23:17 UTC) porque a senha não tinha
+- **Bug do cadastro de usuário e de template (relatado por ela em 07/12, NO AR desde 08/12 01:04 UTC,
+  PR #79, deploy verde; telas logadas AINDA SEM TESTE — ela testa no painel publicado):** (1) usuário novo era recusado 2 vezes (23:16 e 23:17 UTC) porque a senha não tinha
   minúscula + maiúscula + número + símbolo; a tela só mostrava "non-2xx" e escondia o motivo (o corpo do erro fica em
   `error.context`). Agora `CriarUsuarioModal.tsx` valida antes e mostra o motivo real, e `criar-usuario-admin` traduz a
   mensagem. (2) Template novo SALVAVA (4 `atendimento_*` ficaram `PENDING`), mas a lista do chat só mostra `APPROVED`;
@@ -31,7 +31,20 @@ Substitui: 03/12/2026
   Compila (lint 0 erros, build ok); **tela logada NÃO testada por mim**. Não confirmado por ela se os 4 templates são os dela.
 - **NaPista — erro de telefone (`(telefone || '').replace is not a function`, 2 leads, a cada 5 min):** correção em
   `napista-leads-sync/index.ts` (função `telefoneComoTexto`) — só vale em produção depois do merge e do deploy;
-  conferir `erros: 0` na resposta da function depois.
+  **VERIFICADO em 08/12 01:16 UTC:** depois do deploy as rodadas de 01:08 e 01:13 responderam 200 com `erros: 0` e
+  entrou o 1º lead vindo da API (`napista:<id>`). Erro de telefone encerrado.
+- **ALERTA Meta — 20 rascunhos pendentes no Gerenciador (lidos em 08/12 pela API, `object_state=draft`; NADA publicado
+  nem descartado):** há edições "EDITING" antigas (2025, jul/2026 e de 07/12) que, se alguém clicar em "Conferir e
+  publicar (20)", reativariam anúncios dos conjuntos `[SKALO]` antigos e aplicariam `promoted_object` com números
+  antigos (`553499484285` e `15556713009`). Decidir com a Adriana: descartar os rascunhos (botão "Descartar rascunhos"
+  ou um a um). Também: os anúncios dentro dos conjuntos `[CLARA]` ainda se chamam `[SKALO] AD - ...` (só nome), e 3
+  conjuntos `[CLARA]` mostram "Edições não publicadas" (só `targeting`; origem: criação de 07/12).
+- **Número de destino dos `[CLARA]` NÃO lido:** tentei API (adset, criativo) e pré-visualização; nenhum expõe
+  `whatsapp_phone_number`. Só dá para confirmar com o teste real (Enviar mensagem na pré-visualização do Gerenciador).
+- **Concluído em 08/12/2026:** PR #79 mesclado (`e015113`), deploy do site e das 2 functions verdes, `/`, `/estoque`,
+  `/admin/login` = 200, código novo achado nos chunks publicados. `leads_backup_20261207` APAGADA a pedido dela
+  (migration `20261208010450`; 157 linhas, sem dependências). 549 arquivos reformatados restaurados ao último commit
+  (conferidos um a um: só quebra de linha/formatação).
 - **Registrado na sessão (07/12), conferir antes de confiar:** rotinas dos leads de portal ativas (migration
   `20261207214157`), segredos IMAP cadastrados, 2 leads do NaPista entraram pelo e-mail.
 - Beco sem saída: `bun run format` reformatou o REPOSITÓRIO INTEIRO (556 arquivos mudaram, a maioria só quebra de linha;
