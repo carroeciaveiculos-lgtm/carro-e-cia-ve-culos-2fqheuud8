@@ -46,7 +46,7 @@ export default function ConsignarMeuCarro() {
 
           <div className="mt-12 grid md:grid-cols-3 gap-6 text-center border-t border-white/10 pt-8">
             <div>
-              <div className="text-3xl font-bold text-red-500 mb-1">+20 anos</div>
+              <div className="text-3xl font-bold text-red-500 mb-1">+25 anos</div>
               <div className="text-sm text-gray-400">de mercado em Uberaba</div>
             </div>
             <div>
@@ -131,7 +131,7 @@ export default function ConsignarMeuCarro() {
           <h2 className="text-3xl font-bold text-center mb-10">Por que a Carro e Cia?</h2>
           <div className="grid sm:grid-cols-2 gap-4">
             {[
-              'Mais de 20 anos em Uberaba',
+              'Mais de 25 anos em Uberaba',
               'Loja física em avenida estratégica',
               'Anúncio em iCarros, WebMotors e Mercado Livre',
               'Contrato de consignação protegendo você',

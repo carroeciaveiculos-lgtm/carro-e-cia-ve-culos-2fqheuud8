@@ -52,7 +52,7 @@ export default function Troca() {
               <div className="text-sm text-gray-400">na avaliação real</div>
             </div>
             <div>
-              <div className="text-3xl font-bold text-red-500 mb-1">+20 anos</div>
+              <div className="text-3xl font-bold text-red-500 mb-1">+25 anos</div>
               <div className="text-sm text-gray-400">fazendo trocas justas</div>
             </div>
           </div>

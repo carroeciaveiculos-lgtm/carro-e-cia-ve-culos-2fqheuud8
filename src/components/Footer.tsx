@@ -33,7 +33,7 @@ export function Footer() {
               </picture>
             </div>
             <p className="text-muted-foreground mb-6">
-              Mais de 20 anos de experiência realizando sonhos e garantindo negócios seguros em
+              Mais de 25 anos de experiência realizando sonhos e garantindo negócios seguros em
               Uberaba e região.
             </p>
             <div className="flex gap-4">
