@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '@/lib/supabase/client'
+import { mensagemErroAmigavel } from '@/lib/friendly-error'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -40,7 +41,11 @@ export default function RedefinirSenha() {
     setLoading(false)
 
     if (error) {
-      toast({ title: 'Erro ao redefinir senha', description: error.message, variant: 'destructive' })
+      toast({
+        title: 'Erro ao redefinir senha',
+        description: mensagemErroAmigavel(error),
+        variant: 'destructive',
+      })
       return
     }
 
