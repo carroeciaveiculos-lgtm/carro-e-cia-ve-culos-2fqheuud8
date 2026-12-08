@@ -88,6 +88,26 @@ Deno.serve(async (req: Request) => {
     if (senha.length < 8) {
       return jsonResponse({ error: 'Senha precisa ter no mínimo 8 caracteres' }, 400)
     }
+    // Mesma regra da Auth (07/12/2026): minúscula, maiúscula, número e 1 símbolo da lista dela.
+    // Barra invertida (92) e acento grave (96) por código, para não depender de escape.
+    const SIMBOLOS =
+      "!@#$%^&*()_+-=[]{};'" + String.fromCharCode(92) + ':"|<>?,./' + String.fromCharCode(96) + '~'
+    const senhaTexto = String(senha)
+    const foraDaLista = [...senhaTexto].some((ch) => !/[A-Za-z0-9]/.test(ch) && !SIMBOLOS.includes(ch))
+    if (
+      foraDaLista ||
+      !/[a-z]/.test(senhaTexto) ||
+      !/[A-Z]/.test(senhaTexto) ||
+      !/[0-9]/.test(senhaTexto) ||
+      ![...senhaTexto].some((ch) => SIMBOLOS.includes(ch))
+    ) {
+      return jsonResponse(
+        {
+          error: `Senha fraca: use no mínimo 8 caracteres com letra minúscula, maiúscula, número e um símbolo desta lista: ${[...SIMBOLOS].join(' ')} (sem espaço, acento ou ç).`,
+        },
+        400,
+      )
+    }
 
     const { data: created, error: createErr } = await adminClient.auth.admin.createUser({
       email,

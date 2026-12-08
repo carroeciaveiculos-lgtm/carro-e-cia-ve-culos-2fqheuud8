@@ -21,11 +21,25 @@ import { useToast } from '@/hooks/use-toast'
 import { SetoresSelect } from './SetoresSelect'
 import { normalizarWhatsApp } from '@/services/usuarios'
 
-const MSG_REGRA_SENHA =
-  'Use no mínimo 8 caracteres com letra minúscula, letra maiúscula, número e símbolo (ex.: !@#$%).'
+// A Auth do Supabase só conta como símbolo estes caracteres (lista da própria mensagem de erro dela,
+// 07/12/2026). Espaço, acento, ç, € etc. NÃO contam: antes a tela aceitava e o servidor recusava.
+// Barra invertida (92) e acento grave (96) por código, para não depender de escape.
+const SIMBOLOS_AUTH =
+  "!@#$%^&*()_+-=[]{};'" + String.fromCharCode(92) + ':"|<>?,./' + String.fromCharCode(96) + '~'
+
+const MSG_REGRA_SENHA = `Use no mínimo 8 caracteres com letra minúscula, letra maiúscula, número e um destes símbolos: ${[...SIMBOLOS_AUTH].join(' ')} (sem espaço, acento ou ç).`
 
 function senhaForte(s: string) {
-  return /[a-z]/.test(s) && /[A-Z]/.test(s) && /[0-9]/.test(s) && /[^A-Za-z0-9]/.test(s)
+  const semCaractereForaDaLista = [...s].every(
+    (c) => /[A-Za-z0-9]/.test(c) || SIMBOLOS_AUTH.includes(c),
+  )
+  return (
+    semCaractereForaDaLista &&
+    /[a-z]/.test(s) &&
+    /[A-Z]/.test(s) &&
+    /[0-9]/.test(s) &&
+    [...s].some((c) => SIMBOLOS_AUTH.includes(c))
+  )
 }
 
 // Lê o corpo JSON da resposta de erro de uma Edge Function (FunctionsHttpError).
