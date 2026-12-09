@@ -187,6 +187,11 @@ verify_jwt = false
 [functions.ai-sdr]
 verify_jwt = false
 
+# Iniciar com IA (09/12/2026): false para aceitar teste interno (x-internal-secret); a function VALIDA
+# sozinha: usuario logado em `usuarios` (nao bloqueado) ou segredo interno. Mesmo padrao do send-whatsapp.
+[functions.clara-sugerir-abertura]
+verify_jwt = false
+
 [functions.crm-inventory-feed]
 verify_jwt = false
 

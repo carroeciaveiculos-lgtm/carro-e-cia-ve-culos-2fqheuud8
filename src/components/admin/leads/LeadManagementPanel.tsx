@@ -30,6 +30,7 @@ import {
   Sparkles,
 } from 'lucide-react'
 import { LeadHistorico } from './LeadHistorico'
+import { IniciarComIaDialog } from './IniciarComIaDialog'
 import {
   FichaAgenda,
   FichaDados,
@@ -67,6 +68,7 @@ export function LeadManagementPanel({
   onDelete,
 }: LeadManagementPanelProps) {
   const navigate = useNavigate()
+  const [iniciarIaAberto, setIniciarIaAberto] = useState(false)
   const { toast } = useToast()
 
   const [isVeiculoModalOpen, setIsVeiculoModalOpen] = useState(false)
@@ -181,14 +183,21 @@ export function LeadManagementPanel({
           >
             <MessageSquare className="w-4 h-4 mr-1" /> Abrir Conversa
           </Button>
-          <span
+          <Button
+            variant="outline"
+            size="sm"
             className="flex-1"
-            title="Em breve — começar a conversa do lead com a Clara (precisa de teste em ensaio antes)."
+            disabled={!lead.telefone}
+            title={lead.telefone ? undefined : 'Este lead não tem telefone cadastrado.'}
+            onClick={() => setIniciarIaAberto(true)}
           >
-            <Button variant="outline" size="sm" className="w-full" disabled>
-              <Sparkles className="w-4 h-4 mr-1" /> Iniciar com IA
-            </Button>
-          </span>
+            <Sparkles className="w-4 h-4 mr-1" /> Iniciar com IA
+          </Button>
+          <IniciarComIaDialog
+            lead={lead}
+            open={iniciarIaAberto}
+            onOpenChange={setIniciarIaAberto}
+          />
         </div>
         {lead.status === 'agendamento' && (
           <Button
