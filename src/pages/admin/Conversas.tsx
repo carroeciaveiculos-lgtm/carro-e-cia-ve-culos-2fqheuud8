@@ -5,9 +5,30 @@ import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
-import { Search, Bot, Headphones, MessageSquare } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Switch } from '@/components/ui/switch'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import {
+  Search,
+  Bot,
+  Headphones,
+  MessageSquare,
+  RefreshCw,
+  FileText,
+  MessageSquarePlus,
+} from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { getOriginIcon } from '@/lib/lead-origin'
+import { ETAPAS_LEAD, etapaDoLead } from '@/lib/lead-etapas'
+import { useAuth } from '@/hooks/use-auth'
+import { useCrmTheme } from '@/hooks/use-crm-theme'
+import { TemaToggle } from '@/components/admin/leads/TemaToggle'
 import { ConversationPanel } from '@/components/admin/leads/ConversationPanel'
 import { LeadManagementPanel } from '@/components/admin/leads/LeadManagementPanel'
 import { MotivoPerdaModal } from '@/components/admin/leads/MotivoPerdaModal'
@@ -17,8 +38,39 @@ import { buscarTodasAsPaginas } from '@/services/leads'
 // separada do Kanban de leads (docs/leads-e-sdr.md). Reaproveita o
 // ConversationPanel extraído de Leads.tsx. Referência visual: capturas do
 // Venda.IA (13/08/2026) — abas "Atendendo" x "IA", lista à esquerda + chat.
+// Quantas conversas a lista mostra de início; "Carregar mais" abre outras 50.
+const POR_PAGINA = 50
+
+// Botão que ainda não tem função: aparece (como no Skalo), desligado e com a dica "Em breve".
+function BotaoEmBreve({
+  icone,
+  dica,
+  rotulo,
+}: {
+  icone: React.ReactNode
+  dica: string
+  rotulo: string
+}) {
+  return (
+    <span title={`Em breve — ${dica}`}>
+      <Button variant="outline" size="icon" className="h-8 w-8" disabled aria-label={rotulo}>
+        {icone}
+      </Button>
+    </span>
+  )
+}
+
 export default function Conversas() {
+  const { user } = useAuth()
+  const { tema, alternar: alternarTema } = useCrmTheme()
   const [tab, setTab] = useState<'ia' | 'humano'>('ia')
+  const [usuariosMap, setUsuariosMap] = useState<Record<string, string>>({})
+  const [soMinhas, setSoMinhas] = useState(false)
+  const [vendedorFilter, setVendedorFilter] = useState('todos')
+  const [etapaFilter, setEtapaFilter] = useState('todas')
+  const [ocultarPerdidas, setOcultarPerdidas] = useState(false)
+  const [limite, setLimite] = useState(POR_PAGINA)
+  const [atualizando, setAtualizando] = useState(false)
   const [leads, setLeads] = useState<any[]>([])
   const [veiculosMap, setVeiculosMap] = useState<Record<string, any>>({})
   const [leadIdPendenteMotivo, setLeadIdPendenteMotivo] = useState<string | null>(null)
@@ -84,20 +136,27 @@ export default function Conversas() {
     }
   }, [])
 
-  const loadInitialData = async () => {
-    setLoading(true)
-    const [{ data: leadsData }, { data: veicsData }, { data: mensagensData }] = await Promise.all([
-      buscarTodasAsPaginas<any>(() =>
-        supabase.from('leads').select('*').order('updated_at', { ascending: false }).order('id'),
-      ),
-      supabase.from('veiculos').select('*'),
-      supabase
-        .from('conversation_history')
-        .select('lead_id, message_text, sender, created_at')
-        .neq('sender', 'internal_note')
-        .order('created_at', { ascending: false })
-        .limit(1000),
-    ])
+  const loadInitialData = async (silencioso = false) => {
+    if (!silencioso) setLoading(true)
+    const [{ data: leadsData }, { data: veicsData }, { data: mensagensData }, { data: usersData }] =
+      await Promise.all([
+        buscarTodasAsPaginas<any>(() =>
+          supabase.from('leads').select('*').order('updated_at', { ascending: false }).order('id'),
+        ),
+        supabase.from('veiculos').select('*'),
+        supabase
+          .from('conversation_history')
+          .select('lead_id, message_text, sender, created_at')
+          .neq('sender', 'internal_note')
+          .order('created_at', { ascending: false })
+          .limit(1000),
+        supabase.from('usuarios').select('id, nome'),
+      ])
+    if (usersData) {
+      const uMap: Record<string, string> = {}
+      usersData.forEach((u) => (uMap[u.id] = u.nome))
+      setUsuariosMap(uMap)
+    }
 
     if (leadsData) setLeads(leadsData)
     if (veicsData) {
@@ -141,8 +200,36 @@ export default function Conversas() {
       .sort((a, b) => new Date(b._ultimaMsg.em).getTime() - new Date(a._ultimaMsg.em).getTime())
   }, [leads, ultimaMsgPorLead])
 
+  const naoLida = (lead: any) => {
+    const ultima = ultimaMsgPorLead[lead.id]
+    if (!ultima || ultima.sender === 'human' || ultima.sender === 'bot') return false
+    if (!lead.ultima_leitura_humana) return true
+    return new Date(ultima.em) > new Date(lead.ultima_leitura_humana)
+  }
+
+  // Filtros do Skalo: vendedor, etapa, ocultar perdidas e "Minhas". Valem para as duas abas,
+  // então os números das abas já mostram o resultado dos filtros.
+  const passaNosFiltros = (l: any) => {
+    if (soMinhas && l.responsavel_id !== user?.id) return false
+    if (vendedorFilter === 'sem' && l.responsavel_id) return false
+    if (
+      vendedorFilter !== 'todos' &&
+      vendedorFilter !== 'sem' &&
+      l.responsavel_id !== vendedorFilter
+    )
+      return false
+    if (etapaFilter !== 'todas' && etapaDoLead(l.status).id !== etapaFilter) return false
+    if (ocultarPerdidas && l.status === 'perdido') return false
+    return true
+  }
+
+  const comFiltros = useMemo(
+    () => leadsComAtividade.filter(passaNosFiltros),
+    [leadsComAtividade, soMinhas, vendedorFilter, etapaFilter, ocultarPerdidas, user?.id],
+  )
+
   const filtrados = useMemo(() => {
-    let list = leadsComAtividade.filter((l) =>
+    let list = comFiltros.filter((l) =>
       tab === 'humano' ? l.ai_enabled === false : l.ai_enabled !== false,
     )
     if (search.trim()) {
@@ -152,23 +239,31 @@ export default function Conversas() {
           l.nome?.toLowerCase().includes(q) ||
           l.telefone?.includes(q) ||
           l.carro_modelo?.toLowerCase().includes(q) ||
-          l.veiculo_interesse?.toLowerCase().includes(q),
+          l.veiculo_interesse?.toLowerCase().includes(q) ||
+          // por enquanto só a última mensagem de cada conversa; busca em todo o texto fica para depois
+          l._ultimaMsg?.texto?.toLowerCase().includes(q),
       )
     }
     return list
-  }, [leadsComAtividade, tab, search])
+  }, [comFiltros, tab, search])
 
-  const countHumano = leadsComAtividade.filter((l) => l.ai_enabled === false).length
-  const countIa = leadsComAtividade.filter((l) => l.ai_enabled !== false).length
+  const countHumano = comFiltros.filter((l) => l.ai_enabled === false).length
+  const countIa = comFiltros.filter((l) => l.ai_enabled !== false).length
+  const totalNaoLidas = comFiltros.filter(naoLida).length
+
+  const filtrosAtivos =
+    (soMinhas ? 1 : 0) +
+    (vendedorFilter !== 'todos' ? 1 : 0) +
+    (etapaFilter !== 'todas' ? 1 : 0) +
+    (ocultarPerdidas ? 1 : 0)
+
+  const atualizar = async () => {
+    setAtualizando(true)
+    await loadInitialData(true)
+    setAtualizando(false)
+  }
 
   const selectedLead = leads.find((l) => l.id === selectedLeadId) || null
-
-  const naoLida = (lead: any) => {
-    const ultima = ultimaMsgPorLead[lead.id]
-    if (!ultima || ultima.sender === 'human' || ultima.sender === 'bot') return false
-    if (!lead.ultima_leitura_humana) return true
-    return new Date(ultima.em) > new Date(lead.ultima_leitura_humana)
-  }
 
   if (loading) {
     return (
@@ -179,57 +274,156 @@ export default function Conversas() {
   }
 
   return (
-    <div className="flex h-[calc(100vh-64px)] w-full overflow-hidden bg-white">
+    <div className="flex h-[calc(100vh-64px)] w-full overflow-hidden bg-card text-foreground">
       {/* Lista de conversas */}
-      <div className="w-[320px] min-w-[280px] border-r flex flex-col bg-slate-50 shrink-0 h-full">
-        <div className="p-3 border-b bg-white shrink-0">
-          <h2 className="font-bold text-lg flex items-center gap-2 mb-3">
-            <MessageSquare className="w-5 h-5 text-blue-600" /> Conversador
-          </h2>
-          <div className="relative mb-3">
-            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+      <div className="w-[340px] min-w-[300px] border-r flex flex-col bg-muted/40 shrink-0 h-full">
+        <div className="p-3 border-b bg-card shrink-0 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-bold text-lg flex items-center gap-2 min-w-0">
+              <MessageSquare className="w-5 h-5 text-blue-600 shrink-0" /> Conversas
+              {totalNaoLidas > 0 && (
+                <Badge
+                  className="h-5 px-1.5 text-[10px] bg-blue-600 text-white"
+                  title="Conversas com mensagem do cliente ainda não lida"
+                >
+                  {totalNaoLidas} não {totalNaoLidas === 1 ? 'lida' : 'lidas'}
+                </Badge>
+              )}
+            </h2>
+            <div className="flex items-center gap-1 shrink-0">
+              <Button
+                variant="outline"
+                size="icon"
+                className="h-8 w-8"
+                onClick={atualizar}
+                disabled={atualizando}
+                title="Atualizar conversas"
+                aria-label="Atualizar conversas"
+              >
+                <RefreshCw className={cn('w-4 h-4', atualizando && 'animate-spin')} />
+              </Button>
+              <BotaoEmBreve
+                icone={<FileText className="w-4 h-4" />}
+                dica="ver a lista de modelos de mensagem (templates) do WhatsApp."
+                rotulo="Ver templates do WhatsApp"
+              />
+              <BotaoEmBreve
+                icone={<MessageSquarePlus className="w-4 h-4" />}
+                dica="iniciar uma conversa nova com um contato."
+                rotulo="Iniciar nova conversa"
+              />
+              <TemaToggle tema={tema} onAlternar={alternarTema} />
+            </div>
+          </div>
+
+          <div className="relative">
+            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <Input
-              placeholder="Buscar por nome, telefone ou veículo"
+              placeholder="Buscar por nome, telefone, veículo ou mensagem"
               className="pl-9 h-8 text-sm"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
           </div>
-          <div className="flex items-center border rounded-md p-1 bg-slate-100">
+
+          <div className="flex items-center border rounded-md p-1 bg-muted">
             <button
               onClick={() => setTab('humano')}
               className={cn(
                 'flex-1 flex items-center justify-center gap-1.5 rounded px-2 py-1.5 text-xs font-semibold transition-colors',
-                tab === 'humano' ? 'bg-white shadow-sm text-slate-800' : 'text-slate-500',
+                tab === 'humano' ? 'bg-card shadow-sm text-foreground' : 'text-muted-foreground',
               )}
             >
               <Headphones className="w-3.5 h-3.5" /> Atendendo
               {countHumano > 0 && (
-                <Badge className="h-4 px-1.5 text-[10px] bg-slate-700">{countHumano}</Badge>
+                <Badge className="h-4 px-1.5 text-[10px] bg-slate-700 text-white">
+                  {countHumano}
+                </Badge>
               )}
             </button>
             <button
               onClick={() => setTab('ia')}
               className={cn(
                 'flex-1 flex items-center justify-center gap-1.5 rounded px-2 py-1.5 text-xs font-semibold transition-colors',
-                tab === 'ia' ? 'bg-white shadow-sm text-blue-700' : 'text-slate-500',
+                tab === 'ia'
+                  ? 'bg-card shadow-sm text-blue-700 dark:text-blue-300'
+                  : 'text-muted-foreground',
               )}
             >
-              <Bot className="w-3.5 h-3.5" /> Clara (IA)
+              <Bot className="w-3.5 h-3.5" /> VENDA.IA (Clara)
               {countIa > 0 && (
-                <Badge className="h-4 px-1.5 text-[10px] bg-blue-600">{countIa}</Badge>
+                <Badge className="h-4 px-1.5 text-[10px] bg-blue-600 text-white">{countIa}</Badge>
               )}
             </button>
           </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <Select value={vendedorFilter} onValueChange={setVendedorFilter}>
+              <SelectTrigger className="h-8 text-xs">
+                <SelectValue placeholder="Vendedor" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="todos">Todos os vendedores</SelectItem>
+                <SelectItem value="sem">Sem responsável</SelectItem>
+                {Object.entries(usuariosMap)
+                  .sort((a, b) => a[1].localeCompare(b[1], 'pt-BR'))
+                  .map(([id, nome]) => (
+                    <SelectItem key={id} value={id}>
+                      {nome}
+                    </SelectItem>
+                  ))}
+              </SelectContent>
+            </Select>
+            <Select value={etapaFilter} onValueChange={setEtapaFilter}>
+              <SelectTrigger className="h-8 text-xs">
+                <SelectValue placeholder="Etapa" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="todas">Todas as etapas</SelectItem>
+                {ETAPAS_LEAD.map((e) => (
+                  <SelectItem key={e.id} value={e.id}>
+                    {e.title}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <label className="flex items-center gap-2 cursor-pointer select-none">
+              <Switch checked={soMinhas} onCheckedChange={setSoMinhas} />
+              Minhas
+            </label>
+            <label className="flex items-center gap-2 cursor-pointer select-none">
+              <Switch checked={ocultarPerdidas} onCheckedChange={setOcultarPerdidas} />
+              Ocultar perdidas
+            </label>
+          </div>
+          {filtrosAtivos > 0 && (
+            <button
+              className="text-[11px] text-blue-600 dark:text-blue-400 hover:underline"
+              onClick={() => {
+                setSoMinhas(false)
+                setVendedorFilter('todos')
+                setEtapaFilter('todas')
+                setOcultarPerdidas(false)
+              }}
+            >
+              Limpar filtros ({filtrosAtivos})
+            </button>
+          )}
         </div>
 
         <ScrollArea className="flex-1">
           <div className="p-2 space-y-1.5">
             {filtrados.length === 0 && (
-              <p className="text-xs text-slate-400 text-center py-8">Nenhuma conversa aqui.</p>
+              <p className="text-xs text-muted-foreground text-center py-8">
+                Nenhuma conversa aqui.
+              </p>
             )}
-            {filtrados.map((lead) => {
+            {filtrados.slice(0, limite).map((lead) => {
               const unread = naoLida(lead)
+              const etapa = etapaDoLead(lead.status)
+              const vendedor = lead.responsavel_id ? usuariosMap[lead.responsavel_id] : null
               return (
                 <div
                   key={lead.id}
@@ -237,12 +431,12 @@ export default function Conversas() {
                   className={cn(
                     'p-2.5 rounded-lg cursor-pointer border transition-all flex gap-2.5 items-start',
                     selectedLeadId === lead.id
-                      ? 'bg-blue-50 border-blue-300 shadow-sm'
-                      : 'bg-white hover:border-slate-300',
+                      ? 'bg-blue-50 border-blue-300 dark:bg-blue-950/40 dark:border-blue-800 shadow-sm'
+                      : 'bg-card hover:border-ring/40',
                   )}
                 >
                   <Avatar className="h-9 w-9 border shrink-0">
-                    <AvatarFallback className="bg-blue-100 text-blue-700 font-bold text-xs">
+                    <AvatarFallback className="bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 font-bold text-xs">
                       {lead.nome?.substring(0, 2).toUpperCase() || 'U'}
                     </AvatarFallback>
                   </Avatar>
@@ -251,12 +445,12 @@ export default function Conversas() {
                       <span
                         className={cn(
                           'text-sm truncate',
-                          unread ? 'font-bold text-slate-900' : 'font-semibold text-slate-700',
+                          unread ? 'font-bold' : 'font-semibold text-foreground/80',
                         )}
                       >
                         {lead.nome || 'Sem Nome'}
                       </span>
-                      <span className="text-[10px] text-slate-400 shrink-0">
+                      <span className="text-[10px] text-muted-foreground shrink-0">
                         {new Date(lead._ultimaMsg.em).toLocaleString('pt-BR', {
                           hour: '2-digit',
                           minute: '2-digit',
@@ -268,23 +462,39 @@ export default function Conversas() {
                       <p
                         className={cn(
                           'text-xs truncate',
-                          unread ? 'text-slate-700 font-medium' : 'text-slate-400',
+                          unread ? 'text-foreground font-medium' : 'text-muted-foreground',
                         )}
                       >
                         {lead._ultimaMsg.texto}
                       </p>
+                    </div>
+                    <div className="flex items-center gap-1.5 mt-1 text-[10px] text-muted-foreground">
+                      <span className={cn('rounded px-1.5 py-0.5 font-medium', etapa.badge)}>
+                        {etapa.title}
+                      </span>
+                      <span className="truncate">{vendedor || 'Sem vendedor'}</span>
                     </div>
                   </div>
                   {unread && <span className="w-2 h-2 rounded-full bg-blue-600 mt-1.5 shrink-0" />}
                 </div>
               )
             })}
+            {filtrados.length > limite && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="w-full text-xs"
+                onClick={() => setLimite((l) => l + POR_PAGINA)}
+              >
+                Carregar mais ({filtrados.length - limite} restantes)
+              </Button>
+            )}
           </div>
         </ScrollArea>
       </div>
 
       {/* Painel de chat */}
-      <ConversationPanel lead={selectedLead} onLeadUpdated={loadInitialData} />
+      <ConversationPanel lead={selectedLead} onLeadUpdated={() => loadInitialData(true)} />
 
       {/* Gestão do lead (14/09/2026) — antes só existia em Leads.tsx; sem
           isso aqui a Adriana não achava a opção de editar o lead nessa tela,

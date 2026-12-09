@@ -34,7 +34,7 @@ const CAMPOS_EDITAVEIS = [
   'motivo_perda',
 ] as const
 
-export function LeadFormModal({ open, onOpenChange, lead, onSuccess }: any) {
+export function LeadFormModal({ open, onOpenChange, lead, onSuccess, statusInicial }: any) {
   const [formData, setFormData] = useState<any>({})
   const [loading, setLoading] = useState(false)
   const [motivosPerda, setMotivosPerda] = useState<string[]>([])
@@ -50,9 +50,9 @@ export function LeadFormModal({ open, onOpenChange, lead, onSuccess }: any) {
         veiculo_interesse: '',
         origem: 'manual',
         temperatura: 'frio',
-        status: 'novo',
+        status: statusInicial || 'novo',
       })
-  }, [lead, open])
+  }, [lead, open, statusInicial])
 
   useEffect(() => {
     if (open) fetchTodosMotivosPerdaAtivos().then(setMotivosPerda)

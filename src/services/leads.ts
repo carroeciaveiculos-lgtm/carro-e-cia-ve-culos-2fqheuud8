@@ -182,3 +182,30 @@ export const getEventosDoLead = async (leadId: string) => {
     .limit(50)
   return { data: (data as LeadEvento[] | null) ?? null, error }
 }
+
+// Quem pausou a IA do lead e quando (último evento "IA pausada" do histórico).
+// `feito_por` guarda o e-mail de quem estava logado, ou "Sistema"; aqui vira o nome do usuário.
+export const getUltimaPausaIa = async (
+  leadId: string,
+): Promise<{ por: string; em: string } | null> => {
+  const { data } = await (supabase as any)
+    .from('lead_eventos')
+    .select('feito_por, created_at')
+    .eq('lead_id', leadId)
+    .eq('tipo', 'ia')
+    .eq('valor_novo', 'false')
+    .order('created_at', { ascending: false })
+    .limit(1)
+  const evento = data?.[0] as { feito_por: string | null; created_at: string } | undefined
+  if (!evento) return null
+  let por = evento.feito_por || 'Sistema'
+  if (por.includes('@')) {
+    const { data: usuario } = await supabase
+      .from('usuarios')
+      .select('nome')
+      .eq('email', por)
+      .maybeSingle()
+    if (usuario?.nome) por = usuario.nome
+  }
+  return { por, em: evento.created_at }
+}

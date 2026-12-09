@@ -26,8 +26,19 @@ import {
   AlertTriangle,
   FileText,
   Search,
+  MessageSquare,
+  Sparkles,
 } from 'lucide-react'
 import { LeadHistorico } from './LeadHistorico'
+import {
+  FichaAgenda,
+  FichaDados,
+  FichaNotaDetalhe,
+  FichaObservacoes,
+  FichaTags,
+  FichaTarefas,
+} from './FichaLeadSecoes'
+import { getUltimaPausaIa } from '@/services/leads'
 import { useToast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
 
@@ -64,6 +75,20 @@ export function LeadManagementPanel({
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false)
   const [hasSimulation, setHasSimulation] = useState(false)
   const [vendedores, setVendedores] = useState<{ id: string; nome: string }[]>([])
+  const [pausaIa, setPausaIa] = useState<{ por: string; em: string } | null>(null)
+
+  // "Pausada por <quem> em <data>" no Status da IA (vem do histórico do lead).
+  useEffect(() => {
+    setPausaIa(null)
+    if (!lead?.id || lead.ai_enabled !== false) return
+    let ativo = true
+    getUltimaPausaIa(lead.id).then((p) => {
+      if (ativo) setPausaIa(p)
+    })
+    return () => {
+      ativo = false
+    }
+  }, [lead?.id, lead?.ai_enabled])
 
   // Lista de quem pode ser responsável pelo lead. Antes não havia nenhum
   // jeito de preencher leads.responsavel_id (0 de 117 leads tinham dono em
@@ -145,8 +170,26 @@ export function LeadManagementPanel({
   if (!lead) return null
 
   return (
-    <div className="w-[30%] min-w-[320px] bg-slate-50 flex flex-col h-full shrink-0">
+    <div className="w-[30%] min-w-[320px] bg-muted flex flex-col h-full shrink-0">
       <ScrollArea className="flex-1 p-4">
+        <div className="flex gap-2 mb-2">
+          <Button
+            variant="outline"
+            size="sm"
+            className="flex-1"
+            onClick={() => navigate(`/admin/conversas?lead_id=${lead.id}`)}
+          >
+            <MessageSquare className="w-4 h-4 mr-1" /> Abrir Conversa
+          </Button>
+          <span
+            className="flex-1"
+            title="Em breve — começar a conversa do lead com a Clara (precisa de teste em ensaio antes)."
+          >
+            <Button variant="outline" size="sm" className="w-full" disabled>
+              <Sparkles className="w-4 h-4 mr-1" /> Iniciar com IA
+            </Button>
+          </span>
+        </div>
         {lead.status === 'agendamento' && (
           <Button
             size="sm"
@@ -160,7 +203,7 @@ export function LeadManagementPanel({
           <Button
             variant="outline"
             size="sm"
-            className="flex-1 border-blue-200 text-blue-700 bg-blue-50 hover:bg-blue-100"
+            className="flex-1 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 dark:hover:bg-blue-950/60"
             onClick={() => onFieldUpdate('status', 'fechado')}
           >
             <CheckCircle2 className="w-4 h-4 mr-1" /> Venda Fechada
@@ -168,7 +211,7 @@ export function LeadManagementPanel({
           <Button
             variant="outline"
             size="sm"
-            className="text-red-600 hover:bg-red-50 border-red-200 flex-1"
+            className="text-red-600 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/60 border-red-200 dark:border-red-800 flex-1"
             onClick={onPerdido}
           >
             <XCircle className="w-4 h-4 mr-1" /> Perdido
@@ -176,17 +219,17 @@ export function LeadManagementPanel({
           <Button
             variant="outline"
             size="sm"
-            className="text-slate-600 hover:bg-slate-100 px-2"
+            className="text-muted-foreground hover:bg-muted px-2"
             onClick={onDelete}
           >
             <Trash className="w-4 h-4" />
           </Button>
         </div>
 
-        <div className="bg-white p-3 rounded-xl border shadow-sm flex items-center justify-between mb-4">
+        <div className="bg-card p-3 rounded-xl border shadow-sm flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
-            <Bot className="w-4 h-4 text-blue-600" />
-            <span className="text-sm font-semibold text-slate-700">Assistente Clara (IA)</span>
+            <Bot className="w-4 h-4 text-blue-600 dark:text-blue-300" />
+            <span className="text-sm font-semibold text-foreground">Assistente Clara (IA)</span>
           </div>
           <Switch
             checked={lead.ai_enabled ?? true}
@@ -200,7 +243,7 @@ export function LeadManagementPanel({
         {/* 11/11/2026: pausa automática (atendente respondeu por texto). Mexer no botão acima já
             apaga a marca (gatilho no banco); "Manter desligada" apaga só a marca, sem religar. */}
         {lead.ai_enabled === false && lead.ai_desligada_auto_em && (
-          <div className="-mt-3 mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+          <div className="-mt-3 mb-4 rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 p-3 text-xs text-amber-900 dark:text-amber-300">
             <p className="mb-2">
               Clara <strong>pausada</strong> porque um atendente respondeu por texto. Se o cliente
               escrever e ficar 2 h sem resposta, ela volta sozinha.
@@ -209,7 +252,7 @@ export function LeadManagementPanel({
               type="button"
               size="sm"
               variant="outline"
-              className="h-7 border-amber-300 bg-white text-xs"
+              className="h-7 border-amber-300 dark:border-amber-800 bg-card text-xs"
               onClick={() => onFieldUpdate('ai_desligada_auto_em', null)}
             >
               Manter desligada
@@ -217,26 +260,14 @@ export function LeadManagementPanel({
           </div>
         )}
 
-        <div className="bg-white p-3 rounded-xl border shadow-sm mb-4">
-          <Label className="text-xs font-bold text-slate-500 uppercase block mb-2">
-            Vendedor Responsável
-          </Label>
-          <Select
-            value={lead.responsavel_id || 'nenhum'}
-            onValueChange={(v) => onFieldUpdate('responsavel_id', v === 'nenhum' ? null : v)}
-          >
-            <SelectTrigger className="h-8 text-sm">
-              <SelectValue placeholder="Escolha um vendedor" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="nenhum">Sem responsável</SelectItem>
-              {vendedores.map((v) => (
-                <SelectItem key={v.id} value={v.id}>
-                  {v.nome}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+        <div className="mb-4">
+          <FichaDados
+            lead={lead}
+            vendedores={vendedores}
+            onFieldUpdate={onFieldUpdate}
+            onPerdido={onPerdido}
+            pausaIa={pausaIa}
+          />
         </div>
 
         {/* AI Qualification Widget */}
@@ -257,7 +288,7 @@ export function LeadManagementPanel({
                   stroke="currentColor"
                   strokeWidth="6"
                   fill="none"
-                  className="text-slate-700"
+                  className="text-foreground"
                 />
                 <circle
                   cx="32"
@@ -303,15 +334,17 @@ export function LeadManagementPanel({
         </div>
 
         <div className="space-y-4">
-          <div className="bg-white p-4 rounded-xl border shadow-sm space-y-3">
+          <FichaNotaDetalhe lead={lead} />
+          <FichaAgenda leadId={lead.id} />
+          <div className="bg-card p-4 rounded-xl border shadow-sm space-y-3">
             <div className="flex justify-between items-center border-b pb-2">
-              <Label className="text-xs font-bold text-slate-500 uppercase">
+              <Label className="text-xs font-bold text-muted-foreground uppercase">
                 Veículo de Interesse
               </Label>
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-6 text-xs text-blue-600 px-2 hover:bg-blue-50"
+                className="h-6 text-xs text-blue-600 dark:text-blue-300 px-2 hover:bg-blue-50 dark:hover:bg-blue-950/60"
                 onClick={() => setIsVeiculoModalOpen(true)}
               >
                 <Search className="w-3 h-3" />
@@ -319,10 +352,10 @@ export function LeadManagementPanel({
             </div>
             {linkedVeiculo ? (
               <div>
-                <p className="font-bold text-sm text-slate-800">
+                <p className="font-bold text-sm text-foreground">
                   {linkedVeiculo.marca} {linkedVeiculo.modelo}
                 </p>
-                <p className="text-xs text-slate-500 mb-3">
+                <p className="text-xs text-muted-foreground mb-3">
                   {linkedVeiculo.ano_fabricacao}/{linkedVeiculo.ano_modelo}
                 </p>
                 <Button
@@ -335,61 +368,67 @@ export function LeadManagementPanel({
                 </Button>
               </div>
             ) : (
-              <p className="text-sm font-medium text-slate-800">
+              <p className="text-sm font-medium text-foreground">
                 {lead.carro_modelo || lead.veiculo_interesse || 'Não especificado'}
               </p>
             )}
           </div>
 
-          <div className="bg-white p-4 rounded-xl border shadow-sm space-y-4">
-            <Label className="text-xs font-bold text-slate-500 uppercase block border-b pb-2">
+          <div className="bg-card p-4 rounded-xl border shadow-sm space-y-4">
+            <Label className="text-xs font-bold text-muted-foreground uppercase block border-b pb-2">
               Ficha de Negociação (Auto-fill IA)
             </Label>
             <div className="space-y-3">
               <div>
-                <Label className="text-xs text-slate-500 mb-1 block">Carro na Troca</Label>
+                <Label className="text-xs text-muted-foreground mb-1 block">Carro na Troca</Label>
                 <Input
                   value={lead.trade_in_car || ''}
                   onChange={(e) => onFieldUpdate('trade_in_car', e.target.value)}
                   placeholder="Ex: Honda Civic 2020"
-                  className="h-8 text-sm bg-slate-50 focus-visible:ring-blue-500"
+                  className="h-8 text-sm bg-muted focus-visible:ring-blue-500"
                 />
               </div>
               <div>
-                <Label className="text-xs text-slate-500 mb-1 block">Valor de Entrada</Label>
+                <Label className="text-xs text-muted-foreground mb-1 block">Valor de Entrada</Label>
                 <Input
                   value={lead.faixa_preco || ''}
                   onChange={(e) => onFieldUpdate('faixa_preco', e.target.value)}
                   placeholder="Ex: R$ 20.000"
-                  className="h-8 text-sm bg-slate-50 focus-visible:ring-blue-500"
+                  className="h-8 text-sm bg-muted focus-visible:ring-blue-500"
                 />
               </div>
               <div>
-                <Label className="text-xs text-slate-500 mb-1 block">Forma de Pagamento</Label>
+                <Label className="text-xs text-muted-foreground mb-1 block">
+                  Forma de Pagamento
+                </Label>
                 <Input
                   value={lead.payment_method || ''}
                   onChange={(e) => onFieldUpdate('payment_method', e.target.value)}
                   placeholder="Ex: Financiamento Banco X"
-                  className="h-8 text-sm bg-slate-50 focus-visible:ring-blue-500"
+                  className="h-8 text-sm bg-muted focus-visible:ring-blue-500"
                 />
               </div>
             </div>
           </div>
 
+          <FichaObservacoes lead={lead} onFieldUpdate={onFieldUpdate} />
+          <FichaTags />
+          <FichaTarefas leadId={lead.id} />
+
           <div
             className={cn(
               'p-4 rounded-xl border transition-colors',
               lead.payment_method?.toLowerCase().includes('financiamento') && !hasSimulation
-                ? 'bg-red-50 border-red-200'
-                : 'bg-blue-50 border-blue-100',
+                ? 'bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-800'
+                : 'bg-blue-50 dark:bg-blue-950/40 border-blue-100 dark:border-blue-800',
             )}
           >
             <h4
               className={cn(
                 'font-bold text-sm mb-2 flex items-center gap-2',
                 lead.payment_method?.toLowerCase().includes('financiamento') && !hasSimulation
-                  ? 'text-red-800 animate-pulse'
-                  : 'text-blue-800',
+                  ? 'text-red-800 dark:text-red-300 animate-pulse'
+                  : 'text-blue-800 dark:text-blue-300',
               )}
             >
               {lead.payment_method?.toLowerCase().includes('financiamento') && !hasSimulation && (
@@ -398,7 +437,7 @@ export function LeadManagementPanel({
               Simulador de Financiamento
             </h4>
             {lead.payment_method?.toLowerCase().includes('financiamento') && !hasSimulation && (
-              <p className="text-xs text-red-600 mb-3 font-medium">
+              <p className="text-xs text-red-600 dark:text-red-300 mb-3 font-medium">
                 Lead interessado em financiamento, mas sem simulação iniciada!
               </p>
             )}
@@ -440,7 +479,7 @@ export function LeadManagementPanel({
               {veiculosBusca.map((v) => (
                 <div
                   key={v.id}
-                  className="border rounded-lg p-2 flex items-center gap-3 hover:bg-slate-50 cursor-pointer"
+                  className="border rounded-lg p-2 flex items-center gap-3 hover:bg-muted cursor-pointer"
                   onClick={() => {
                     onFieldUpdate('veiculo_id', v.id)
                     setIsVeiculoModalOpen(false)
@@ -450,7 +489,7 @@ export function LeadManagementPanel({
                     <p className="font-bold text-sm truncate">
                       {v.marca} {v.modelo}
                     </p>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-muted-foreground">
                       {v.ano_fabricacao}/{v.ano_modelo} - {v.placa}
                     </p>
                   </div>
