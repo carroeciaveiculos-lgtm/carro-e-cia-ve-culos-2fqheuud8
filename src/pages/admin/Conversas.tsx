@@ -33,6 +33,10 @@ import { ConversationPanel } from '@/components/admin/leads/ConversationPanel'
 import { LeadManagementPanel } from '@/components/admin/leads/LeadManagementPanel'
 import { MotivoPerdaModal } from '@/components/admin/leads/MotivoPerdaModal'
 import { buscarTodasAsPaginas } from '@/services/leads'
+import { temMensagemNova } from '@/lib/lead-nao-lida'
+import { useLeadTags } from '@/hooks/use-lead-tags'
+import { TagChip } from '@/components/admin/leads/TagChip'
+import { TemplatesDialog } from '@/components/admin/leads/TemplatesDialog'
 
 // Fase 4 do plano "Clara ponta a ponta" — tela dedicada às conversas,
 // separada do Kanban de leads (docs/leads-e-sdr.md). Reaproveita o
@@ -64,6 +68,8 @@ export default function Conversas() {
   const { user } = useAuth()
   const { tema, alternar: alternarTema } = useCrmTheme()
   const [tab, setTab] = useState<'ia' | 'humano'>('ia')
+  const { tagsPorLead } = useLeadTags()
+  const [templatesAberto, setTemplatesAberto] = useState(false)
   const [usuariosMap, setUsuariosMap] = useState<Record<string, string>>({})
   const [soMinhas, setSoMinhas] = useState(false)
   const [vendedorFilter, setVendedorFilter] = useState('todos')
@@ -200,12 +206,7 @@ export default function Conversas() {
       .sort((a, b) => new Date(b._ultimaMsg.em).getTime() - new Date(a._ultimaMsg.em).getTime())
   }, [leads, ultimaMsgPorLead])
 
-  const naoLida = (lead: any) => {
-    const ultima = ultimaMsgPorLead[lead.id]
-    if (!ultima || ultima.sender === 'human' || ultima.sender === 'bot') return false
-    if (!lead.ultima_leitura_humana) return true
-    return new Date(ultima.em) > new Date(lead.ultima_leitura_humana)
-  }
+  const naoLida = (lead: any) => temMensagemNova(lead, ultimaMsgPorLead[lead.id])
 
   // Filtros do Skalo: vendedor, etapa, ocultar perdidas e "Minhas". Valem para as duas abas,
   // então os números das abas já mostram o resultado dos filtros.
@@ -302,11 +303,16 @@ export default function Conversas() {
               >
                 <RefreshCw className={cn('w-4 h-4', atualizando && 'animate-spin')} />
               </Button>
-              <BotaoEmBreve
-                icone={<FileText className="w-4 h-4" />}
-                dica="ver a lista de modelos de mensagem (templates) do WhatsApp."
-                rotulo="Ver templates do WhatsApp"
-              />
+              <Button
+                variant="outline"
+                size="icon"
+                className="h-8 w-8"
+                onClick={() => setTemplatesAberto(true)}
+                title="Ver templates do WhatsApp"
+                aria-label="Ver templates do WhatsApp"
+              >
+                <FileText className="w-4 h-4" />
+              </Button>
               <BotaoEmBreve
                 icone={<MessageSquarePlus className="w-4 h-4" />}
                 dica="iniciar uma conversa nova com um contato."
@@ -474,6 +480,13 @@ export default function Conversas() {
                       </span>
                       <span className="truncate">{vendedor || 'Sem vendedor'}</span>
                     </div>
+                    {(tagsPorLead[lead.id] ?? []).length > 0 && (
+                      <div className="flex flex-wrap gap-1 mt-1">
+                        {tagsPorLead[lead.id].map((t) => (
+                          <TagChip key={t.id} tag={t} />
+                        ))}
+                      </div>
+                    )}
                   </div>
                   {unread && <span className="w-2 h-2 rounded-full bg-blue-600 mt-1.5 shrink-0" />}
                 </div>
@@ -527,6 +540,7 @@ export default function Conversas() {
           setLeadIdPendenteMotivo(null)
         }}
       />
+      <TemplatesDialog aberto={templatesAberto} onClose={() => setTemplatesAberto(false)} />
     </div>
   )
 }
