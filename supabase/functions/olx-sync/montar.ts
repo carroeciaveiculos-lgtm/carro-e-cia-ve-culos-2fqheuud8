@@ -59,9 +59,9 @@ export type Resultado = {
 // Avisos que valem para TODOS os anúncios (aparecem uma vez na resposta, não em cada carro).
 export const AVISOS_GERAIS = [
   'regdate (ano): usei o ano do MODELO; a documentação da OLX diz só "ano do automóvel". Perguntar à OLX antes de publicar.',
-  'Código de cor (carcolor): inferido pela ordem da lista da OLX (preto=1 … laranja=9). Conferir na página da OLX antes de publicar.',
-  'Embrulho do envio (chave do lote e posição do access_token): não confirmado nesta etapa; só o anúncio é montado aqui. Conferir em /anuncio/api/import.html antes de publicar.',
-  'Fotos: o ensaio só confere tamanho e tipo se "checar_fotos" for pedido. Limites da OLX: JPG/PNG/GIF, até 5 MB, de 50x50 a 2160x3840 px.',
+  'subject (título): a documentação marca como obrigatório, mas diz que para carros a OLX preenche sozinha. Enviamos um título de até 90 caracteres; conferir se ela mantém ou troca.',
+  'Confirmado na documentação (09/12/2026): lote = {access_token, ad_list:[...]}; phone e mileage são NÚMEROS; price inteiro; params é objeto; cor 1=preto … 9=laranja, 10=outra.',
+  'Fotos: o ensaio só confere tipo e tamanho se "checar_fotos" for pedido. Limites da OLX: JPG/PNG/GIF, até 5 MB, de 50x50 a 2160x3840 px.',
 ]
 
 // Decididos pela Adriana em 08/12/2026 (docs/olx-integracao.md, seção 5, itens 5 e 6)
@@ -257,7 +257,7 @@ export function montarAnuncio(v: VeiculoOlx, ctx: ContextoMontagem): Resultado {
   // ── Anúncio (campos opcionais vazios NÃO são enviados: a OLX falha a operação) ──
   const params: Record<string, string | number> = {}
   if (ano) params.regdate = String(ano)
-  if (km !== null && km !== undefined && km >= 0) params.mileage = String(km)
+  if (km !== null && km !== undefined && km >= 0) params.mileage = km
   if (vehicle_brand) params.vehicle_brand = vehicle_brand
   if (vehicle_model) params.vehicle_model = vehicle_model
   if (vehicle_version) params.vehicle_version = vehicle_version
@@ -267,12 +267,23 @@ export function montarAnuncio(v: VeiculoOlx, ctx: ContextoMontagem): Resultado {
   if (carcolor) params.carcolor = carcolor
   if (doors) params.doors = doors
 
+  // Título: o exemplo oficial envia `subject` (2 a 90 caracteres); a OLX diz que para carros ela o
+  // preenche sozinha. Enviamos mesmo assim, sem repetir palavras e cortado em 90.
+  const subject = [v.marca, v.modelo, v.versao, ano]
+    .map((x) => String(x ?? '').trim())
+    .filter(Boolean)
+    .join(' ')
+    .slice(0, 90)
+    .trim()
+  if (subject.length < 2) problemas.push('Sem dados para montar o título do anúncio.')
+
   const anuncio: Record<string, unknown> = {
     id: ctx.idCurto !== null ? String(ctx.idCurto) : '(será atribuído ao publicar)',
     operation: 'insert',
     category: CATEGORIA_AUTOS,
+    subject,
     body,
-    phone: TELEFONE_ANUNCIO,
+    phone: Number(TELEFONE_ANUNCIO),
     type: 's',
     price,
     zipcode: CEP_ANUNCIO,

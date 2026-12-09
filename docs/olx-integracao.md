@@ -244,3 +244,17 @@ lista da OLX; formato do "embrulho" do lote (chave da lista e posição do `acce
 
 Próximos blocos: (2) conectar a OLX e buscar o catálogo (leitura), de/para das versões com conferência da Adriana;
 (3) envio de **1 veículo** + status + `delete`; (4) lote, regra de vendido e alerta de 401; (5) leads por API.
+
+## 13. Formato do envio CONFIRMADO no navegador (09/12/2026)
+
+Fonte: `/anuncio/api/import.html` (atualizada 30/06/2026) e `/anuncio/api/autos/sub_auto.html` (17/10/2025), lidas pelo
+Chrome da Adriana. **A leitura automática (WebFetch) dá HTTP 403 nessas páginas; no navegador abrem normal.**
+
+- Lote: `{"access_token": "...", "ad_list": [ {anúncio}, ... ]}`. Delete: `{"id": "...", "operation": "delete"}` dentro de `ad_list`.
+- **Tipos:** `phone` e `mileage` são **números**; `price` inteiro; `category` número; `zipcode` e `id` texto; `regdate` e todo o resto de `params` **texto**; `params` é **objeto**; `car_features` e `financial` são listas de texto.
+- **`subject` (título, 2 a 90) aparece no exemplo oficial** e a tabela o marca como obrigatório; a nota diz que para carros a OLX o preenche sozinha. Enviamos mesmo assim.
+- **Cor confirmada:** 1 preto, 2 branco, 3 prata, 4 vermelho, 5 cinza, 6 azul, 7 amarelo, 8 verde, 9 laranja, 10 outra.
+- Resposta: `{token, statusCode, statusMessage, errors:[{id, status, messages:[{category}]}]}`. `statusCode 0` = recebido (não garante publicação: há moderação depois); `-4` = um anúncio falhou e o lote inteiro cai; `-6` = sem plano; `-7` = sem vaga.
+- **Validação de placa (Autos):** `-4` com `INVALID_PLATE` quando a placa não existe no catálogo de autos ou o serviço está fora do ar.
+- Catálogo (confirmado em produção com o token): `POST /autoupload/car_info[/{marca}[/{modelo}]]` devolve `{"data": {"nome": id}, "status": "ok"}`.
+- Ainda em aberto: `regdate` (ano do modelo ou de fabricação), plano/limite de vagas, ambiente de testes, homologação de leads.
