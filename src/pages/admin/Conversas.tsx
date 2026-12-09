@@ -151,12 +151,16 @@ export default function Conversas() {
           supabase.from('leads').select('*').order('updated_at', { ascending: false }).order('id'),
         ),
         supabase.from('veiculos').select('*'),
-        supabase
-          .from('conversation_history')
-          .select('lead_id, message_text, sender, created_at')
-          .neq('sender', 'internal_note')
-          .order('created_at', { ascending: false })
-          .limit(1000),
+        // 09/12/2026: antes era `.limit(1000)` e só 87 dos 256 leads com conversa apareciam na
+        // lista (o resto ficava fora das 1.000 mensagens mais recentes). Agora busca todas as páginas.
+        buscarTodasAsPaginas<any>(() =>
+          supabase
+            .from('conversation_history')
+            .select('lead_id, message_text, sender, created_at')
+            .neq('sender', 'internal_note')
+            .order('created_at', { ascending: false })
+            .order('id'),
+        ),
         supabase.from('usuarios').select('id, nome'),
       ])
     if (usersData) {
