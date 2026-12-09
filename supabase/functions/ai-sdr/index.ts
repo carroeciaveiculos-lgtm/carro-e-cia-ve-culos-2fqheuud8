@@ -15,6 +15,7 @@ import {
   renderizarCorpo,
 } from '../_shared/abertura-portal.ts'
 import { isEquipePhone } from '../_shared/whatsapp-commands.ts'
+import { isInternalRequestAuthorized } from '../_shared/internal-auth.ts'
 
 const supabase = createClient(
   Deno.env.get('SUPABASE_URL')!,
@@ -1277,7 +1278,10 @@ Deno.serve(async (req) => {
     // chamada pede `ensaio: true`. Manda uma vez por lead: quem já tem conversa é pulado.
     if (body.action === 'abertura_portal') {
       const chave = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
-      if (!chave || req.headers.get('Authorization') !== `Bearer ${chave}`) {
+      const autorizado =
+        (!!chave && req.headers.get('Authorization') === `Bearer ${chave}`) ||
+        isInternalRequestAuthorized(req)
+      if (!autorizado) {
         return new Response(JSON.stringify({ error: 'Não autorizado' }), {
           status: 401,
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
