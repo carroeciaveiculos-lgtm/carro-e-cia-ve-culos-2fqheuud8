@@ -137,6 +137,11 @@ verify_jwt = false
 [functions.olx-auth]
 verify_jwt = false
 
+# OLX: sincronização do estoque. Hoje só o modo de ensaio (não envia nada à OLX). Chamada pelo
+# painel (admin_master/gerente) ou por x-internal-secret; os dois são validados dentro da função.
+[functions.olx-sync]
+verify_jwt = false
+
 [functions.napista-auth]
 verify_jwt = false
 

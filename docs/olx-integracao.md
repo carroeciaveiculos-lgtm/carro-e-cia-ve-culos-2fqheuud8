@@ -165,11 +165,11 @@ campos entre colchetes e confirmar a URI de retorno (seção 5, item 4) com o de
 
 - [ ] Adriana: confirmar plano **Empresa** e custo (seção 5, item 1)
 - [ ] Adriana: revisar e enviar o e-mail à OLX (seção 8)
-- [ ] OLX: devolver `client_id` e chave secreta
-- [ ] Adriana: guardar os segredos no Supabase
+- [x] OLX: devolveu `client_id` e chave secreta (09/12/2026)
+- [x] Adriana: segredos `OLX_CLIENT_ID` e `OLX_CLIENT_SECRET` guardados no Supabase (09/12/2026)
 - [x] Decidir regra de publicação, telefone e CEP (seção 5, itens 5 e 6): decidido em 08/12/2026
 - [x] `olx-auth`, tabelas e botão "Conectar OLX" (preparação, 08/12/2026)
-- [ ] Construir `olx-sync` (seção 7), com modo de ensaio
+- [x] `olx-sync` com **modo de ensaio** (09/12/2026, só monta e valida; não envia). Falta: busca do catálogo, de/para de versão, envio, status, `delete`
 - [ ] Autorizar a conexão OAuth com o login da loja
 - [ ] Teste com **1 veículo**, conferido no site da OLX
 - [ ] Artigo na Central de Ajuda
@@ -219,3 +219,28 @@ a **etapa 2**, depois do envio de estoque. Pedir o escopo `autoservice` já agor
 >
 > Obrigado,
 > [nome de quem assina] — Carro e Cia Veículos
+
+## 12. Resposta da OLX (09/12/2026) e `olx-sync` em modo de ensaio
+
+**Resposta recebida por e-mail (colada pela Adriana).** Fonte secundária: não é a documentação pública.
+
+| Pergunta | O que a OLX respondeu | Situação |
+| --- | --- | --- |
+| Validade/renovação do `access_token` | O fluxo documentado devolve só `access_token` e `token_type`, **sem refresh token**. Se vier 401, **refazer a autorização**. | Respondida. O sistema precisa detectar 401, marcar "reconectar OLX" e avisar a equipe |
+| Homologação de leads (`autoservice`) | Disse que o escopo está **habilitado** e apontou a documentação. O texto traz uma **nota de rascunho esquecida** ("Nota para o analista antes de enviar…") | **NÃO respondida**: requisitos de homologação seguem desconhecidos |
+| Ambiente de testes de `autoupload` | Também com nota de rascunho esquecida | **NÃO respondida**: assumir que não há; primeira publicação real com **1 veículo** e `delete` pronto |
+| Plano Empresa da conta | Não citado | **Em aberto** (erro `-6` se não for Empresa) |
+| `regdate`: ano do modelo ou de fabricação | Não citado | **Em aberto** |
+
+**`olx-sync`, ação `ensaio` (construída em 09/12/2026).** Monta o anúncio de cada veículo e valida contra as regras
+da OLX (placa, preço inteiro, 1 a 20 fotos sem repetir, descrição 2 a 6000, câmbio/combustível/portas, `fuel=4`
+proibido, campos vazios omitidos). **Não envia nada, não lê o token, não grava em tabela.** Devolve por carro:
+`ok`, `problemas` (bloqueiam), `avisos` (conferir), sugestões de versão e o anúncio montado. `checar_fotos: true`
+confere tipo e tamanho de cada foto (até 5 MB; JPG/PNG/GIF). Marca, modelo e versão exigem o catálogo da OLX
+(`olx_catalogo`, hoje vazio): **a versão nunca é escolhida sozinha**, só sugerida.
+
+Pontos **inferidos** que o ensaio lista como avisos gerais: `regdate` = ano do modelo; código de cor pela ordem da
+lista da OLX; formato do "embrulho" do lote (chave da lista e posição do `access_token`) não confirmado nesta etapa.
+
+Próximos blocos: (2) conectar a OLX e buscar o catálogo (leitura), de/para das versões com conferência da Adriana;
+(3) envio de **1 veículo** + status + `delete`; (4) lote, regra de vendido e alerta de 401; (5) leads por API.

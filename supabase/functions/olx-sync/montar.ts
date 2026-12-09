@@ -1,0 +1,271 @@
+// Montagem e validação do anúncio da OLX (Autos) a partir de um veículo. Função PURA, sem rede,
+// sem imports: é o que o modo de ensaio usa e o que o envio real usará depois.
+// Fonte dos campos e regras: docs/olx-integracao.md (documentação oficial lida em 08/12/2026,
+// https://developers.olx.com.br/anuncio/api/import.html e /anuncio/api/autos/sub_auto.html).
+//
+// Regra de ouro da OLX: se UM anúncio do lote falha na validação, o lote INTEIRO é cancelado
+// (statusCode -4). Por isso este arquivo é rigoroso: na dúvida, vira PROBLEMA (bloqueia) ou
+// AVISO (conferir), nunca um valor chutado.
+
+export type VeiculoOlx = {
+  id: string
+  status?: string | null
+  marca?: string | null
+  modelo?: string | null
+  versao?: string | null
+  ano_modelo?: number | null
+  ano_fabricacao?: number | null
+  cor?: string | null
+  quilometragem?: number | null
+  cambio?: string | null
+  combustivel?: string | null
+  portas?: number | null
+  placa?: string | null
+  preco_venda?: number | string | null
+  preco_classificados?: number | string | null
+  descricao?: string | null
+  fotos?: unknown
+  elegivel_portais?: boolean | null
+  em_preparacao?: boolean | null
+  requires_review?: boolean | null
+  is_consignado?: boolean | null
+}
+
+export type ItemCatalogo = {
+  tipo: 'marca' | 'modelo' | 'versao'
+  id_olx: string
+  id_pai: string
+  nome: string
+}
+
+export type ContextoMontagem = {
+  /** id curto já atribuído em olx_anuncios; null = ainda não existe (ensaio mostra um marcador) */
+  idCurto: number | null
+  marcas: ItemCatalogo[]
+  modelos: ItemCatalogo[] // já filtrados pela marca do veículo (id_pai = id da marca)
+  versoes: ItemCatalogo[] // já filtradas pelo modelo escolhido (id_pai = id do modelo)
+}
+
+export type Sugestao = { id_olx: string; nome: string; pontos: number }
+
+export type Resultado = {
+  ok: boolean // sem problemas que bloqueiem
+  problemas: string[]
+  avisos: string[]
+  sugestoes_versao: Sugestao[]
+  anuncio: Record<string, unknown>
+}
+
+// Avisos que valem para TODOS os anúncios (aparecem uma vez na resposta, não em cada carro).
+export const AVISOS_GERAIS = [
+  'regdate (ano): usei o ano do MODELO; a documentação da OLX diz só "ano do automóvel". Perguntar à OLX antes de publicar.',
+  'Código de cor (carcolor): inferido pela ordem da lista da OLX (preto=1 … laranja=9). Conferir na página da OLX antes de publicar.',
+  'Embrulho do envio (chave do lote e posição do access_token): não confirmado nesta etapa; só o anúncio é montado aqui. Conferir em /anuncio/api/import.html antes de publicar.',
+  'Fotos: o ensaio só confere tamanho e tipo se "checar_fotos" for pedido. Limites da OLX: JPG/PNG/GIF, até 5 MB, de 50x50 a 2160x3840 px.',
+]
+
+// Decididos pela Adriana em 08/12/2026 (docs/olx-integracao.md, seção 5, itens 5 e 6)
+export const TELEFONE_ANUNCIO = '34997384177'
+export const CEP_ANUNCIO = '38022200'
+export const CATEGORIA_AUTOS = 2020
+
+// ── Tabelas de/para (docs/olx-integracao.md, seção 6) ─────────────────────────────────────
+const CAMBIO: Record<string, string> = {
+  manual: '1',
+  automatico: '2',
+  'semi automatico': '3',
+  automatizado: '4',
+}
+// 4 (gás natural) é PROIBIDO: derruba o lote inteiro.
+const COMBUSTIVEL: Record<string, string> = {
+  gasolina: '1',
+  alcool: '2',
+  etanol: '2',
+  flex: '3',
+  diesel: '5',
+  hibrido: '6',
+  eletrico: '7',
+}
+// Código de cor: ordem da lista da OLX (preto, branco, prata, vermelho, cinza, azul, amarelo,
+// verde, laranja, outras). INFERIDO pela ordem; conferir na página antes de publicar de verdade.
+const COR: Record<string, string> = {
+  preto: '1',
+  branco: '2',
+  prata: '3',
+  vermelho: '4',
+  cinza: '5',
+  azul: '6',
+  amarelo: '7',
+  verde: '8',
+  laranja: '9',
+}
+// Portas: 1 = 2 portas, 2 = 4 portas, 3 = 3 portas (cuidado: não é o número de portas).
+const PORTAS: Record<number, string> = { 2: '1', 4: '2', 3: '3' }
+
+export function normalizar(s: unknown): string {
+  return String(s ?? '')
+    .normalize('NFD')
+    .replace(/\p{M}+/gu, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+}
+
+const tokens = (s: unknown) =>
+  new Set(
+    normalizar(s)
+      .split(' ')
+      .filter((t) => t.length > 0),
+  )
+
+function numeroPreco(v: unknown): number | null {
+  if (v === null || v === undefined || v === '') return null
+  const n = typeof v === 'number' ? v : Number(String(v).replace(',', '.'))
+  return Number.isFinite(n) ? n : null
+}
+
+export function listaFotos(fotos: unknown): string[] {
+  const arr = Array.isArray(fotos) ? fotos : []
+  const urls = arr
+    .map((f) => (typeof f === 'string' ? f : (f as { url?: string } | null)?.url))
+    .filter((u): u is string => typeof u === 'string' && /^https?:\/\//i.test(u))
+  return [...new Set(urls)]
+}
+
+// Sugere versões da OLX por sobreposição de palavras (marca/modelo já vêm filtrados).
+// NUNCA escolhe sozinha: o nome da versão na OLX é longo e a escolha errada publica o carro errado.
+export function sugerirVersoes(v: VeiculoOlx, versoes: ItemCatalogo[]): Sugestao[] {
+  const alvo = tokens([v.versao, v.combustivel, v.cambio, v.ano_modelo].join(' '))
+  if (alvo.size === 0) return []
+  return versoes
+    .map((c) => {
+      const t = tokens(c.nome)
+      let comuns = 0
+      for (const x of alvo) if (t.has(x)) comuns++
+      return { id_olx: c.id_olx, nome: c.nome, pontos: Math.round((comuns / alvo.size) * 100) }
+    })
+    .filter((s) => s.pontos > 0)
+    .sort((a, b) => b.pontos - a.pontos)
+    .slice(0, 3)
+}
+
+export function montarAnuncio(v: VeiculoOlx, ctx: ContextoMontagem): Resultado {
+  const problemas: string[] = []
+  const avisos: string[] = []
+
+  // ── Elegibilidade (não é problema do dado, é regra de negócio) ──
+  if (v.status !== 'disponivel') problemas.push('Veículo não está disponível.')
+  if (v.elegivel_portais === false)
+    problemas.push('Veículo marcado como não elegível para portais.')
+  if (v.em_preparacao) problemas.push('Veículo em preparação.')
+  if (v.requires_review) problemas.push('Veículo marcado para revisão no cadastro.')
+  if (v.is_consignado) avisos.push('Veículo consignado: confirmar que pode ser anunciado.')
+
+  // ── Corpo do anúncio ──
+  const body = String(v.descricao ?? '').trim()
+  if (body.length < 2) problemas.push('Descrição vazia (a OLX exige de 2 a 6000 caracteres).')
+  if (body.length > 6000) problemas.push(`Descrição com ${body.length} caracteres (máximo 6000).`)
+  if (/(\+?55\s?)?\(?\d{2}\)?\s?9?\d{4}[-\s]?\d{4}|https?:\/\/|www\.|\S+@\S+\.\S+/i.test(body)) {
+    avisos.push(
+      'A descrição parece ter telefone, link ou e-mail. Não confirmei na documentação se a OLX recusa; conferir.',
+    )
+  }
+
+  // ── Preço: inteiro, sem centavos ──
+  const bruto = numeroPreco(v.preco_classificados) ?? numeroPreco(v.preco_venda)
+  let price: number | null = null
+  if (bruto === null || bruto <= 0) problemas.push('Sem preço de venda.')
+  else {
+    price = Math.round(bruto)
+    if (price !== bruto)
+      avisos.push(`Preço ${bruto} arredondado para ${price} (a OLX não aceita centavos).`)
+  }
+
+  // ── Fotos: 1 a 20, sem repetir ──
+  const fotos = listaFotos(v.fotos)
+  if (fotos.length === 0) problemas.push('Sem fotos (a OLX exige pelo menos 1).')
+  if (fotos.length > 20)
+    avisos.push(`${fotos.length} fotos: a OLX aceita 20; as 20 primeiras serão enviadas.`)
+
+  // ── Parâmetros de carro ──
+  const placa = String(v.placa ?? '')
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, '')
+  if (!/^[A-Z]{3}[0-9][A-Z0-9][0-9]{2}$/.test(placa))
+    problemas.push('Placa ausente ou em formato inválido.')
+
+  const ano = v.ano_modelo ?? v.ano_fabricacao ?? null
+  if (!ano) problemas.push('Sem ano.')
+
+  const km = v.quilometragem
+  if (km === null || km === undefined || km < 0) problemas.push('Sem quilometragem.')
+
+  const gearbox = CAMBIO[normalizar(v.cambio)]
+  if (!gearbox) problemas.push(`Câmbio "${v.cambio ?? ''}" sem correspondência na OLX.`)
+  const fuel = COMBUSTIVEL[normalizar(v.combustivel)]
+  if (!fuel) problemas.push(`Combustível "${v.combustivel ?? ''}" sem correspondência na OLX.`)
+  const carcolor = COR[normalizar(v.cor)]
+  if (!carcolor) avisos.push(`Cor "${v.cor ?? ''}" sem correspondência: o campo seria omitido.`)
+  const doors = v.portas ? PORTAS[v.portas] : undefined
+  if (!doors) avisos.push(`Portas "${v.portas ?? ''}" sem correspondência: o campo seria omitido.`)
+
+  // ── Catálogo da OLX: marca, modelo e versão são IDs próprios ──
+  let vehicle_brand: string | null = null
+  let vehicle_model: string | null = null
+  let vehicle_version: string | null = null
+  let sugestoes_versao: Sugestao[] = []
+
+  if (ctx.marcas.length === 0) {
+    problemas.push(
+      'Catálogo da OLX ainda vazio: conectar a OLX e buscar o catálogo (próximo bloco).',
+    )
+  } else {
+    const marca = ctx.marcas.find((m) => normalizar(m.nome) === normalizar(v.marca))
+    if (!marca) problemas.push(`Marca "${v.marca ?? ''}" não encontrada no catálogo da OLX.`)
+    else {
+      vehicle_brand = marca.id_olx
+      const modelo = ctx.modelos.find((m) => normalizar(m.nome) === normalizar(v.modelo))
+      if (!modelo) problemas.push(`Modelo "${v.modelo ?? ''}" não encontrado para a marca na OLX.`)
+      else {
+        vehicle_model = modelo.id_olx
+        sugestoes_versao = sugerirVersoes(v, ctx.versoes)
+        const exata = ctx.versoes.filter((c) => normalizar(c.nome) === normalizar(v.versao))
+        if (exata.length === 1) vehicle_version = exata[0].id_olx
+        else
+          problemas.push(
+            sugestoes_versao.length
+              ? 'Versão: escolher entre as sugestões e confirmar (a OLX recusa versão errada).'
+              : `Versão "${v.versao ?? ''}" sem correspondência no catálogo da OLX.`,
+          )
+      }
+    }
+  }
+
+  // ── Anúncio (campos opcionais vazios NÃO são enviados: a OLX falha a operação) ──
+  const params: Record<string, string | number> = {}
+  if (ano) params.regdate = String(ano)
+  if (km !== null && km !== undefined && km >= 0) params.mileage = String(km)
+  if (vehicle_brand) params.vehicle_brand = vehicle_brand
+  if (vehicle_model) params.vehicle_model = vehicle_model
+  if (vehicle_version) params.vehicle_version = vehicle_version
+  if (placa) params.vehicle_tag = placa
+  if (gearbox) params.gearbox = gearbox
+  if (fuel) params.fuel = fuel
+  if (carcolor) params.carcolor = carcolor
+  if (doors) params.doors = doors
+
+  const anuncio: Record<string, unknown> = {
+    id: ctx.idCurto !== null ? String(ctx.idCurto) : '(será atribuído ao publicar)',
+    operation: 'insert',
+    category: CATEGORIA_AUTOS,
+    body,
+    phone: TELEFONE_ANUNCIO,
+    type: 's',
+    price,
+    zipcode: CEP_ANUNCIO,
+    images: fotos.slice(0, 20),
+    params,
+  }
+
+  return { ok: problemas.length === 0, problemas, avisos, sugestoes_versao, anuncio }
+}
