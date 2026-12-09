@@ -9,6 +9,12 @@ import { gerarAudioClara } from '../_shared/elevenlabs-client.ts'
 import { uploadToR2, getR2PublicUrl } from '../_shared/r2-storage.ts'
 import { normalizarNapista as normalizarTextoBusca } from '../_shared/napista-client.ts'
 import { montarNotaFicha } from './ficha.ts'
+import {
+  TEMPLATE_ABERTURA_PORTAL,
+  decidirAbertura,
+  renderizarCorpo,
+} from '../_shared/abertura-portal.ts'
+import { isEquipePhone } from '../_shared/whatsapp-commands.ts'
 
 const supabase = createClient(
   Deno.env.get('SUPABASE_URL')!,
@@ -1263,6 +1269,129 @@ Deno.serve(async (req) => {
       return new Response(JSON.stringify({ success: true }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })
+    }
+
+    // 09/12/2026 — Abertura da Clara a lead de portal (NaPista, Webmotors, OLX, Mercado Livre) por
+    // template aprovado. Só o sistema chama: exige a chave de serviço no Authorization. Fica em
+    // ENSAIO (não envia nada) enquanto o segredo CLARA_ABERTURA_PORTAL não for "ativa", ou quando a
+    // chamada pede `ensaio: true`. Manda uma vez por lead: quem já tem conversa é pulado.
+    if (body.action === 'abertura_portal') {
+      const chave = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
+      if (!chave || req.headers.get('Authorization') !== `Bearer ${chave}`) {
+        return new Response(JSON.stringify({ error: 'Não autorizado' }), {
+          status: 401,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        })
+      }
+      const ensaio = body.ensaio === true || Deno.env.get('CLARA_ABERTURA_PORTAL') !== 'ativa'
+      const resp = (obj: Record<string, unknown>) =>
+        new Response(JSON.stringify({ modo: ensaio ? 'ensaio' : 'real', ...obj }), {
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        })
+
+      const { data: tpl } = await supabase
+        .from('whatsapp_templates')
+        .select('corpo, status')
+        .eq('nome', TEMPLATE_ABERTURA_PORTAL)
+        .eq('idioma', 'pt_BR')
+        .maybeSingle()
+      const templateAprovado = tpl?.status === 'APPROVED'
+
+      const decidir = async (lead: any) => {
+        const { count } = await supabase
+          .from('conversation_history')
+          .select('id', { count: 'exact', head: true })
+          .eq('lead_id', lead.id)
+          .neq('sender', 'internal_note')
+        return decidirAbertura(lead, {
+          mensagens: count ?? 0,
+          templateAprovado,
+          equipe: isEquipePhone(normalizarTelefoneBR(lead.telefone || '')),
+        })
+      }
+      const colunas = 'id, nome, telefone, origem, ai_enabled, veiculo_interesse'
+
+      // Ensaio em lote: o que seria feito com os leads de portal dos últimos dias (sem enviar).
+      if (body.listar_dias) {
+        const dias = Math.min(Number(body.listar_dias) || 3, 30)
+        const desde = new Date(Date.now() - dias * 86_400_000).toISOString()
+        const { data: leads } = await supabase
+          .from('leads')
+          .select(colunas)
+          .in('origem', ['napista', 'webmotors', 'olx', 'mercadolivre'])
+          .gte('created_at', desde)
+          .order('created_at', { ascending: false })
+          .limit(100)
+        const itens = []
+        for (const l of leads || []) {
+          const d = await decidir(l)
+          itens.push({ lead_id: l.id, origem: l.origem, ...d })
+        }
+        return resp({ template_aprovado: templateAprovado, total: itens.length, itens })
+      }
+
+      const { data: lead } = await supabase
+        .from('leads')
+        .select(colunas)
+        .eq('id', body.lead_id)
+        .maybeSingle()
+      if (!lead) return resp({ enviado: false, motivo: 'lead_nao_encontrado' })
+
+      const d = await decidir(lead)
+      if (!d.enviar) return resp({ enviado: false, motivo: d.motivo })
+      const texto = renderizarCorpo(tpl!.corpo || '', d.parametros)
+      if (ensaio) return resp({ enviado: false, motivo: 'ensaio', texto, parametros: d.parametros })
+
+      // Trava contra envio duplicado por duas rodadas ao mesmo tempo: o lead só é aberto por quem
+      // conseguir marcar o início do processamento.
+      const agora = new Date()
+      const corte = new Date(agora.getTime() - 40_000).toISOString()
+      const { data: lock } = await supabase
+        .from('leads')
+        .update({ ai_processing_started_at: agora.toISOString() })
+        .eq('id', lead.id)
+        .or(`ai_processing_started_at.is.null,ai_processing_started_at.lt.${corte}`)
+        .select('id')
+      if (!lock || lock.length === 0) return resp({ enviado: false, motivo: 'ja_processando' })
+
+      try {
+        const para = normalizarTelefoneBR(lead.telefone)
+        const res = await fetch(`https://graph.facebook.com/v20.0/${waPhoneId}/messages`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${waToken}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            messaging_product: 'whatsapp',
+            to: para,
+            type: 'template',
+            template: {
+              name: TEMPLATE_ABERTURA_PORTAL,
+              language: { code: 'pt_BR' },
+              components: [
+                {
+                  type: 'body',
+                  parameters: d.parametros.map((text) => ({ type: 'text', text })),
+                },
+              ],
+            },
+          }),
+        })
+        const dados = await res.json().catch(() => ({}))
+        const wamid = dados?.messages?.[0]?.id ?? null
+        // A conversa aparece no Conversador mesmo se a Meta recusar (com o motivo), para a equipe ver.
+        await supabase.from('conversation_history').insert({
+          lead_id: lead.id,
+          sender: 'bot',
+          message_text: texto,
+          wamid,
+          status_envio: res.ok ? 'enviado' : 'falhou',
+          status_em: new Date().toISOString(),
+          erro_codigo: res.ok ? null : String(dados?.error?.code ?? res.status),
+          erro_texto: res.ok ? null : String(dados?.error?.message ?? '').slice(0, 300),
+        })
+        return resp({ enviado: res.ok, wamid, erro: res.ok ? null : dados?.error?.code })
+      } finally {
+        await supabase.from('leads').update({ ai_processing_started_at: null }).eq('id', lead.id)
+      }
     }
 
     // Reativado em 12/08/2026 — antes não existia NENHUMA action que
