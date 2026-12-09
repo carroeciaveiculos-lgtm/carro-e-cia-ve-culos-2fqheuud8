@@ -40,10 +40,12 @@ Legenda: ✅ feito na Fase 1 · 🟡 feito em parte · ⏳ desligado ("Em breve"
 | Novo Lead e "+" por coluna | ✅ abre o formulário já na etapa da coluna (`statusInicial`) |
 | Coluna "Sem etapa" | ✅ só aparece se houver lead sem etapa válida |
 | "Carregar mais" por coluna (30 por vez) | ✅ |
-| Gerenciar Tags | ⏳ precisa da tabela de tags |
-| Selecionar (lote) | ⏳ |
+| Gerenciar Tags | ✅ no ar em 09/12 (PR #93; tabelas `tags`/`lead_tags`, migration `20261209140038`) |
+| Selecionar (lote) | 🟡 código pronto em 09/12 (etapa, responsável, tag; **sem** Fechado/Perdido); **sem teste logado** |
 | Importar | ⏳ |
-| Tags e contador de conversas no card | ❌ (tags dependem do banco; contador é Fase 3) |
+| Tags no card | ✅ no ar (PR #93) |
+| "Nova mensagem" no card e na Lista | 🟡 código pronto em 09/12 (`lead-nao-lida.ts`); sem teste logado |
+| Tags na Lista | 🟡 código pronto em 09/12; sem teste logado |
 
 ### Conversador
 
@@ -54,7 +56,9 @@ Legenda: ✅ feito na Fase 1 · 🟡 feito em parte · ⏳ desligado ("Em breve"
 | Filtros: vendedor, etapa, ocultar perdidas, "Minhas" | ✅ valem nas duas abas |
 | Busca (nome, telefone, veículo e **última mensagem**) | 🟡 busca no texto de **toda** a conversa fica para a Fase 3 |
 | Atualizar | ✅ |
-| Ver templates / Iniciar nova conversa | ⏳ |
+| Ver templates | 🟡 código pronto em 09/12 (só leitura); sem teste logado |
+| Tags nas conversas | 🟡 código pronto em 09/12; sem teste logado |
+| Iniciar nova conversa | ⏳ manda mensagem real; precisa de ensaio |
 | Vendedor, etapa e canal em cada linha | ✅ |
 | "Carregar mais" (50 por vez) | ✅ |
 | Cabeçalho: nome, canal, etapa, telefone | ✅ |
