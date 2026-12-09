@@ -1,5 +1,13 @@
 # Antes × depois: Clara hoje, Clara com o prompt v2 e o que falta em código (09/12/2026)
 
+**ATUALIZAÇÃO 09/12/2026 (noite): persona trocada para "Adriana" (decisão e "autorizo" da Adriana).** `ai_prompts_config`
+(slug `sdr_whatsapp`) passou do `v2-persona-clara` (md5 `326159fde380633a94f56cbb8922bf8b`, 34486 bytes) para o
+`v2-persona-adriana` (md5 `06b5bdc1b088a44f4196a71d7675db74`, 34544 bytes), por `replace` de "Clara"/"CLARA" com trava de
+hash; resultado conferido contra o arquivo. **Rollback:** gravar o texto de `v2-persona-clara.txt` (sem o `\n` final).
+Código: constante `PERSONA` no `ai-sdr` (PR #113). Abertura de portal usa o template `boas_vindas_portal_adriana`
+(o `boas_vindas_portal`, com "Clara", ficou PENDING e sem uso). **Ainda dizem "Clara" ao cliente:** templates aprovados
+`simulacao_site_clara` e os de reengajamento/retomada (conferir cada um antes de mudar; template aprovado não se edita, cria-se outro).
+
 **Estado (09/12/2026): a Parte A (prompt v2, persona Clara) foi APLICADA em produção; a Parte C segue pendente, exceto o item 7
 (bloco de ficha), implementado em `supabase/functions/ai-sdr/ficha.ts` no PR da branch `feat/clara-ficha-do-lead`
 (sem CPF, placa, parcela nem notas internas; marcado como dado).** Complementa `PLANO-clara-igual-skalo.md`.
