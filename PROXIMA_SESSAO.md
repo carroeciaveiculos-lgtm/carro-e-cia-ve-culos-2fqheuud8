@@ -3,7 +3,7 @@
 Atualizado em: 09/12/2026
 Substitui: 08/12/2026 (noite)
 
-## SESSÃO 09/12/2026 — Kanban, Conversador e ficha no estilo do Skalo (PRs #92 e #93; PR seguinte em aberto)
+## SESSÃO 09/12/2026 — Kanban, Conversador e ficha no estilo do Skalo (PRs #92, #93 e #94)
 
 - **No ar (deploys verdes, `/`, `/estoque`, `/admin/login`, `/admin/crm` = 200; JS publicado traz "Gerenciar Tags"):**
   #92 Fase 1 de layout (tema claro/escuro sol/lua, Kanban, Lista em tabela, Conversador, ficha do lead); #93 card do
@@ -14,8 +14,9 @@ Substitui: 08/12/2026 (noite)
   lint e build; **nada testado logado nem com dados reais**.
 - **Ainda "Em breve":** telefone secundário e Instagram (colunas novas), Importar, Iniciar nova conversa, "Iniciar com IA",
   Excluir conversa. Plano e estado de cada item: `docs/plano-kanban-conversador-skalo.md`.
-- **Falta:** artigo da Central de Ajuda (tags, Selecionar, Nova mensagem; migration de conteúdo, pede "autorizo");
-  teste logado da Adriana; corrigir anotação antiga "push de qualquer branch publica" (hoje o deploy só roda na `main`).
+- **FEITO 09/12:** PR #94 mesclado (`5261a2a`, deploy verde, JS publicado traz "Nova mensagem"/"Mover para etapa"); 5 artigos
+  da Central de Ajuda (migration `20261209142336`, aplicada e lida no banco; a Adriana autorizou artigos "automaticamente").
+- **Falta:** teste logado da Adriana (principalmente "Selecionar", que grava de verdade); corrigir anotação antiga "push de qualquer branch publica" (hoje o deploy só roda na `main`).
 - **Becos sem saída:** `origin/main` local fica velha se não der `git fetch` antes de criar branch (aconteceu em 09/12);
   `ScrollArea` do shadcn estica/corta card (usar `overflow-y-auto`); `git reset --hard` é barrado pelo sistema, usar `merge --ff-only`.
 
