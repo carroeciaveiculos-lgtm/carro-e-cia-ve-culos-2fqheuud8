@@ -128,9 +128,12 @@ export function equivalenciaOlx(v: { marca?: unknown; modelo?: unknown; versao?:
   if (marca.includes('fiat') && modelo.startsWith('strada')) return { modelo: 'Strada' }
   if ((marca.includes('volks') || marca.includes('vw')) && modelo.startsWith('saveiro'))
     return { modelo: 'Saveiro' }
-  if (marca.includes('bmw') && /^120ia?$/.test(modelo)) return { modelo: '120I' }
+  if (marca.includes('bmw') && /^120ia?$/.test(modelo))
+    return { modelo: '120I', versao: 'A Sport 2.0 Activeflex 16V Aut.' }
   if (marca.includes('chery') && modelo === 'tiggo' && versao.startsWith('8'))
-    return { modelo: 'Tiggo 8' }
+    return /txs/.test(versao)
+      ? { modelo: 'Tiggo 8', versao: 'TXS 1.6 Turbo Tgdi AUT' }
+      : { modelo: 'Tiggo 8' }
   if (marca.includes('toyota') && modelo === 'hilux sw4') {
     // No catálogo da OLX o SW4 é VERSÃO da Hilux.
     return /\bsrx\b/.test(versao) && versao.includes('2 8')
