@@ -10,10 +10,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { CalendarClock, CalendarCheck, Tag, ListTodo, Megaphone } from 'lucide-react'
+import { CalendarClock, CalendarCheck, Tag as IconeTag, ListTodo, Megaphone } from 'lucide-react'
 import { ETAPAS_LEAD, etapaDoLead } from '@/lib/lead-etapas'
 import { getCanalBadge } from '@/lib/lead-canal'
 import { cn } from '@/lib/utils'
+import { useToast } from '@/hooks/use-toast'
+import { useLeadTags } from '@/hooks/use-lead-tags'
+import type { Tag } from '@/lib/lead-tags'
+import { adicionarTagAoLead, removerTagDoLead, mensagemErroTag } from '@/services/tags'
+import { TagChip } from './TagChip'
 
 // Blocos da ficha do lead no estilo da tela "Editar Lead" do Skalo (09/12/2026).
 // Campos que ainda não têm coluna no banco aparecem desligados, com a dica "Em breve".
@@ -365,16 +370,48 @@ export function FichaObservacoes({
 }
 
 // Tags: a tabela ainda não existe (Fase 2 do plano). O bloco aparece desligado.
-export function FichaTags() {
+export function FichaTags({ leadId }: { leadId: string }) {
+  const { toast } = useToast()
+  const { tags, tagsPorLead, disponivel, recarregar } = useLeadTags()
+  const marcadas = new Set((tagsPorLead[leadId] ?? []).map((t) => t.id))
+
+  const alternar = async (tag: Tag) => {
+    const { error } = marcadas.has(tag.id)
+      ? await removerTagDoLead(leadId, tag.id)
+      : await adicionarTagAoLead(leadId, tag.id)
+    if (error) {
+      toast({ title: mensagemErroTag(error), variant: 'destructive' })
+      return
+    }
+    recarregar()
+  }
+
+  if (!disponivel) return null
   return (
-    <div
-      className={cartao}
-      title="Em breve — precisa da tabela de tags (pede autorização à parte)."
-    >
+    <div className={cartao}>
       <Label className={tituloCartao}>Tags</Label>
-      <p className="text-xs text-muted-foreground flex items-center gap-1.5">
-        <Tag className="w-3.5 h-3.5" /> Em breve: marcar o lead com etiquetas coloridas.
-      </p>
+      {tags.length === 0 ? (
+        <p className="text-xs text-muted-foreground flex items-center gap-1.5">
+          <IconeTag className="w-3.5 h-3.5" /> Nenhuma tag criada. Use "Gerenciar Tags" no quadro.
+        </p>
+      ) : (
+        <div className="flex flex-wrap gap-1.5">
+          {tags.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => alternar(t)}
+              title={marcadas.has(t.id) ? 'Clique para tirar' : 'Clique para marcar'}
+              className={cn(
+                'rounded transition-opacity',
+                marcadas.has(t.id) ? 'ring-2 ring-foreground/60' : 'opacity-50 hover:opacity-100',
+              )}
+            >
+              <TagChip tag={t} className="h-5 text-[11px] px-2" />
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   )
 }
