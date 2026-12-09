@@ -95,6 +95,35 @@ Deno.serve(async (req: Request) => {
     }
 
     const body = await req.json().catch(() => ({}))
+    // ── Sonda do catálogo (leitura): 1 chamada à OLX, devolve só um TRECHO da resposta para eu
+    // descobrir o formato real. Não grava nada e nunca devolve o token. Caminho opcional:
+    // '' = marcas; '<id_marca>' = modelos; '<id_marca>/<id_modelo>' = versões.
+    if (body?.action === 'catalogo_sonda') {
+      const caminho = String(body.caminho ?? '').replace(/[^0-9A-Za-z/_-]/g, '')
+      const { data: cred } = await admin
+        .from('olx_credenciais')
+        .select('access_token')
+        .eq('id', 1)
+        .maybeSingle()
+      if (!cred?.access_token) return json({ error: 'OLX não conectada.' }, 409)
+      const res = await fetch(
+        `https://apps.olx.com.br/autoupload/car_info${caminho ? '/' + caminho : ''}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ access_token: cred.access_token }),
+          signal: AbortSignal.timeout(20000),
+        },
+      )
+      const texto = await res.text()
+      return json({
+        http: res.status,
+        reconectar: res.status === 401,
+        tamanho: texto.length,
+        trecho: texto.slice(0, Number(body.max) > 0 ? Math.min(Number(body.max), 4000) : 1500),
+      })
+    }
+
     if (body?.action !== 'ensaio') return json({ error: 'Ação inválida' }, 400)
 
     const ids: string[] = Array.isArray(body.veiculo_ids)

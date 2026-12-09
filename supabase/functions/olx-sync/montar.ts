@@ -159,7 +159,6 @@ export function montarAnuncio(v: VeiculoOlx, ctx: ContextoMontagem): Resultado {
     problemas.push('Veículo marcado como não elegível para portais.')
   if (v.em_preparacao) problemas.push('Veículo em preparação.')
   if (v.requires_review) problemas.push('Veículo marcado para revisão no cadastro.')
-  if (v.is_consignado) avisos.push('Veículo consignado: confirmar que pode ser anunciado.')
 
   // ── Corpo do anúncio ──
   const body = String(v.descricao ?? '').trim()
