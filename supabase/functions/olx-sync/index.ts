@@ -252,6 +252,10 @@ async function acaoOlx(admin: Admin, body: Record<string, unknown>): Promise<Res
             veiculo_id: l.veiculo_id,
             status: l.status,
             aviso: 'OLX ainda não listou este anúncio.',
+            olx_bruto: {
+              autoupload_status: j?.autoupload_status ?? null,
+              ids_listados: Object.keys(j?.ads ?? {}),
+            },
           })
           continue
         }
@@ -282,6 +286,12 @@ async function acaoOlx(admin: Admin, body: Record<string, unknown>): Promise<Res
           list_id: t.list_id,
           url: t.url,
           erro: t.erro,
+          // Resposta bruta da OLX para este anúncio (sem token): mostra pending/queued/accepted e
+          // image_errors, que o status traduzido esconde.
+          olx_bruto: {
+            autoupload_status: j?.autoupload_status ?? null,
+            anuncio: j?.ads?.[String(l.id)] ?? null,
+          },
         })
       }
     }
