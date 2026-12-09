@@ -79,7 +79,7 @@ Legenda: ✅ feito na Fase 1 · 🟡 feito em parte · ⏳ desligado ("Em breve"
 | Iniciar conversa com IA | ⏳ |
 | Origem: anúncio | ✅ |
 | Nome, CPF (com máscara), telefone, e-mail | ✅ salvam ao sair do campo |
-| Telefone secundário, Instagram | ⏳ precisam de colunas novas |
+| Telefone secundário, Instagram | 🟡 colunas criadas e campos ligados em 09/12 (migration `20261209150918`); gravar/ler testado no banco com o lead de teste; sem teste na tela |
 | Canal de origem (lista) | 🟡 16 opções da loja; o Skalo tem 33 |
 | Etapa (lista; "Perdido" pede o motivo) | ✅ |
 | Responsável | ✅ |
