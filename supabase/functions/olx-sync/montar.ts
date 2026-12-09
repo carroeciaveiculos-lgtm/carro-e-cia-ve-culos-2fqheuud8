@@ -111,6 +111,20 @@ export function normalizar(s: unknown): string {
     .trim()
 }
 
+// Marca: igual (sem acento/maiúscula) ou, se o nosso cadastro tem texto a mais ("VW - VolksWagen",
+// "Caoa Chery/Chery"), a marca da OLX com o nome mais longo contido nele.
+export function acharMarca<T extends { nome: string }>(nossa: unknown, marcas: T[]): T | undefined {
+  const n = normalizar(nossa)
+  if (!n) return undefined
+  const exata = marcas.find((x) => normalizar(x.nome) === n)
+  if (exata) return exata
+  const contidas = marcas.filter((x) => {
+    const t = normalizar(x.nome)
+    return t.length >= 3 && ` ${n} `.includes(` ${t} `)
+  })
+  return contidas.sort((a, b) => b.nome.length - a.nome.length)[0]
+}
+
 const tokens = (s: unknown) =>
   new Set(
     normalizar(s)
@@ -219,7 +233,7 @@ export function montarAnuncio(v: VeiculoOlx, ctx: ContextoMontagem): Resultado {
       'Catálogo da OLX ainda vazio: conectar a OLX e buscar o catálogo (próximo bloco).',
     )
   } else {
-    const marca = ctx.marcas.find((m) => normalizar(m.nome) === normalizar(v.marca))
+    const marca = acharMarca(v.marca, ctx.marcas)
     if (!marca) problemas.push(`Marca "${v.marca ?? ''}" não encontrada no catálogo da OLX.`)
     else {
       vehicle_brand = marca.id_olx
