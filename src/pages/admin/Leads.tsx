@@ -12,6 +12,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Search, Target, Kanban, List } from 'lucide-react'
+import { Switch } from '@/components/ui/switch'
 import { useToast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
 import { useAuth } from '@/hooks/use-auth'
@@ -44,6 +45,8 @@ export default function AdminLeads() {
   const [selectedLead, setSelectedLead] = useState<any>(null)
   const [search, setSearch] = useState('')
   const [tipoFilter, setTipoFilter] = useState('todos')
+  // 08/12/2026 (pedido da Adriana): esconde SÓ os perdidos; desligado por padrão.
+  const [ocultarPerdidos, setOcultarPerdidos] = useState(false)
   const [loading, setLoading] = useState(true)
 
   const [usuariosMap, setUsuariosMap] = useState<Record<string, string>>({})
@@ -213,6 +216,8 @@ export default function AdminLeads() {
       <div className="flex h-[calc(100vh-64px)] items-center justify-center">Carregando CRM...</div>
     )
 
+  const leadsVisiveis = ocultarPerdidos ? leads.filter((l) => l.status !== 'perdido') : leads
+
   return (
     <div className="flex flex-col h-[calc(100vh-64px)] w-full overflow-hidden bg-white relative">
       <div className="p-3 border-b bg-white flex justify-between items-center shadow-sm z-10 shrink-0">
@@ -229,6 +234,10 @@ export default function AdminLeads() {
               onChange={(e) => setSearch(e.target.value)}
             />
           </div>
+          <label className="flex items-center gap-2 text-xs text-slate-600 cursor-pointer select-none">
+            <Switch checked={ocultarPerdidos} onCheckedChange={setOcultarPerdidos} />
+            Ocultar perdidos
+          </label>
           <Select value={tipoFilter} onValueChange={setTipoFilter}>
             <SelectTrigger className="w-44 h-8 text-sm">
               <SelectValue placeholder="Tipo" />
@@ -290,7 +299,8 @@ export default function AdminLeads() {
       <div className="flex-1 overflow-hidden flex relative w-full">
         {viewMode === 'kanban' && !selectedLead ? (
           <KanbanBoard
-            leads={leads}
+            leads={leadsVisiveis}
+            ocultarPerdidos={ocultarPerdidos}
             veiculosMap={veiculosMap}
             usuariosMap={usuariosMap}
             agendamentosMap={agendamentosMap}
@@ -316,7 +326,7 @@ export default function AdminLeads() {
             <div className="w-[20%] min-w-[260px] max-w-[320px] border-r flex flex-col bg-slate-50 shrink-0 h-full">
               <ScrollArea className="flex-1">
                 <div className="p-2 space-y-2">
-                  {leads.map((lead) => (
+                  {leadsVisiveis.map((lead) => (
                     <div
                       key={lead.id}
                       onClick={() => setSelectedLead(lead)}

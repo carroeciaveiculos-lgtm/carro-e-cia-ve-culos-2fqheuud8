@@ -20,6 +20,7 @@ import { supabase } from '@/lib/supabase/client'
 import { useToast } from '@/hooks/use-toast'
 import { SetoresSelect } from './SetoresSelect'
 import { normalizarWhatsApp } from '@/services/usuarios'
+import { mensagemErroAmigavel } from '@/lib/friendly-error'
 
 // A Auth do Supabase só conta como símbolo estes caracteres (lista da própria mensagem de erro dela,
 // 07/12/2026). Espaço, acento, ç, € etc. NÃO contam: antes a tela aceitava e o servidor recusava.
@@ -42,7 +43,12 @@ function senhaForte(s: string) {
   )
 }
 
+// Mensagem que já veio em português da function criar-usuario-admin: pode ser mostrada como está.
+// Qualquer outro erro (rede, driver) passa por mensagemErroAmigavel para nunca aparecer em inglês.
+class ErroEmPortugues extends Error {}
+
 // Lê o corpo JSON da resposta de erro de uma Edge Function (FunctionsHttpError).
+// Só devolve a mensagem do CORPO (já em português); a mensagem padrão do supabase-js é em inglês.
 async function mensagemDoErro(error: any): Promise<string | null> {
   try {
     const corpo = await error?.context?.json?.()
@@ -50,7 +56,7 @@ async function mensagemDoErro(error: any): Promise<string | null> {
   } catch {
     // corpo ausente ou não-JSON: cai na mensagem padrão
   }
-  return error?.message ?? null
+  return null
 }
 
 interface CriarUsuarioModalProps {
@@ -127,15 +133,27 @@ export function CriarUsuarioModal({ open, onOpenChange, onSuccess }: CriarUsuari
         // Resposta não-2xx: o supabase-js devolve `data` vazio e deixa o corpo (com a mensagem
         // real, já em português) em error.context. Sem ler isso, só aparecia "non-2xx status code".
         const detalhe = data?.error || (await mensagemDoErro(error))
-        throw new Error(detalhe || 'Falha ao criar usuário')
+        throw new ErroEmPortugues(
+          detalhe || 'Não foi possível criar o usuário. Confira a conexão e tente de novo.',
+        )
       }
 
-      toast({ title: 'Usuário criado com sucesso!' })
+      // A function devolve `warning` (em português) quando o usuário foi criado mas WhatsApp/endereço
+      // ou setores falharam. Antes esse aviso era ignorado e aparecia só "criado com sucesso".
+      if (data?.warning) {
+        toast({ title: 'Usuário criado, com um aviso', description: data.warning })
+      } else {
+        toast({ title: 'Usuário criado com sucesso!' })
+      }
       reset()
       onOpenChange(false)
       onSuccess()
     } catch (e: any) {
-      toast({ title: 'Erro ao criar usuário', description: e.message, variant: 'destructive' })
+      toast({
+        title: 'Erro ao criar usuário',
+        description: e instanceof ErroEmPortugues ? e.message : mensagemErroAmigavel(e),
+        variant: 'destructive',
+      })
     } finally {
       setLoading(false)
     }

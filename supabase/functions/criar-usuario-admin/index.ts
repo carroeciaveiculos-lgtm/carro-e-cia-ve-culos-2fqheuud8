@@ -93,7 +93,9 @@ Deno.serve(async (req: Request) => {
     const SIMBOLOS =
       "!@#$%^&*()_+-=[]{};'" + String.fromCharCode(92) + ':"|<>?,./' + String.fromCharCode(96) + '~'
     const senhaTexto = String(senha)
-    const foraDaLista = [...senhaTexto].some((ch) => !/[A-Za-z0-9]/.test(ch) && !SIMBOLOS.includes(ch))
+    const foraDaLista = [...senhaTexto].some(
+      (ch) => !/[A-Za-z0-9]/.test(ch) && !SIMBOLOS.includes(ch),
+    )
     if (
       foraDaLista ||
       !/[a-z]/.test(senhaTexto) ||
@@ -141,10 +143,12 @@ Deno.serve(async (req: Request) => {
       })
       if (dadosErr) {
         // Usuário já existe; só avisa — o admin preenche WhatsApp/endereço depois em Editar.
+        console.error('[criar-usuario-admin] falha ao salvar WhatsApp/endereço:', dadosErr.message)
         return jsonResponse({
           success: true,
           id: created.user.id,
-          warning: 'Usuário criado, mas falha ao salvar WhatsApp/endereço: ' + dadosErr.message,
+          warning:
+            'O usuário foi criado, mas não foi possível salvar o WhatsApp e o endereço. Preencha depois em Editar.',
         })
       }
     }
@@ -156,10 +160,12 @@ Deno.serve(async (req: Request) => {
       if (setorErr) {
         // Usuário e permissões básicas já foram criados — não desfaz tudo por
         // causa só do vínculo de setor, só avisa pra corrigir manualmente.
+        console.error('[criar-usuario-admin] falha ao vincular setores:', setorErr.message)
         return jsonResponse({
           success: true,
           id: created.user.id,
-          warning: 'Usuário criado, mas falha ao vincular setores: ' + setorErr.message,
+          warning:
+            'O usuário foi criado, mas não foi possível vincular os setores. Vincule depois em Editar.',
         })
       }
     }
