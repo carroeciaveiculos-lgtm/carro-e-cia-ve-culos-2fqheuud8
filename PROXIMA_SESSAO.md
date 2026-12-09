@@ -33,22 +33,25 @@ Substitui: 07/12/2026 (noite)
   Resumo com IA, Conectar a conta da OLX; caminho real `/admin/crm`, **escritos pelo código, sem teste logado**);
   "mais de 20 anos" → "mais de 25 anos" nos 2 posts do blog (4 trechos; migration `20261209005144`; rollback no
   comentário do arquivo). **Verificado no banco:** 0 "20 anos" e 4 "25 anos" nesses 2 posts.
-- **"20 anos" que NÃO foram trocados (decisão pendente da Adriana — são outra coisa ou arriscam efeito colateral):**
-  `site_configuracoes.brain_ia_settings` (fala da experiência PESSOAL do Luiz, não da loja; conhecimento da IA);
-  `usuarios.bio` da Adriana (experiência pessoal); vaga "Operador de Leads (SDR)" (fala da loja; pode estar publicada em
-  redes); descrição do veículo RAM 2500 Laramie (fala da loja, mas a descrição vai para Webmotors/ML/NaPista — mudar
-  dispara sincronização nos portais); `ai_prompts_config` (prompt da Clara: só com "autorizo" específico);
-  `leads.observacoes` (dado de cliente, não mexer). Também existe `/admin/leads` citado no artigo antigo do aviso de
-  lead novo (pré-atendimento): a rota real é `/admin/crm`.
-- **Decisões que a Adriana ainda precisa tomar (ela autorizou em bloco, mas sem dizer qual é a resposta):**
-  (1) filtro "ocultar perdidos/importados" no Kanban — qual regra exata (esconder só perdidos? também importados do
-  Skalo? botão ligado ou desligado por padrão?); (2) os 4 templates `atendimento_*` (PENDING na Meta) são os dela, sim ou
-  não; (3) os 20 rascunhos da Meta — descartar todos? (os `[SKALO]` antigos reativariam números antigos se alguém clicar em
-  "Conferir e publicar"); nenhum foi publicado nem descartado.
-- **Outras pendências (sem data de fechamento):** 2 textos em inglês residuais em "Criar usuário" (opcional); Fase 2 (Clara
+- **ATUALIZAÇÃO 08/12 (noite):** PR #89 (limpeza, artigos, 25 anos nos 2 posts) e PR #90 (filtro "Ocultar perdidos",
+  "Histórico do lead", erros em português no "Criar usuário"; `62f070a`) MESCLADOS e no ar (deploys verdes; `/`, `/estoque`,
+  `/admin/login` = 200; `criar-usuario-admin` sem login = 401). **Não testado logado na tela:** filtro, histórico, avisos do
+  "Criar usuário" e os 5 artigos novos da Central de Ajuda. Decisões da Adriana: filtro esconde só perdidos, desligado por
+  padrão; os 4 templates `atendimento_*` são dela (ficam).
+- **"20 anos" (08/12):** trocado nos 2 posts do blog e na vaga SDR (`20261209013606`, rollback no arquivo). **Ficaram de fora,
+  aguardando a Adriana:** `usuarios.bio` dela (experiência pessoal), `brain_ia_settings` (experiência pessoal do Luiz), descrição
+  da RAM 2500 (mudar dispara sincronização nos portais), `ai_prompts_config` (só com "autorizo" específico).
+- **Rascunhos da Meta — NÃO descartados (08/12):** a Adriana autorizou descartar "20 rascunhos Skalo", mas a conta
+  `4333456556917039` tem outros: campanha nova de 07/12 com 3 anúncios de carrossel WhatsApp (AD1/AD2/AD3, veículos do estoque,
+  parecem trabalho recente) e a campanha antiga "Nova campanha de Leads" (05/10, 4 anúncios com erro de link). Nenhum tem "[SKALO]".
+  Descartar sem confirmar poderia apagar trabalho recente. Aguardando confirmação.
+- **Google Ads (08/12, verificado no banco):** 0 de 511 leads dos últimos 60 dias com `gclid` ou origem Google; função
+  `google-ads-leads` e captura de `gclid` existem. Inferência: sem tráfego/campanha chegando. Falta conferir a conta do Google Ads
+  e o segredo `GOOGLE_ADS_LEAD_WEBHOOK_KEY`. OLX: 0 leads, esperado (sem credenciais).
+- **Outras pendências (sem data de fechamento):** Fase 2 (Clara
   escreve primeiro em leads ML/NaPista); prompt "Adriana" e desligar `clara-retomada-cron` de 2 h (só com "autorizo"
-  específico); histórico `lead_eventos` na tela; investigar por que Google Ads/OLX não entregam leads.
-- **Hash de referência (conferir com `git log --oneline -1`):** `main` estava em `a08d37b` (merge do PR #87) ao escrever esta nota.
+  específico). (Histórico `lead_eventos` na tela: feito no PR #90. Google Ads/OLX sem leads: diagnosticado acima.)
+- **Hash de referência (conferir com `git log --oneline -1`):** `main` estava em `62f070a` (merge do PR #90, 08/12 noite) ao escrever esta nota; o commit desta atualização vem depois.
 
 ## SESSÃO 07/12/2026 (noite) — Skalo desligado hoje; portais e anúncios passando para o site
 
