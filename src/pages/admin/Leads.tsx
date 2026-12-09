@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { supabase } from '@/lib/supabase/client'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
@@ -11,16 +12,37 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { Search, Target, Kanban, List } from 'lucide-react'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Label } from '@/components/ui/label'
+import {
+  Search,
+  Target,
+  Kanban,
+  List,
+  SlidersHorizontal,
+  Tags,
+  Maximize2,
+  Minimize2,
+  CheckSquare,
+  RefreshCw,
+  Upload,
+  Plus,
+} from 'lucide-react'
 import { Switch } from '@/components/ui/switch'
 import { useToast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
 import { useAuth } from '@/hooks/use-auth'
+import { useCrmTheme } from '@/hooks/use-crm-theme'
 import { KanbanBoard } from '@/components/admin/leads/KanbanBoard'
+import { LeadsTabela } from '@/components/admin/leads/LeadsTabela'
+import { TemaToggle } from '@/components/admin/leads/TemaToggle'
 import { ConversationPanel } from '@/components/admin/leads/ConversationPanel'
 import { MotivoPerdaModal } from '@/components/admin/leads/MotivoPerdaModal'
+import { LeadFormModal } from '@/components/admin/leads/LeadFormModal'
 import { LeadManagementPanel } from '@/components/admin/leads/LeadManagementPanel'
 import { getOriginIcon } from '@/lib/lead-origin'
+import { getCanalBadge } from '@/lib/lead-canal'
+import { etapaDoLead } from '@/lib/lead-etapas'
 import { buscarTodasAsPaginas } from '@/services/leads'
 
 // Agrupa valores de `tipo` por significado — 'compra' (ML/site) e 'comprador'
@@ -36,24 +58,67 @@ const TIPO_FILTROS: Record<string, string[]> = {
   consorcio: ['consorcio'],
 }
 
+// Botão que ainda não tem função: aparece (como no Skalo), desligado e com a dica "Em breve".
+// O <span> leva o title porque botão desabilitado não mostra dica em todos os navegadores.
+function BotaoEmBreve({
+  icone,
+  children,
+  dica,
+}: {
+  icone: React.ReactNode
+  children: React.ReactNode
+  dica: string
+}) {
+  return (
+    <span title={`Em breve — ${dica}`}>
+      <Button variant="outline" size="sm" className="h-8 gap-1.5" disabled>
+        {icone}
+        <span className="hidden xl:inline">{children}</span>
+      </Button>
+    </span>
+  )
+}
+
 export default function AdminLeads() {
   const { toast } = useToast()
   const { user } = useAuth()
+  const { tema, alternar: alternarTema } = useCrmTheme()
 
   const [viewMode, setViewMode] = useState<'list' | 'kanban'>('kanban')
   const [leads, setLeads] = useState<any[]>([])
   const [selectedLead, setSelectedLead] = useState<any>(null)
   const [search, setSearch] = useState('')
   const [tipoFilter, setTipoFilter] = useState('todos')
+  // Filtros locais (09/12/2026): aplicados sobre os leads já carregados.
+  const [vendedorFilter, setVendedorFilter] = useState('todos')
+  const [canalFilter, setCanalFilter] = useState('todos')
+  const [temperaturaFilter, setTemperaturaFilter] = useState('todas')
   // 08/12/2026 (pedido da Adriana): esconde SÓ os perdidos; desligado por padrão.
   const [ocultarPerdidos, setOcultarPerdidos] = useState(false)
   const [loading, setLoading] = useState(true)
+  const [atualizando, setAtualizando] = useState(false)
+  // "Focar pipeline": o funil ocupa a tela toda (como no Skalo). Esc sai.
+  const [focado, setFocado] = useState(false)
+  const [novoLeadAberto, setNovoLeadAberto] = useState(false)
+  const [etapaNovoLead, setEtapaNovoLead] = useState<string | undefined>(undefined)
 
   const [usuariosMap, setUsuariosMap] = useState<Record<string, string>>({})
   const [veiculosMap, setVeiculosMap] = useState<Record<string, any>>({})
   const [agendamentosMap, setAgendamentosMap] = useState<Record<string, any>>({})
 
   const [leadIdPendenteMotivo, setLeadIdPendenteMotivo] = useState<string | null>(null)
+
+  // Link vindo do Conversador ("Abrir no pipeline"): /admin/crm?lead_id=<id> já abre o lead.
+  // Roda uma vez só, depois que os leads carregam.
+  const [searchParams] = useSearchParams()
+  const leadIdDoLink = searchParams.get('lead_id')
+  const linkJaAplicado = useRef(false)
+  useEffect(() => {
+    if (!leadIdDoLink || linkJaAplicado.current || leads.length === 0) return
+    linkJaAplicado.current = true
+    const doLink = leads.find((l) => l.id === leadIdDoLink)
+    if (doLink) setSelectedLead(doLink)
+  }, [leadIdDoLink, leads])
 
   useEffect(() => {
     if (typeof window !== 'undefined' && 'Notification' in window) {
@@ -62,6 +127,15 @@ export default function AdminLeads() {
       }
     }
   }, [])
+
+  useEffect(() => {
+    if (!focado) return
+    const aoTeclar = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setFocado(false)
+    }
+    window.addEventListener('keydown', aoTeclar)
+    return () => window.removeEventListener('keydown', aoTeclar)
+  }, [focado])
 
   const playNotificationSound = () => {
     try {
@@ -114,9 +188,10 @@ export default function AdminLeads() {
     }
   }, [])
 
-  const loadInitialData = async () => {
+  // silencioso = true no botão "Atualizar": recarrega sem trocar a tela por "Carregando".
+  const loadInitialData = async (silencioso = false) => {
     try {
-      setLoading(true)
+      if (!silencioso) setLoading(true)
       const [{ data: usersData }, { data: veicsData }, { data: agsData }] = await Promise.all([
         supabase.from('usuarios').select('id, nome'),
         supabase.from('veiculos').select('*'),
@@ -166,13 +241,19 @@ export default function AdminLeads() {
         .order('id')
       if (search)
         query = query.or(
-          `nome.ilike.%${search}%,carro_modelo.ilike.%${search}%,telefone.ilike.%${search}%`,
+          `nome.ilike.%${search}%,carro_modelo.ilike.%${search}%,telefone.ilike.%${search}%,email.ilike.%${search}%`,
         )
       if (tipoFilter !== 'todos') query = query.in('tipo', TIPO_FILTROS[tipoFilter] || [tipoFilter])
       return query
     }
     const { data } = await buscarTodasAsPaginas<any>(montar)
     if (data) setLeads(data)
+  }
+
+  const atualizarPipeline = async () => {
+    setAtualizando(true)
+    await loadInitialData(true)
+    setAtualizando(false)
   }
 
   useEffect(() => {
@@ -201,14 +282,51 @@ export default function AdminLeads() {
     }
   }
 
-  const getStatusColor = (status: string) => {
-    if (status === 'novo') return 'bg-blue-100 text-blue-800'
-    if (status === 'em_contato') return 'bg-amber-100 text-amber-800'
-    if (status === 'agendamento') return 'bg-purple-100 text-purple-800'
-    if (status === 'visita') return 'bg-indigo-100 text-indigo-800'
-    if (status === 'fechado') return 'bg-green-100 text-green-800'
-    if (status === 'perdido') return 'bg-red-100 text-red-800'
-    return 'bg-slate-100 text-slate-800'
+  // Opções do filtro de canal: só os canais que existem nos leads carregados.
+  const canaisDisponiveis = useMemo(() => {
+    const rotulos = new Set<string>()
+    leads.forEach((l) => rotulos.add(getCanalBadge(l.origem, l.source).label))
+    return Array.from(rotulos).sort((a, b) => a.localeCompare(b, 'pt-BR'))
+  }, [leads])
+
+  const vendedoresDisponiveis = useMemo(
+    () =>
+      Object.entries(usuariosMap)
+        .map(([id, nome]) => ({ id, nome }))
+        .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')),
+    [usuariosMap],
+  )
+
+  const leadsVisiveis = useMemo(
+    () =>
+      leads.filter((l) => {
+        if (ocultarPerdidos && l.status === 'perdido') return false
+        if (vendedorFilter === 'sem' && l.responsavel_id) return false
+        if (vendedorFilter !== 'todos' && vendedorFilter !== 'sem') {
+          if (l.responsavel_id !== vendedorFilter) return false
+        }
+        if (canalFilter !== 'todos' && getCanalBadge(l.origem, l.source).label !== canalFilter)
+          return false
+        if (temperaturaFilter !== 'todas' && l.temperatura !== temperaturaFilter) return false
+        return true
+      }),
+    [leads, ocultarPerdidos, vendedorFilter, canalFilter, temperaturaFilter],
+  )
+
+  // Quantos filtros do quadro "Filtros" estão ligados (para o número no botão).
+  const filtrosAtivos =
+    (tipoFilter !== 'todos' ? 1 : 0) +
+    (vendedorFilter !== 'todos' ? 1 : 0) +
+    (canalFilter !== 'todos' ? 1 : 0) +
+    (temperaturaFilter !== 'todas' ? 1 : 0) +
+    (ocultarPerdidos ? 1 : 0)
+
+  const limparFiltros = () => {
+    setTipoFilter('todos')
+    setVendedorFilter('todos')
+    setCanalFilter('todos')
+    setTemperaturaFilter('todas')
+    setOcultarPerdidos(false)
   }
 
   if (loading)
@@ -216,66 +334,211 @@ export default function AdminLeads() {
       <div className="flex h-[calc(100vh-64px)] items-center justify-center">Carregando CRM...</div>
     )
 
-  const leadsVisiveis = ocultarPerdidos ? leads.filter((l) => l.status !== 'perdido') : leads
-
   return (
-    <div className="flex flex-col h-[calc(100vh-64px)] w-full overflow-hidden bg-white relative">
-      <div className="p-3 border-b bg-white flex justify-between items-center shadow-sm z-10 shrink-0">
-        <h2 className="font-bold text-lg flex items-center gap-2">
-          <Target className="w-5 h-5 text-blue-600" /> Command Center CRM
-        </h2>
-        <div className="flex items-center gap-3">
-          <div className="relative w-64">
-            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-            <Input
-              placeholder="Buscar lead..."
-              className="pl-9 h-8 text-sm"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </div>
-          <label className="flex items-center gap-2 text-xs text-slate-600 cursor-pointer select-none">
-            <Switch checked={ocultarPerdidos} onCheckedChange={setOcultarPerdidos} />
-            Ocultar perdidos
-          </label>
-          <Select value={tipoFilter} onValueChange={setTipoFilter}>
-            <SelectTrigger className="w-44 h-8 text-sm">
-              <SelectValue placeholder="Tipo" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="todos">Todos os tipos</SelectItem>
-              <SelectItem value="comprar">Quer comprar</SelectItem>
-              <SelectItem value="vendedor">Quer vender</SelectItem>
-              <SelectItem value="troca">Quer trocar</SelectItem>
-              <SelectItem value="consignacao">Quer consignar</SelectItem>
-              <SelectItem value="financiamento">Quer financiar</SelectItem>
-              <SelectItem value="seguro_auto">Seguro auto (Gabriel)</SelectItem>
-              <SelectItem value="consorcio">Consórcio (Adriana)</SelectItem>
-            </SelectContent>
-          </Select>
-          <div className="flex items-center border rounded-md p-1 bg-slate-50">
-            <Button
-              variant={viewMode === 'kanban' ? 'secondary' : 'ghost'}
-              size="sm"
-              className="h-7 px-2"
-              onClick={() => {
-                setViewMode('kanban')
-                setSelectedLead(null)
-              }}
-            >
-              <Kanban className="w-4 h-4" />
-            </Button>
-            <Button
-              variant={viewMode === 'list' ? 'secondary' : 'ghost'}
-              size="sm"
-              className="h-7 px-2"
-              onClick={() => setViewMode('list')}
-            >
-              <List className="w-4 h-4" />
-            </Button>
-          </div>
+    <div
+      className={cn(
+        'flex flex-col w-full overflow-hidden bg-card text-foreground relative',
+        focado ? 'fixed inset-0 z-[60] h-screen' : 'h-[calc(100vh-64px)]',
+      )}
+    >
+      <div className="px-4 pt-3 pb-2 bg-card flex justify-between items-center z-10 shrink-0">
+        <div className="min-w-0">
+          <h2 className="font-bold text-lg flex items-center gap-2">
+            <Target className="w-5 h-5 text-blue-600" /> Super Gestor de Leads
+          </h2>
+          <p className="text-xs text-muted-foreground">
+            {leadsVisiveis.length} {leadsVisiveis.length === 1 ? 'lead' : 'leads'} no funil
+          </p>
         </div>
+        <TemaToggle tema={tema} onAlternar={alternarTema} />
       </div>
+
+      <div className="px-4 pb-3 border-b bg-card flex flex-wrap items-center gap-2 shadow-sm z-10 shrink-0">
+        <div className="relative w-full sm:w-72">
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            placeholder="Buscar por nome, telefone ou email"
+            className="pl-9 h-8 text-sm"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </div>
+
+        <div className="flex items-center border rounded-md p-1 bg-muted">
+          <Button
+            variant={viewMode === 'kanban' ? 'secondary' : 'ghost'}
+            size="sm"
+            className="h-6 px-2 gap-1"
+            onClick={() => {
+              setViewMode('kanban')
+              setSelectedLead(null)
+            }}
+          >
+            <Kanban className="w-4 h-4" /> <span className="hidden lg:inline text-xs">Kanban</span>
+          </Button>
+          <Button
+            variant={viewMode === 'list' ? 'secondary' : 'ghost'}
+            size="sm"
+            className="h-6 px-2 gap-1"
+            onClick={() => {
+              setViewMode('list')
+              setSelectedLead(null)
+            }}
+          >
+            <List className="w-4 h-4" /> <span className="hidden lg:inline text-xs">Lista</span>
+          </Button>
+        </div>
+
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button variant="outline" size="sm" className="h-8 gap-1.5">
+              <SlidersHorizontal className="w-4 h-4" />
+              <span className="hidden xl:inline">Filtros</span>
+              {filtrosAtivos > 0 && (
+                <Badge className="h-4 px-1.5 text-[10px] bg-blue-600 text-white">
+                  {filtrosAtivos}
+                </Badge>
+              )}
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent align="start" className="w-80 space-y-3">
+            <div className="space-y-1">
+              <Label className="text-xs">Tipo do lead</Label>
+              <Select value={tipoFilter} onValueChange={setTipoFilter}>
+                <SelectTrigger className="h-8 text-sm">
+                  <SelectValue placeholder="Tipo" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="todos">Todos os tipos</SelectItem>
+                  <SelectItem value="comprar">Quer comprar</SelectItem>
+                  <SelectItem value="vendedor">Quer vender</SelectItem>
+                  <SelectItem value="troca">Quer trocar</SelectItem>
+                  <SelectItem value="consignacao">Quer consignar</SelectItem>
+                  <SelectItem value="financiamento">Quer financiar</SelectItem>
+                  <SelectItem value="seguro_auto">Seguro auto (Gabriel)</SelectItem>
+                  <SelectItem value="consorcio">Consórcio (Adriana)</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1">
+              <Label className="text-xs">Vendedor</Label>
+              <Select value={vendedorFilter} onValueChange={setVendedorFilter}>
+                <SelectTrigger className="h-8 text-sm">
+                  <SelectValue placeholder="Vendedor" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="todos">Todos os vendedores</SelectItem>
+                  <SelectItem value="sem">Sem responsável</SelectItem>
+                  {vendedoresDisponiveis.map((v) => (
+                    <SelectItem key={v.id} value={v.id}>
+                      {v.nome}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1">
+              <Label className="text-xs">Canal de origem</Label>
+              <Select value={canalFilter} onValueChange={setCanalFilter}>
+                <SelectTrigger className="h-8 text-sm">
+                  <SelectValue placeholder="Canal" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="todos">Todos os canais</SelectItem>
+                  {canaisDisponiveis.map((c) => (
+                    <SelectItem key={c} value={c}>
+                      {c}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1">
+              <Label className="text-xs">Temperatura</Label>
+              <Select value={temperaturaFilter} onValueChange={setTemperaturaFilter}>
+                <SelectTrigger className="h-8 text-sm">
+                  <SelectValue placeholder="Temperatura" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="todas">Todas</SelectItem>
+                  <SelectItem value="quente">Quente</SelectItem>
+                  <SelectItem value="morno">Morno</SelectItem>
+                  <SelectItem value="frio">Frio</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <label className="flex items-center gap-2 text-xs cursor-pointer select-none">
+              <Switch checked={ocultarPerdidos} onCheckedChange={setOcultarPerdidos} />
+              Ocultar perdidos
+            </label>
+            {filtrosAtivos > 0 && (
+              <Button variant="ghost" size="sm" className="w-full" onClick={limparFiltros}>
+                Limpar filtros
+              </Button>
+            )}
+          </PopoverContent>
+        </Popover>
+
+        <BotaoEmBreve
+          icone={<Tags className="w-4 h-4" />}
+          dica="criar e aplicar tags nos leads (precisa da tabela de tags)."
+        >
+          Gerenciar Tags
+        </BotaoEmBreve>
+
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-8 gap-1.5"
+          onClick={() => setFocado((v) => !v)}
+          title={focado ? 'Sair do foco (Esc)' : 'Mostrar só o funil, em tela cheia'}
+        >
+          {focado ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+          <span className="hidden xl:inline">{focado ? 'Sair do foco' : 'Focar pipeline'}</span>
+        </Button>
+
+        <BotaoEmBreve
+          icone={<CheckSquare className="w-4 h-4" />}
+          dica="escolher vários leads de uma vez para mover ou atribuir."
+        >
+          Selecionar
+        </BotaoEmBreve>
+
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-8 gap-1.5"
+          onClick={atualizarPipeline}
+          disabled={atualizando}
+          title="Recarregar os leads"
+        >
+          <RefreshCw className={cn('w-4 h-4', atualizando && 'animate-spin')} />
+          <span className="hidden xl:inline">Atualizar</span>
+        </Button>
+
+        <BotaoEmBreve icone={<Upload className="w-4 h-4" />} dica="importar leads de uma planilha.">
+          Importar
+        </BotaoEmBreve>
+
+        <Button
+          size="sm"
+          className="h-8 gap-1.5 ml-auto bg-blue-600 hover:bg-blue-700 text-white"
+          onClick={() => {
+            setEtapaNovoLead(undefined)
+            setNovoLeadAberto(true)
+          }}
+        >
+          <Plus className="w-4 h-4" /> Novo Lead
+        </Button>
+      </div>
+
+      <LeadFormModal
+        open={novoLeadAberto}
+        onOpenChange={setNovoLeadAberto}
+        lead={null}
+        statusInicial={etapaNovoLead}
+        onSuccess={loadLeads}
+      />
 
       <MotivoPerdaModal
         open={!!leadIdPendenteMotivo}
@@ -297,13 +560,17 @@ export default function AdminLeads() {
       />
 
       <div className="flex-1 overflow-hidden flex relative w-full">
-        {viewMode === 'kanban' && !selectedLead ? (
+        {!selectedLead && viewMode === 'kanban' && (
           <KanbanBoard
             leads={leadsVisiveis}
             ocultarPerdidos={ocultarPerdidos}
             veiculosMap={veiculosMap}
             usuariosMap={usuariosMap}
             agendamentosMap={agendamentosMap}
+            onNovoLead={(etapa: string) => {
+              setEtapaNovoLead(etapa)
+              setNovoLeadAberto(true)
+            }}
             onStatusChange={async (leadId: string, status: string) => {
               // "Perdido" pede o motivo antes de aplicar (pedido da Adriana,
               // 15/09/2026) -- ver MotivoPerdaModal. Cancelar não move o card.
@@ -314,16 +581,24 @@ export default function AdminLeads() {
               setLeads((prev) => prev.map((l) => (l.id === leadId ? { ...l, status } : l)))
               await supabase.from('leads').update({ status }).eq('id', leadId)
             }}
-            onSelectLead={(l: any) => {
-              setSelectedLead(l)
-              setViewMode('list')
-            }}
-            selectedLeadId={selectedLead?.id}
+            onSelectLead={(l: any) => setSelectedLead(l)}
+            selectedLeadId={undefined}
           />
-        ) : (
+        )}
+
+        {!selectedLead && viewMode === 'list' && (
+          <LeadsTabela
+            leads={leadsVisiveis}
+            usuariosMap={usuariosMap}
+            veiculosMap={veiculosMap}
+            onSelectLead={(l: any) => setSelectedLead(l)}
+          />
+        )}
+
+        {selectedLead && (
           <>
             {/* COLUMN 1: Lead Inbox (20%) */}
-            <div className="w-[20%] min-w-[260px] max-w-[320px] border-r flex flex-col bg-slate-50 shrink-0 h-full">
+            <div className="w-[20%] min-w-[260px] max-w-[320px] border-r flex flex-col bg-muted/40 shrink-0 h-full">
               <ScrollArea className="flex-1">
                 <div className="p-2 space-y-2">
                   {leadsVisiveis.map((lead) => (
@@ -333,25 +608,27 @@ export default function AdminLeads() {
                       className={cn(
                         'p-3 rounded-lg cursor-pointer border transition-all',
                         selectedLead?.id === lead.id
-                          ? 'bg-blue-50 border-blue-300 shadow-sm'
-                          : 'bg-white hover:border-slate-300',
+                          ? 'bg-blue-50 border-blue-300 dark:bg-blue-950/40 dark:border-blue-800 shadow-sm'
+                          : 'bg-card hover:border-ring/40',
                       )}
                     >
                       <div className="flex justify-between items-start mb-1 gap-2">
                         <div className="flex items-center gap-1.5 min-w-0">
                           {getOriginIcon(lead.origem || lead.source)}
-                          <span className="font-bold text-sm truncate text-slate-800">
+                          <span className="font-bold text-sm truncate">
                             {lead.nome || 'Sem Nome'}
                           </span>
                         </div>
-                        <Badge className={cn('text-[9px] px-1.5 h-4', getStatusColor(lead.status))}>
-                          {lead.status}
+                        <Badge
+                          className={cn('text-[9px] px-1.5 h-4', etapaDoLead(lead.status).badge)}
+                        >
+                          {etapaDoLead(lead.status).title}
                         </Badge>
                       </div>
-                      <div className="text-[11px] text-slate-500 line-clamp-1 mt-1 mb-1">
+                      <div className="text-[11px] text-muted-foreground line-clamp-1 mt-1 mb-1">
                         {lead.observacoes || lead.carro_modelo || 'Novo Lead'}
                       </div>
-                      <div className="flex justify-between items-center text-[10px] text-slate-400 mt-2 border-t pt-2">
+                      <div className="flex justify-between items-center text-[10px] text-muted-foreground mt-2 border-t pt-2">
                         <span>
                           {lead.responsavel_id ? usuariosMap[lead.responsavel_id] : 'Sem Vendedor'}
                         </span>
@@ -373,25 +650,20 @@ export default function AdminLeads() {
             <div className="flex-1 min-w-[400px] border-r h-full">
               <ConversationPanel
                 lead={selectedLead}
-                onBack={() => {
-                  setViewMode('kanban')
-                  setSelectedLead(null)
-                }}
+                onBack={() => setSelectedLead(null)}
                 onLeadUpdated={loadLeads}
               />
             </div>
 
             {/* COLUMN 3: Lead Management (30%) — extraído pra LeadManagementPanel
                 (15/09/2026) pra reaproveitar também no Conversador. */}
-            {selectedLead && (
-              <LeadManagementPanel
-                lead={selectedLead}
-                veiculosMap={veiculosMap}
-                onFieldUpdate={updateLeadField}
-                onPerdido={() => setLeadIdPendenteMotivo(selectedLead.id)}
-                onDelete={() => handleDeleteLead(selectedLead.id)}
-              />
-            )}
+            <LeadManagementPanel
+              lead={selectedLead}
+              veiculosMap={veiculosMap}
+              onFieldUpdate={updateLeadField}
+              onPerdido={() => setLeadIdPendenteMotivo(selectedLead.id)}
+              onDelete={() => handleDeleteLead(selectedLead.id)}
+            />
           </>
         )}
       </div>

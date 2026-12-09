@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { supabase } from '@/lib/supabase/client'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
@@ -8,6 +9,17 @@ import { Switch } from '@/components/ui/switch'
 import { Label } from '@/components/ui/label'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Calendar } from '@/components/ui/calendar'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { Badge } from '@/components/ui/badge'
+import { getCanalBadge } from '@/lib/lead-canal'
+import { etapaDoLead } from '@/lib/lead-etapas'
+import { getUltimaPausaIa } from '@/services/leads'
 import {
   MessageCircle,
   Phone,
@@ -24,6 +36,12 @@ import {
   Plus,
   UserCheck,
   Sparkles,
+  MoreVertical,
+  Megaphone,
+  Bot,
+  ExternalLink,
+  Trash2,
+  Clock,
 } from 'lucide-react'
 import { useToast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
@@ -97,6 +115,40 @@ export function ConversationPanel({ lead, onBack, onLeadUpdated }: ConversationP
       setGerandoResumo(false)
     }
   }
+  const navigate = useNavigate()
+  // "IA pausada por <quem> em <data>" (como no Skalo): vem do histórico do lead (lead_eventos).
+  const [pausaIa, setPausaIa] = useState<{ por: string; em: string } | null>(null)
+  useEffect(() => {
+    setPausaIa(null)
+    if (!lead?.id || lead.ai_enabled !== false) return
+    let ativo = true
+    getUltimaPausaIa(lead.id).then((p) => {
+      if (ativo) setPausaIa(p)
+    })
+    return () => {
+      ativo = false
+    }
+  }, [lead?.id, lead?.ai_enabled])
+
+  const alternarIa = async () => {
+    const novo = lead.ai_enabled === false
+    const { error } = await supabase.from('leads').update({ ai_enabled: novo }).eq('id', lead.id)
+    if (error) {
+      toast({
+        title: 'Não foi possível mudar a IA',
+        description: error.message,
+        variant: 'destructive',
+      })
+      return
+    }
+    toast({ title: novo ? 'IA ativada para este lead' : 'IA pausada para este lead' })
+    onLeadUpdated?.()
+  }
+
+  const [carregouConversa, setCarregouConversa] = useState(false)
+  useEffect(() => {
+    setCarregouConversa(false)
+  }, [lead?.id])
   const [message, setMessage] = useState('')
   const [isInternalNote, setIsInternalNote] = useState(false)
   const [conversation, setConversation] = useState<any[]>([])
@@ -369,6 +421,7 @@ export function ConversationPanel({ lead, onBack, onLeadUpdated }: ConversationP
       setConversation((prev) =>
         assinaturaConversa(prev) === assinaturaConversa(data) ? prev : data,
       )
+      setCarregouConversa(true)
     }
   }
 
@@ -502,78 +555,80 @@ export function ConversationPanel({ lead, onBack, onLeadUpdated }: ConversationP
 
   if (!lead) {
     return (
-      <div className="flex-1 min-w-[400px] flex items-center justify-center text-slate-400 bg-slate-50/50 h-full">
+      <div className="flex-1 min-w-[400px] flex items-center justify-center text-muted-foreground bg-muted/50 h-full">
         <Target className="w-12 h-12 opacity-20 mr-2" /> Selecione uma conversa
       </div>
     )
   }
 
+  // Janela de 24 h do WhatsApp: mensagem livre só até 24 h depois da última mensagem do cliente.
+  const ultimaDoCliente = [...conversation].reverse().find((m) => m.sender === 'client')
+  const janelaAberta =
+    !!ultimaDoCliente &&
+    Date.now() - new Date(ultimaDoCliente.created_at).getTime() < 24 * 60 * 60 * 1000
+  const janelaFechada = carregouConversa && !!lead.telefone && !janelaAberta && !isInternalNote
+
   return (
-    <div className="flex-1 min-w-[400px] flex flex-col bg-white h-full relative">
-      <div
-        className={cn(
-          'px-4 py-1.5 text-xs font-semibold text-white flex items-center justify-center gap-2 shadow-sm shrink-0',
-          lead.origem?.toLowerCase() === 'whatsapp' || lead.source?.toLowerCase() === 'whatsapp'
-            ? 'bg-[#25D366]'
-            : lead.origem?.toLowerCase() === 'instagram' ||
-                lead.source?.toLowerCase() === 'instagram'
-              ? 'bg-gradient-to-r from-[#833AB4] via-[#FD1D1D] to-[#F56040]'
-              : 'bg-blue-600',
-        )}
-      >
-        {getOriginIcon(lead.origem || lead.source)}
-        Origem: {(lead.origem || lead.source || 'Site').toUpperCase()}
-      </div>
-      <div className="p-4 border-b bg-white flex justify-between items-center shadow-sm shrink-0">
-        <div className="flex items-center gap-3">
-          {lead.anuncio_thumbnail_url ? (
-            // Imagem do criativo do anúncio (Meta CTWA) — pra saber de
-            // relance qual anúncio o cliente clicou, sem precisar sair do
-            // Conversador. Achado 19/08/2026: a Meta sempre mandou isso,
-            // nunca era guardado.
-            <a
-              href={lead.anuncio_video_url || undefined}
-              target={lead.anuncio_video_url ? '_blank' : undefined}
-              rel="noreferrer"
-              title={lead.anuncio_video_url ? 'Ver anúncio no Facebook' : 'Imagem do anúncio'}
-              className="shrink-0"
-            >
-              <img
-                src={lead.anuncio_thumbnail_url}
-                alt="Anúncio que o cliente clicou"
-                className="h-10 w-10 rounded-md object-cover border hover:opacity-80 transition-opacity"
-              />
-            </a>
-          ) : (
-            <Avatar className="h-10 w-10 border">
-              <AvatarFallback className="bg-blue-100 text-blue-700 font-bold">
-                {lead.nome?.substring(0, 2).toUpperCase() || 'U'}
-              </AvatarFallback>
-            </Avatar>
-          )}
-          <div>
-            <h3 className="font-bold text-slate-800 flex items-center gap-2">{lead.nome}</h3>
-            <span className="flex items-center gap-1 text-xs text-slate-500">
+    <div className="flex-1 min-w-[400px] flex flex-col bg-card h-full relative">
+      <div className="p-3 border-b bg-card flex flex-wrap justify-between items-center gap-2 shadow-sm shrink-0">
+        <div className="flex items-center gap-3 min-w-0">
+          <Avatar className="h-10 w-10 border shrink-0">
+            <AvatarFallback className="bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 font-bold">
+              {lead.nome?.substring(0, 2).toUpperCase() || 'U'}
+            </AvatarFallback>
+          </Avatar>
+          <div className="min-w-0">
+            <h3 className="font-bold flex items-center gap-2 flex-wrap">
+              <span className="truncate">{lead.nome}</span>
+              <Badge
+                className={cn(
+                  'text-[10px] h-4 px-1.5 font-medium',
+                  getCanalBadge(lead.origem, lead.source).className,
+                )}
+              >
+                {getCanalBadge(lead.origem, lead.source).label}
+              </Badge>
+              <Badge
+                className={cn('text-[10px] h-4 px-1.5 font-medium', etapaDoLead(lead.status).badge)}
+              >
+                {etapaDoLead(lead.status).title}
+              </Badge>
+            </h3>
+            <span className="flex items-center gap-1 text-xs text-muted-foreground">
               <Phone className="w-3 h-3" /> {lead.telefone || 'Sem telefone'}
+            </span>
+            <span
+              className={cn(
+                'mt-0.5 inline-flex items-center gap-1 text-[11px] font-medium',
+                lead.ai_enabled === false
+                  ? 'text-amber-700 dark:text-amber-400'
+                  : 'text-green-700 dark:text-green-400',
+              )}
+            >
+              <Bot className="w-3 h-3" />
+              {lead.ai_enabled === false
+                ? pausaIa
+                  ? `IA pausada por ${pausaIa.por} em ${new Date(pausaIa.em).toLocaleString(
+                      'pt-BR',
+                      {
+                        timeZone: 'America/Sao_Paulo',
+                        day: '2-digit',
+                        month: '2-digit',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      },
+                    )}`
+                  : 'IA pausada'
+                : 'IA ativa'}
             </span>
           </div>
         </div>
         <div className="flex items-center gap-2">
           {onBack && (
-            <Button size="sm" variant="outline" className="text-slate-600" onClick={onBack}>
+            <Button size="sm" variant="outline" onClick={onBack}>
               <Kanban className="w-4 h-4 mr-2" /> Voltar ao Board
             </Button>
           )}
-          <Button
-            size="sm"
-            variant="outline"
-            className="text-green-600 border-green-200 bg-green-50"
-            onClick={() =>
-              lead.telefone && window.open(getWhatsAppLink('Olá!', lead.telefone), '_blank')
-            }
-          >
-            <MessageCircle className="w-4 h-4 mr-2" /> WhatsApp
-          </Button>
           <Button size="sm" variant="outline" onClick={gerarResumo} disabled={gerandoResumo}>
             {gerandoResumo ? (
               <Loader2 className="w-4 h-4 mr-2 animate-spin" />
@@ -582,29 +637,94 @@ export function ConversationPanel({ lead, onBack, onLeadUpdated }: ConversationP
             )}
             Resumo com IA
           </Button>
-          <Button size="sm" variant="outline" onClick={() => setIsEditModalOpen(true)}>
-            <Pencil className="w-4 h-4 mr-2" /> Editar
-          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button size="icon" variant="outline" className="h-8 w-8" title="Mais opções">
+                <MoreVertical className="w-4 h-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56">
+              <DropdownMenuItem onClick={() => navigate(`/admin/crm?lead_id=${lead.id}`)}>
+                <Kanban className="w-4 h-4 mr-2" /> Abrir no pipeline
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setIsEditModalOpen(true)}>
+                <Pencil className="w-4 h-4 mr-2" /> Abrir detalhes do lead
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setIsTemplateModalOpen(true)}>
+                <FilePlus className="w-4 h-4 mr-2" /> Enviar template WA
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={alternarIa}>
+                <Bot className="w-4 h-4 mr-2" />
+                {lead.ai_enabled === false ? 'Ativar IA' : 'Pausar IA'}
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                disabled={!lead.telefone}
+                onClick={() =>
+                  lead.telefone && window.open(getWhatsAppLink('Olá!', lead.telefone), '_blank')
+                }
+              >
+                <MessageCircle className="w-4 h-4 mr-2" /> Abrir no WhatsApp
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                disabled
+                title="Em breve — apagar a conversa precisa de confirmação e de plano de volta."
+              >
+                <Trash2 className="w-4 h-4 mr-2" /> Excluir conversa (em breve)
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
 
+      {(lead.anuncio_titulo || lead.anuncio_texto || lead.anuncio_thumbnail_url) && (
+        <div className="px-4 py-2 border-b bg-indigo-50 dark:bg-indigo-950/30 flex gap-3 items-start shrink-0">
+          {lead.anuncio_thumbnail_url && (
+            <img
+              src={lead.anuncio_thumbnail_url}
+              alt="Anúncio que o cliente clicou"
+              className="h-12 w-12 rounded-md object-cover border shrink-0"
+            />
+          )}
+          <div className="min-w-0 flex-1 text-xs">
+            <p className="font-semibold text-indigo-800 dark:text-indigo-300 flex items-center gap-1">
+              <Megaphone className="w-3.5 h-3.5" /> Esta conversa foi iniciada em um anúncio da Meta
+            </p>
+            {lead.anuncio_titulo && <p className="font-medium mt-0.5">{lead.anuncio_titulo}</p>}
+            {lead.anuncio_texto && (
+              <p className="text-muted-foreground line-clamp-3 mt-0.5">{lead.anuncio_texto}</p>
+            )}
+            {lead.anuncio_video_url && (
+              <a
+                href={lead.anuncio_video_url}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 mt-1 text-blue-600 dark:text-blue-400 hover:underline"
+              >
+                Ver anúncio <ExternalLink className="w-3 h-3" />
+              </a>
+            )}
+          </div>
+        </div>
+      )}
+
       {(resumo || lead.ai_score != null) && (
-        <div className="px-4 py-2 border-b bg-slate-50 text-xs text-slate-600 space-y-1">
+        <div className="px-4 py-2 border-b bg-muted text-xs text-muted-foreground space-y-1">
           {lead.ai_score != null && (
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <span className="font-semibold text-slate-700">
+              <span className="font-semibold text-foreground">
                 Nota {lead.ai_score}/100
                 {lead.temperatura ? ` · ${lead.temperatura}` : ''}
               </span>
               {Array.isArray(lead.score_detalhe) &&
                 lead.score_detalhe.map((l: { motivo: string; pontos: number }) => (
-                  <span key={l.motivo} className="text-slate-500">
+                  <span key={l.motivo} className="text-muted-foreground">
                     {l.motivo} {l.pontos > 0 ? `+${l.pontos}` : l.pontos}
                   </span>
                 ))}
             </div>
           )}
-          {resumo && <p className="whitespace-pre-line text-slate-700">{resumo}</p>}
+          {resumo && <p className="whitespace-pre-line text-foreground">{resumo}</p>}
         </div>
       )}
 
@@ -615,96 +735,111 @@ export function ConversationPanel({ lead, onBack, onLeadUpdated }: ConversationP
         onSuccess={() => onLeadUpdated?.()}
       />
 
-      <ScrollArea className="flex-1 p-4 bg-[#E5DDD5]/20">
+      <ScrollArea className="flex-1 p-4 bg-muted/30">
         <div className="max-w-3xl mx-auto space-y-4">
-          {conversation.map((msg, idx) => {
-            const isInternal = msg.sender === 'internal_note'
-            const isBot = msg.sender === 'bot'
-            const isAudio = msg.message_text.includes('[AUDIO]')
-            const textClean = msg.message_text.replace('[AUDIO]', '').trim()
-            // Imagem recebida do cliente (achado 23/08/2026 — antes sumia
-            // em silêncio, corrigido em receive-leads). Formato:
-            // "[IMAGEM]<url>" + legenda opcional numa linha depois.
-            const isImage = msg.message_text.startsWith('[IMAGEM]')
-            const imageUrl = isImage ? msg.message_text.slice('[IMAGEM]'.length).split('\n')[0] : ''
-            const imageCaption = isImage
-              ? msg.message_text.slice('[IMAGEM]'.length + imageUrl.length).trim()
-              : ''
-
-            return (
-              <div
-                key={idx}
-                className={cn(
-                  'max-w-[85%] p-3 shadow-sm border border-slate-200 flex flex-col',
-                  isInternal
-                    ? 'self-center bg-yellow-50 rounded-2xl w-[90%] border-yellow-200'
-                    : isBot
-                      ? 'self-start bg-blue-50 rounded-2xl rounded-tl-none border-blue-200'
-                      : msg.sender === 'client'
-                        ? 'self-start bg-white rounded-2xl rounded-tl-none'
-                        : 'self-end bg-green-50 rounded-2xl rounded-tr-none border-green-200',
-                )}
-              >
-                {isInternal && (
-                  <p className="text-[10px] text-yellow-700 font-bold mb-1">
-                    📝 Nota Interna da Equipe
-                  </p>
-                )}
-                {isAudio ? (
-                  <div className="flex flex-col gap-2">
-                    <div className="flex items-center gap-2 bg-slate-100 p-2 rounded-lg border w-48">
-                      <MessageCircle className="w-4 h-4 text-slate-400" />
-                      <span className="text-xs text-slate-600 font-medium">Áudio</span>
-                    </div>
-                    <p className="text-xs text-slate-500 italic border-l-2 border-slate-300 pl-2">
-                      Transcrição (IA): {textClean || 'Áudio processado.'}
-                    </p>
-                  </div>
-                ) : isImage ? (
-                  <div className="flex flex-col gap-2">
-                    <a href={imageUrl} target="_blank" rel="noopener noreferrer">
-                      <img
-                        src={imageUrl}
-                        alt="Imagem enviada pelo cliente"
-                        className="max-w-[220px] max-h-[220px] rounded-lg border object-cover hover:opacity-90 transition-opacity"
-                      />
-                    </a>
-                    {imageCaption && (
-                      <p className="text-sm text-slate-800 whitespace-pre-wrap">{imageCaption}</p>
-                    )}
-                  </div>
-                ) : (
-                  <p className="text-sm text-slate-800 whitespace-pre-wrap">{msg.message_text}</p>
-                )}
-                {!isInternal && msg.sender !== 'client' && <AvisoFalhaMensagem msg={msg} />}
-                {!isInternal && msg.sender !== 'client' && <ReacaoMensagem msg={msg} />}
-                <div className="flex justify-end items-center mt-1 gap-4">
-                  <span className="text-[10px] text-slate-400 text-right shrink-0">
-                    {new Date(msg.created_at).toLocaleDateString('pt-BR', {
-                      day: '2-digit',
-                      month: '2-digit',
-                    })}{' '}
-                    {new Date(msg.created_at).toLocaleTimeString('pt-BR', {
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    })}
-                  </span>
-                  {!isInternal && msg.sender !== 'client' && <IconeStatusMensagem msg={msg} />}
-                </div>
-              </div>
+          {conversation
+            // Marcas que a Clara grava para não repetir mídia: não são notas da equipe.
+            .filter(
+              (m) =>
+                !(
+                  m.sender === 'internal_note' &&
+                  String(m.message_text).startsWith('midia_enviada:')
+                ),
             )
-          })}
+            .map((msg, idx) => {
+              const isInternal = msg.sender === 'internal_note'
+              const isBot = msg.sender === 'bot'
+              const isAudio = msg.message_text.includes('[AUDIO]')
+              const textClean = msg.message_text.replace('[AUDIO]', '').trim()
+              // Imagem recebida do cliente (achado 23/08/2026 — antes sumia
+              // em silêncio, corrigido em receive-leads). Formato:
+              // "[IMAGEM]<url>" + legenda opcional numa linha depois.
+              const isImage = msg.message_text.startsWith('[IMAGEM]')
+              const imageUrl = isImage
+                ? msg.message_text.slice('[IMAGEM]'.length).split('\n')[0]
+                : ''
+              const imageCaption = isImage
+                ? msg.message_text.slice('[IMAGEM]'.length + imageUrl.length).trim()
+                : ''
+
+              return (
+                <div
+                  key={idx}
+                  className={cn(
+                    'max-w-[85%] p-3 shadow-sm border border-border flex flex-col',
+                    isInternal
+                      ? 'self-center bg-yellow-50 dark:bg-yellow-950/40 rounded-2xl w-[90%] border-yellow-200 dark:border-yellow-800'
+                      : isBot
+                        ? 'self-start bg-blue-50 dark:bg-blue-950/40 rounded-2xl rounded-tl-none border-blue-200 dark:border-blue-800'
+                        : msg.sender === 'client'
+                          ? 'self-start bg-card rounded-2xl rounded-tl-none'
+                          : 'self-end bg-green-50 dark:bg-green-950/40 rounded-2xl rounded-tr-none border-green-200 dark:border-green-800',
+                  )}
+                >
+                  {isInternal && (
+                    <p className="text-[10px] text-yellow-700 dark:text-yellow-300 font-bold mb-1">
+                      📝 Nota Interna da Equipe
+                    </p>
+                  )}
+                  {isAudio ? (
+                    <div className="flex flex-col gap-2">
+                      <div className="flex items-center gap-2 bg-muted p-2 rounded-lg border w-48">
+                        <MessageCircle className="w-4 h-4 text-muted-foreground" />
+                        <span className="text-xs text-muted-foreground font-medium">Áudio</span>
+                      </div>
+                      <p className="text-xs text-muted-foreground italic border-l-2 border-border pl-2">
+                        Transcrição (IA): {textClean || 'Áudio processado.'}
+                      </p>
+                    </div>
+                  ) : isImage ? (
+                    <div className="flex flex-col gap-2">
+                      <a href={imageUrl} target="_blank" rel="noopener noreferrer">
+                        <img
+                          src={imageUrl}
+                          alt="Imagem enviada pelo cliente"
+                          className="max-w-[220px] max-h-[220px] rounded-lg border object-cover hover:opacity-90 transition-opacity"
+                        />
+                      </a>
+                      {imageCaption && (
+                        <p className="text-sm text-foreground whitespace-pre-wrap">
+                          {imageCaption}
+                        </p>
+                      )}
+                    </div>
+                  ) : (
+                    <p className="text-sm text-foreground whitespace-pre-wrap">
+                      {msg.message_text}
+                    </p>
+                  )}
+                  {!isInternal && msg.sender !== 'client' && <AvisoFalhaMensagem msg={msg} />}
+                  {!isInternal && msg.sender !== 'client' && <ReacaoMensagem msg={msg} />}
+                  <div className="flex justify-end items-center mt-1 gap-4">
+                    <span className="text-[10px] text-muted-foreground text-right shrink-0">
+                      {new Date(msg.created_at).toLocaleDateString('pt-BR', {
+                        day: '2-digit',
+                        month: '2-digit',
+                      })}{' '}
+                      {new Date(msg.created_at).toLocaleTimeString('pt-BR', {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
+                    </span>
+                    {!isInternal && msg.sender !== 'client' && <IconeStatusMensagem msg={msg} />}
+                  </div>
+                </div>
+              )
+            })}
         </div>
       </ScrollArea>
 
       <div
         className={cn(
           'p-3 border-t flex flex-col gap-2 shrink-0 transition-colors',
-          isInternalNote ? 'bg-yellow-50' : 'bg-white',
+          isInternalNote ? 'bg-yellow-50 dark:bg-yellow-950/40' : 'bg-card',
         )}
       >
         <div className="flex items-center gap-2 mb-1 px-1">
-          <div className="flex items-center gap-1.5 bg-slate-100 rounded-full px-2 py-1">
+          <div className="flex items-center gap-1.5 bg-muted rounded-full px-2 py-1">
             <Switch
               checked={isInternalNote}
               onCheckedChange={setIsInternalNote}
@@ -713,7 +848,7 @@ export function ConversationPanel({ lead, onBack, onLeadUpdated }: ConversationP
             />
             <Label
               htmlFor="nota-interna-switch"
-              className="text-xs text-slate-600 font-semibold cursor-pointer select-none"
+              className="text-xs text-muted-foreground font-semibold cursor-pointer select-none"
             >
               Nota Interna
             </Label>
@@ -724,7 +859,7 @@ export function ConversationPanel({ lead, onBack, onLeadUpdated }: ConversationP
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-8 w-8 text-slate-500 hover:text-blue-600 hover:bg-blue-50"
+                className="h-8 w-8 text-muted-foreground hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/60"
                 title="Agendar Follow-up"
               >
                 <CalendarIcon className="w-4 h-4" />
@@ -751,7 +886,7 @@ export function ConversationPanel({ lead, onBack, onLeadUpdated }: ConversationP
           <Button
             variant="ghost"
             size="icon"
-            className="h-8 w-8 text-slate-500 hover:text-blue-600 hover:bg-blue-50"
+            className="h-8 w-8 text-muted-foreground hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/60"
             title="Assumir conversa"
             disabled={!nomeAtendente}
             onClick={() =>
@@ -765,7 +900,7 @@ export function ConversationPanel({ lead, onBack, onLeadUpdated }: ConversationP
           <Button
             variant="ghost"
             size="icon"
-            className="h-8 w-8 text-slate-500 hover:text-blue-600 hover:bg-blue-50"
+            className="h-8 w-8 text-muted-foreground hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/60"
             title="Templates"
             onClick={() => setIsTemplateModalOpen(true)}
           >
@@ -774,7 +909,7 @@ export function ConversationPanel({ lead, onBack, onLeadUpdated }: ConversationP
           <Button
             variant="ghost"
             size="icon"
-            className="h-8 w-8 text-slate-500 hover:text-blue-600 hover:bg-blue-50"
+            className="h-8 w-8 text-muted-foreground hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/60"
             title="Enviar imagem"
             disabled={enviandoImagem}
             onClick={() => document.getElementById('conversation-panel-image-input')?.click()}
@@ -797,7 +932,35 @@ export function ConversationPanel({ lead, onBack, onLeadUpdated }: ConversationP
             }}
           />
         </div>
-        <div className="flex gap-2 items-center">
+        {janelaFechada && (
+          <div className="rounded-lg border border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/30 p-3 text-xs space-y-2">
+            <p className="flex items-center gap-1.5 font-semibold text-amber-900 dark:text-amber-300">
+              <Clock className="w-3.5 h-3.5" /> Janela de 24 h encerrada
+            </p>
+            <p className="text-amber-900/80 dark:text-amber-200/80">
+              O WhatsApp só aceita mensagem livre até 24 h depois da última mensagem do cliente.
+              Envie um template aprovado ou registre uma nota interna.
+            </p>
+            <div className="flex gap-2">
+              <Button
+                size="sm"
+                className="h-7 text-xs"
+                onClick={() => setIsTemplateModalOpen(true)}
+              >
+                <FilePlus className="w-3.5 h-3.5 mr-1.5" /> Enviar Template
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-7 text-xs"
+                onClick={() => setIsInternalNote(true)}
+              >
+                Nota interna
+              </Button>
+            </div>
+          </div>
+        )}
+        <div className={cn('flex gap-2 items-center', janelaFechada && 'hidden')}>
           <Input
             value={message}
             onChange={(e) => setMessage(e.target.value)}
@@ -808,7 +971,9 @@ export function ConversationPanel({ lead, onBack, onLeadUpdated }: ConversationP
             }
             className={cn(
               'flex-1',
-              isInternalNote ? 'bg-yellow-100/50 border-yellow-300' : 'bg-slate-50',
+              isInternalNote
+                ? 'bg-yellow-100/50 border-yellow-300 dark:border-yellow-800'
+                : 'bg-muted',
             )}
             onKeyDown={(e) => e.key === 'Enter' && sendMessage()}
           />
@@ -882,7 +1047,7 @@ export function ConversationPanel({ lead, onBack, onLeadUpdated }: ConversationP
           {criandoTemplate ? (
             <div className="space-y-4 py-2">
               <div>
-                <Label className="text-xs text-slate-500 mb-1 block">
+                <Label className="text-xs text-muted-foreground mb-1 block">
                   Nome (sem espaço, ex: aviso_promocao)
                 </Label>
                 <Input
@@ -894,7 +1059,7 @@ export function ConversationPanel({ lead, onBack, onLeadUpdated }: ConversationP
                 />
               </div>
               <div>
-                <Label className="text-xs text-slate-500 mb-1 block">Categoria</Label>
+                <Label className="text-xs text-muted-foreground mb-1 block">Categoria</Label>
                 <Select value={novaCategoria} onValueChange={setNovaCategoria}>
                   <SelectTrigger>
                     <SelectValue />
@@ -904,7 +1069,7 @@ export function ConversationPanel({ lead, onBack, onLeadUpdated }: ConversationP
                     <SelectItem value="MARKETING">Marketing (promocional)</SelectItem>
                   </SelectContent>
                 </Select>
-                <p className="text-[11px] text-slate-400 mt-1">
+                <p className="text-[11px] text-muted-foreground mt-1">
                   <strong>Utility</strong>: confirmação, lembrete, retorno de algo que o cliente já
                   pediu — mais barato, revisão mais rápida. <strong>Marketing</strong>:
                   oferta/promoção — cobra mais e a Meta é mais rígida na revisão. Escolha errado
@@ -912,7 +1077,7 @@ export function ConversationPanel({ lead, onBack, onLeadUpdated }: ConversationP
                 </p>
               </div>
               <div>
-                <Label className="text-xs text-slate-500 mb-1 block">
+                <Label className="text-xs text-muted-foreground mb-1 block">
                   Corpo da mensagem (use {'{{1}}'}, {'{{2}}'}... pra parte que muda por cliente)
                 </Label>
                 <Textarea
@@ -924,7 +1089,7 @@ export function ConversationPanel({ lead, onBack, onLeadUpdated }: ConversationP
               </div>
               {variaveisNovoTemplate.map((v) => (
                 <div key={v}>
-                  <Label className="text-xs text-slate-500 mb-1 block">
+                  <Label className="text-xs text-muted-foreground mb-1 block">
                     Exemplo de preenchimento pra {'{{' + v + '}}'}
                   </Label>
                   <Input
@@ -949,12 +1114,12 @@ export function ConversationPanel({ lead, onBack, onLeadUpdated }: ConversationP
             </div>
           ) : templateSelecionado ? (
             <div className="space-y-4 py-2">
-              <p className="text-xs text-slate-500 bg-slate-50 p-2 rounded border">
+              <p className="text-xs text-muted-foreground bg-muted p-2 rounded border">
                 {templateSelecionado.corpo}
               </p>
               {(templateSelecionado.variaveis as number[]).map((v) => (
                 <div key={v}>
-                  <Label className="text-xs text-slate-500 mb-1 block">
+                  <Label className="text-xs text-muted-foreground mb-1 block">
                     {rotuloVariavel(templateSelecionado.nome, v)}
                   </Label>
                   <Input
@@ -981,34 +1146,34 @@ export function ConversationPanel({ lead, onBack, onLeadUpdated }: ConversationP
           ) : (
             <div className="grid gap-4 py-4 max-h-[60vh] overflow-y-auto">
               {templates.length === 0 && (
-                <p className="text-sm text-slate-400 text-center py-6">
+                <p className="text-sm text-muted-foreground text-center py-6">
                   Nenhum template aprovado ainda. Clique em "Atualizar" pra conferir com a Meta.
                 </p>
               )}
               {templates.map((t) => (
                 <div
                   key={t.id}
-                  className="border p-3 rounded-lg hover:bg-slate-50 cursor-pointer"
+                  className="border p-3 rounded-lg hover:bg-muted cursor-pointer"
                   onClick={() => abrirTemplate(t)}
                 >
                   <p className="font-bold text-sm">{t.nome}</p>
-                  <p className="text-xs text-slate-500 mt-1">{t.corpo}</p>
+                  <p className="text-xs text-muted-foreground mt-1">{t.corpo}</p>
                 </div>
               ))}
               {templatesPendentes.length > 0 && (
                 <div className="border-t pt-3">
-                  <p className="text-xs font-semibold text-slate-600 mb-2">
+                  <p className="text-xs font-semibold text-muted-foreground mb-2">
                     Aguardando aprovação da Meta (não podem ser enviados ainda)
                   </p>
                   {templatesPendentes.map((t) => (
-                    <div key={t.id} className="border p-3 rounded-lg bg-slate-50 mb-2 opacity-80">
+                    <div key={t.id} className="border p-3 rounded-lg bg-muted mb-2 opacity-80">
                       <div className="flex items-center justify-between gap-2">
                         <p className="font-bold text-sm">{t.nome}</p>
                         <span
                           className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
                             t.status === 'PENDING'
-                              ? 'bg-amber-100 text-amber-800'
-                              : 'bg-red-100 text-red-800'
+                              ? 'bg-amber-100 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300'
+                              : 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-300'
                           }`}
                         >
                           {t.status === 'PENDING'
@@ -1018,7 +1183,7 @@ export function ConversationPanel({ lead, onBack, onLeadUpdated }: ConversationP
                               : t.status}
                         </span>
                       </div>
-                      <p className="text-xs text-slate-500 mt-1">{t.corpo}</p>
+                      <p className="text-xs text-muted-foreground mt-1">{t.corpo}</p>
                     </div>
                   ))}
                 </div>

@@ -30,23 +30,25 @@ export function LeadHistorico({ leadId }: { leadId: string }) {
   }, [leadId])
 
   return (
-    <div className="p-4 rounded-xl border bg-slate-50">
-      <h4 className="font-bold text-sm mb-2 text-slate-700">Histórico do lead</h4>
+    <div className="p-4 rounded-xl border bg-muted">
+      <h4 className="font-bold text-sm mb-2 text-foreground">Histórico do lead</h4>
       {carregando ? (
-        <p className="text-xs text-slate-500">Carregando...</p>
+        <p className="text-xs text-muted-foreground">Carregando...</p>
       ) : falhou ? (
-        <p className="text-xs text-red-600">Não foi possível carregar o histórico.</p>
+        <p className="text-xs text-red-600 dark:text-red-300">
+          Não foi possível carregar o histórico.
+        </p>
       ) : eventos.length === 0 ? (
-        <p className="text-xs text-slate-500">Nenhum evento registrado ainda.</p>
+        <p className="text-xs text-muted-foreground">Nenhum evento registrado ainda.</p>
       ) : (
         <ul className="space-y-2">
           {eventos.map((e) => (
-            <li key={e.id} className="text-xs border-l-2 border-slate-300 pl-2">
-              <p className="text-slate-800">
+            <li key={e.id} className="text-xs border-l-2 border-border pl-2">
+              <p className="text-foreground">
                 <span className="font-semibold">{ROTULO[e.tipo] ?? 'Evento'}:</span>{' '}
                 {e.descricao ?? '—'}
               </p>
-              <p className="text-[10px] text-slate-500">
+              <p className="text-[10px] text-muted-foreground">
                 {new Date(e.created_at).toLocaleString('pt-BR', {
                   timeZone: 'America/Sao_Paulo',
                   dateStyle: 'short',

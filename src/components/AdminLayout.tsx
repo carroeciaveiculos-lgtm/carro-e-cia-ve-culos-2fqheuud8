@@ -258,7 +258,7 @@ export default function AdminLayout() {
   }
 
   return (
-    <div className="min-h-screen flex bg-slate-50">
+    <div className="min-h-screen flex bg-slate-50 dark:bg-background">
       {/* Sidebar */}
       <aside
         className={cn(
@@ -379,7 +379,7 @@ export default function AdminLayout() {
             </div>
           </div>
         </div>
-        <div className="flex-1 overflow-y-auto relative bg-slate-50">
+        <div className="flex-1 overflow-y-auto relative bg-slate-50 dark:bg-background">
           <Outlet />
         </div>
       </main>
