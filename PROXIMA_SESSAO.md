@@ -1,7 +1,24 @@
 # Próxima sessão — Carro e Cia Veículos
 
-Atualizado em: 08/12/2026 (noite)
-Substitui: 07/12/2026 (noite)
+Atualizado em: 09/12/2026
+Substitui: 08/12/2026 (noite)
+
+## SESSÃO 09/12/2026 — Kanban, Conversador e ficha no estilo do Skalo (PRs #92 e #93; PR seguinte em aberto)
+
+- **No ar (deploys verdes, `/`, `/estoque`, `/admin/login`, `/admin/crm` = 200; JS publicado traz "Gerenciar Tags"):**
+  #92 Fase 1 de layout (tema claro/escuro sol/lua, Kanban, Lista em tabela, Conversador, ficha do lead); #93 card do
+  Kanban sem corte + tags de leads (migration `20261209140038_tags_de_leads.sql`, aplicada no banco e conferida com RLS).
+- **Branch `feat/crm-ativar-itens-skalo` (commit+push em 09/12; PR NÃO aberto):** selo "Nova mensagem" no card e na Lista,
+  tags na Lista e no Conversador, "Ver templates" (só leitura), "Selecionar" em lote (etapa/responsável/tag; Fechado e
+  Perdido de propósito fora, pois Fechado dispara compra na Meta). Testado SÓ por lógica e renderização com dados fictícios,
+  lint e build; **nada testado logado nem com dados reais**.
+- **Ainda "Em breve":** telefone secundário e Instagram (colunas novas), Importar, Iniciar nova conversa, "Iniciar com IA",
+  Excluir conversa. Plano e estado de cada item: `docs/plano-kanban-conversador-skalo.md`.
+- **Falta:** artigo da Central de Ajuda (tags, Selecionar, Nova mensagem; migration de conteúdo, pede "autorizo");
+  teste logado da Adriana; corrigir anotação antiga "push de qualquer branch publica" (hoje o deploy só roda na `main`).
+- **Becos sem saída:** `origin/main` local fica velha se não der `git fetch` antes de criar branch (aconteceu em 09/12);
+  `ScrollArea` do shadcn estica/corta card (usar `overflow-y-auto`); `git reset --hard` é barrado pelo sistema, usar `merge --ff-only`.
+
 
 ## SESSÃO 08/12/2026 — capa da home, login, senha, Resumo com IA e preparação da OLX (PRs #81–#87)
 

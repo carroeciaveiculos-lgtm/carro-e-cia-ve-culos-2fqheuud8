@@ -14,6 +14,7 @@ import {
   CalendarClock,
   DollarSign,
   Plus,
+  MessageCircle,
 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -35,6 +36,10 @@ export function KanbanBoard({
   agendamentosMap = {},
   ocultarPerdidos = false,
   tagsPorLead = {},
+  mensagemNova = new Set<string>(),
+  selecionando = false,
+  selecionados = new Set<string>(),
+  onAlternarSelecao,
 }: any) {
   // Quantos cards cada coluna já liberou. Sem entrada = POR_COLUNA.
   const [limites, setLimites] = useState<Record<string, number>>({})
@@ -177,7 +182,7 @@ export function KanbanBoard({
                   return (
                     <div
                       key={lead.id}
-                      draggable
+                      draggable={!selecionando}
                       onDragStart={(e) => {
                         e.dataTransfer.setData('leadId', lead.id)
                         e.currentTarget.style.opacity = '0.5'
@@ -185,7 +190,9 @@ export function KanbanBoard({
                       onDragEnd={(e) => {
                         e.currentTarget.style.opacity = '1'
                       }}
-                      onClick={() => onSelectLead(lead)}
+                      onClick={() =>
+                        selecionando ? onAlternarSelecao?.(lead.id) : onSelectLead(lead)
+                      }
                       className={cn(
                         'bg-card text-card-foreground p-3 rounded-lg shadow-sm border-y border-r border-l-4 cursor-grab active:cursor-grabbing transition-all hover:shadow-md group flex flex-col',
                         lead.temperatura === 'quente'
@@ -193,6 +200,7 @@ export function KanbanBoard({
                           : lead.temperatura === 'morno'
                             ? 'border-l-amber-500'
                             : 'border-l-blue-500',
+                        selecionados.has(lead.id) && 'ring-2 ring-primary bg-primary/5',
                         selectedLeadId === lead.id
                           ? 'ring-2 ring-blue-500'
                           : 'hover:border-ring/40',
@@ -224,6 +232,11 @@ export function KanbanBoard({
                         <Badge className={cn('text-[9px] px-1.5 h-4 font-medium', canal.className)}>
                           {canal.label}
                         </Badge>
+                        {mensagemNova.has(lead.id) && (
+                          <Badge className="text-[9px] px-1.5 h-4 font-medium bg-green-600 text-white flex gap-1">
+                            <MessageCircle className="w-2.5 h-2.5" /> Nova mensagem
+                          </Badge>
+                        )}
                         {lead.ai_enabled !== false && (
                           <Badge className="text-[9px] px-1.5 h-4 font-medium bg-teal-100 text-teal-700 dark:bg-teal-950/60 dark:text-teal-300 flex gap-1">
                             <Bot className="w-2.5 h-2.5" /> IA Ativa

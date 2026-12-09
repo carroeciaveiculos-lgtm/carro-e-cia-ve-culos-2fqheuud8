@@ -36,6 +36,9 @@ import { useCrmTheme } from '@/hooks/use-crm-theme'
 import { KanbanBoard } from '@/components/admin/leads/KanbanBoard'
 import { GerenciarTagsDialog } from '@/components/admin/leads/GerenciarTagsDialog'
 import { useLeadTags } from '@/hooks/use-lead-tags'
+import { useUltimasMensagens } from '@/hooks/use-ultimas-mensagens'
+import { temMensagemNova } from '@/lib/lead-nao-lida'
+import { BarraSelecao } from '@/components/admin/leads/BarraSelecao'
 import { LeadsTabela } from '@/components/admin/leads/LeadsTabela'
 import { TemaToggle } from '@/components/admin/leads/TemaToggle'
 import { ConversationPanel } from '@/components/admin/leads/ConversationPanel'
@@ -97,6 +100,9 @@ export default function AdminLeads() {
   const [temperaturaFilter, setTemperaturaFilter] = useState('todas')
   const [tagFilter, setTagFilter] = useState('todas')
   const [tagsAberto, setTagsAberto] = useState(false)
+  const [selecionando, setSelecionando] = useState(false)
+  const [selecionados, setSelecionados] = useState<Set<string>>(new Set())
+  const ultimaPorLead = useUltimasMensagens()
   const {
     tags,
     tagsPorLead,
@@ -303,6 +309,25 @@ export default function AdminLeads() {
     leads.forEach((l) => rotulos.add(getCanalBadge(l.origem, l.source).label))
     return Array.from(rotulos).sort((a, b) => a.localeCompare(b, 'pt-BR'))
   }, [leads])
+
+  // Leads cuja última mensagem é do cliente e ainda não foi vista por um humano.
+  const mensagemNova = useMemo(
+    () => new Set(leads.filter((l) => temMensagemNova(l, ultimaPorLead[l.id])).map((l) => l.id)),
+    [leads, ultimaPorLead],
+  )
+
+  const alternarSelecao = (id: string) =>
+    setSelecionados((prev) => {
+      const novo = new Set(prev)
+      if (novo.has(id)) novo.delete(id)
+      else novo.add(id)
+      return novo
+    })
+
+  const sairDaSelecao = () => {
+    setSelecionando(false)
+    setSelecionados(new Set())
+  }
 
   const vendedoresDisponiveis = useMemo(
     () =>
@@ -554,12 +579,15 @@ export default function AdminLeads() {
           <span className="hidden xl:inline">{focado ? 'Sair do foco' : 'Focar pipeline'}</span>
         </Button>
 
-        <BotaoEmBreve
-          icone={<CheckSquare className="w-4 h-4" />}
-          dica="escolher vários leads de uma vez para mover ou atribuir."
+        <Button
+          variant={selecionando ? 'default' : 'outline'}
+          size="sm"
+          className="h-8 gap-1.5"
+          onClick={() => (selecionando ? sairDaSelecao() : setSelecionando(true))}
         >
+          <CheckSquare className="w-4 h-4" />
           Selecionar
-        </BotaoEmBreve>
+        </Button>
 
         <Button
           variant="outline"
@@ -616,12 +644,30 @@ export default function AdminLeads() {
         }}
       />
 
+      {selecionando && !selectedLead && (
+        <BarraSelecao
+          ids={[...selecionados]}
+          vendedores={vendedoresDisponiveis}
+          tags={tags}
+          onCancelar={sairDaSelecao}
+          onConcluido={() => {
+            sairDaSelecao()
+            loadInitialData(true)
+            recarregarTags()
+          }}
+        />
+      )}
+
       <div className="flex-1 overflow-hidden flex relative w-full">
         {!selectedLead && viewMode === 'kanban' && (
           <KanbanBoard
             leads={leadsVisiveis}
             ocultarPerdidos={ocultarPerdidos}
             tagsPorLead={tagsPorLead}
+            mensagemNova={mensagemNova}
+            selecionando={selecionando}
+            selecionados={selecionados}
+            onAlternarSelecao={alternarSelecao}
             veiculosMap={veiculosMap}
             usuariosMap={usuariosMap}
             agendamentosMap={agendamentosMap}
@@ -649,6 +695,11 @@ export default function AdminLeads() {
             leads={leadsVisiveis}
             usuariosMap={usuariosMap}
             veiculosMap={veiculosMap}
+            tagsPorLead={tagsPorLead}
+            mensagemNova={mensagemNova}
+            selecionando={selecionando}
+            selecionados={selecionados}
+            onAlternarSelecao={alternarSelecao}
             onSelectLead={(l: any) => setSelectedLead(l)}
           />
         )}

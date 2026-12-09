@@ -13,6 +13,8 @@ import { getOriginIcon } from '@/lib/lead-origin'
 import { getCanalBadge } from '@/lib/lead-canal'
 import { etapaDoLead } from '@/lib/lead-etapas'
 import { cn } from '@/lib/utils'
+import type { Tag } from '@/lib/lead-tags'
+import { TagChip } from './TagChip'
 
 // Visão "Lista" do Super Gestor de Leads (como no Skalo): uma linha por lead.
 // Só leitura; clicar na linha abre o lead (conversa + ficha).
@@ -22,11 +24,21 @@ export function LeadsTabela({
   leads,
   usuariosMap,
   veiculosMap,
+  tagsPorLead = {},
+  mensagemNova = new Set<string>(),
+  selecionando = false,
+  selecionados = new Set<string>(),
+  onAlternarSelecao,
   onSelectLead,
 }: {
   leads: any[]
   usuariosMap: Record<string, string>
   veiculosMap: Record<string, any>
+  tagsPorLead?: Record<string, Tag[]>
+  mensagemNova?: Set<string>
+  selecionando?: boolean
+  selecionados?: Set<string>
+  onAlternarSelecao?: (id: string) => void
   onSelectLead: (lead: any) => void
 }) {
   const [limite, setLimite] = useState(POR_PAGINA)
@@ -38,7 +50,9 @@ export function LeadsTabela({
         <Table>
           <TableHeader>
             <TableRow>
+              {selecionando && <TableHead className="w-8" />}
               <TableHead>Nome</TableHead>
+              <TableHead>Tags</TableHead>
               <TableHead>Contato</TableHead>
               <TableHead>Veículo</TableHead>
               <TableHead>Etapa</TableHead>
@@ -51,7 +65,7 @@ export function LeadsTabela({
           <TableBody>
             {visiveis.length === 0 && (
               <TableRow>
-                <TableCell colSpan={8} className="text-center text-muted-foreground py-10">
+                <TableCell colSpan={10} className="text-center text-muted-foreground py-10">
                   Nenhum lead com esses filtros.
                 </TableCell>
               </TableRow>
@@ -68,12 +82,34 @@ export function LeadsTabela({
                 <TableRow
                   key={lead.id}
                   className="cursor-pointer"
-                  onClick={() => onSelectLead(lead)}
+                  onClick={() => (selecionando ? onAlternarSelecao?.(lead.id) : onSelectLead(lead))}
                 >
+                  {selecionando && (
+                    <TableCell>
+                      <input
+                        type="checkbox"
+                        checked={selecionados.has(lead.id)}
+                        readOnly
+                        aria-label="Selecionar lead"
+                      />
+                    </TableCell>
+                  )}
                   <TableCell>
                     <div className="flex items-center gap-1.5 font-semibold">
                       {getOriginIcon(lead.origem || lead.source)}
                       <span className="truncate max-w-[200px]">{lead.nome || 'Sem nome'}</span>
+                      {mensagemNova.has(lead.id) && (
+                        <Badge className="text-[9px] px-1.5 h-4 bg-green-600 text-white">
+                          Nova mensagem
+                        </Badge>
+                      )}
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex flex-wrap gap-1">
+                      {(tagsPorLead[lead.id] ?? []).map((t) => (
+                        <TagChip key={t.id} tag={t} />
+                      ))}
                     </div>
                   </TableCell>
                   <TableCell className="text-muted-foreground">{lead.telefone || '—'}</TableCell>

@@ -1,7 +1,7 @@
 # ÍNDICE — MEMORY_WORK Carro e Cia
 
 > ESTADO ATUAL: leia `PROXIMA_SESSAO.md` primeiro. Este arquivo é histórico.
-> Última sessão registrada: 08/12/2026.
+> Última sessão registrada: 09/12/2026.
 
 | Bloco | Conteúdo |
 |---|---|
@@ -16,6 +16,13 @@ REGRA: não leia este arquivo inteiro. Leia o índice, escolha o bloco, use offs
 ---
 
 # Memória de trabalho — Carro e Cia
+
+## [09/12/2026] Kanban, Conversador e ficha no estilo do Skalo (PRs #92 e #93)
+
+- No ar: layout com tema claro/escuro, Lista em tabela, filtros, ficha do lead, card do Kanban sem corte e tags de leads
+  (`tags`/`lead_tags`, migration `20261209140038`, RLS na própria migration). Em branch (sem PR): selo "Nova mensagem",
+  tags na Lista/Conversador, Ver templates, Selecionar em lote. Detalhe e estado por item: `docs/plano-kanban-conversador-skalo.md`.
+- Nada disso foi testado logado. Pendente: artigo da Central de Ajuda, itens "Em breve" que mexem em banco ou mandam mensagem.
 
 ## [08/12/2026] Capa da home, login/senha, nota do lead e preparação da OLX (PRs #81–#87)
 
