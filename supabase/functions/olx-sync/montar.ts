@@ -134,6 +134,12 @@ export function equivalenciaOlx(v: { marca?: unknown; modelo?: unknown; versao?:
     return /txs/.test(versao)
       ? { modelo: 'Tiggo 8', versao: 'TXS 1.6 Turbo Tgdi AUT' }
       : { modelo: 'Tiggo 8' }
+  // No catálogo da OLX o Evoque é VERSÃO do modelo "Range Rover" (sonda de 09/12/2026).
+  if (marca.includes('land') && modelo.includes('evoque')) {
+    return versao.includes('prestige tech')
+      ? { modelo: 'Range Rover', versao: 'Evoque Prestige Tech 2.0 AUT 5P' }
+      : { modelo: 'Range Rover' }
+  }
   if (marca.includes('toyota') && modelo === 'hilux sw4') {
     // No catálogo da OLX o SW4 é VERSÃO da Hilux.
     return /\bsrx\b/.test(versao) && versao.includes('2 8')
