@@ -31,3 +31,14 @@ export function temMensagemNova(
   if (!lead.ultima_leitura_humana) return true
   return new Date(ultima.em) > new Date(lead.ultima_leitura_humana)
 }
+
+// Conversa arquivada (09/12/2026): fica escondida da lista até chegar mensagem mais nova que a data
+// em que foi arquivada. Nada é apagado; "Restaurar" limpa a marca.
+export function conversaArquivada(
+  lead: { conversa_arquivada_em?: string | null },
+  ultima?: UltimaMsg,
+): boolean {
+  if (!lead.conversa_arquivada_em) return false
+  if (ultima && new Date(ultima.em) > new Date(lead.conversa_arquivada_em)) return false
+  return true
+}

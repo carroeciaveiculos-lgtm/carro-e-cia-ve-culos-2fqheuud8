@@ -33,7 +33,7 @@ import { ConversationPanel } from '@/components/admin/leads/ConversationPanel'
 import { LeadManagementPanel } from '@/components/admin/leads/LeadManagementPanel'
 import { MotivoPerdaModal } from '@/components/admin/leads/MotivoPerdaModal'
 import { buscarTodasAsPaginas } from '@/services/leads'
-import { temMensagemNova } from '@/lib/lead-nao-lida'
+import { temMensagemNova, conversaArquivada } from '@/lib/lead-nao-lida'
 import { useLeadTags } from '@/hooks/use-lead-tags'
 import { TagChip } from '@/components/admin/leads/TagChip'
 import { TemplatesDialog } from '@/components/admin/leads/TemplatesDialog'
@@ -75,6 +75,7 @@ export default function Conversas() {
   const [vendedorFilter, setVendedorFilter] = useState('todos')
   const [etapaFilter, setEtapaFilter] = useState('todas')
   const [ocultarPerdidas, setOcultarPerdidas] = useState(false)
+  const [verArquivadas, setVerArquivadas] = useState(false)
   const [limite, setLimite] = useState(POR_PAGINA)
   const [atualizando, setAtualizando] = useState(false)
   const [leads, setLeads] = useState<any[]>([])
@@ -221,12 +222,23 @@ export default function Conversas() {
       return false
     if (etapaFilter !== 'todas' && etapaDoLead(l.status).id !== etapaFilter) return false
     if (ocultarPerdidas && l.status === 'perdido') return false
+    // Arquivadas ficam fora da lista normal; "Ver arquivadas" mostra só elas.
+    if (conversaArquivada(l, ultimaMsgPorLead[l.id]) !== verArquivadas) return false
     return true
   }
 
   const comFiltros = useMemo(
     () => leadsComAtividade.filter(passaNosFiltros),
-    [leadsComAtividade, soMinhas, vendedorFilter, etapaFilter, ocultarPerdidas, user?.id],
+    [
+      leadsComAtividade,
+      soMinhas,
+      vendedorFilter,
+      etapaFilter,
+      ocultarPerdidas,
+      verArquivadas,
+      ultimaMsgPorLead,
+      user?.id,
+    ],
   )
 
   const filtrados = useMemo(() => {
@@ -256,7 +268,8 @@ export default function Conversas() {
     (soMinhas ? 1 : 0) +
     (vendedorFilter !== 'todos' ? 1 : 0) +
     (etapaFilter !== 'todas' ? 1 : 0) +
-    (ocultarPerdidas ? 1 : 0)
+    (ocultarPerdidas ? 1 : 0) +
+    (verArquivadas ? 1 : 0)
 
   const atualizar = async () => {
     setAtualizando(true)
@@ -403,6 +416,10 @@ export default function Conversas() {
               <Switch checked={ocultarPerdidas} onCheckedChange={setOcultarPerdidas} />
               Ocultar perdidas
             </label>
+            <label className="flex items-center gap-2 cursor-pointer select-none">
+              <Switch checked={verArquivadas} onCheckedChange={setVerArquivadas} />
+              Ver arquivadas
+            </label>
           </div>
           {filtrosAtivos > 0 && (
             <button
@@ -412,6 +429,7 @@ export default function Conversas() {
                 setVendedorFilter('todos')
                 setEtapaFilter('todas')
                 setOcultarPerdidas(false)
+                setVerArquivadas(false)
               }}
             >
               Limpar filtros ({filtrosAtivos})

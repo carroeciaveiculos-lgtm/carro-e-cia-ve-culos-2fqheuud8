@@ -142,15 +142,15 @@ export function FichaDados({
       />
       <CampoSalvaAoSair
         rotulo="Telefone secundário"
-        valor=""
-        desligado
-        dica="precisa de uma coluna nova no banco (pede autorização à parte)."
+        valor={lead.telefone_secundario}
+        placeholder="(00) 00000-0000"
+        onSalvar={(v) => onFieldUpdate('telefone_secundario', v)}
       />
       <CampoSalvaAoSair
         rotulo="Instagram"
-        valor=""
-        desligado
-        dica="precisa de uma coluna nova no banco (pede autorização à parte)."
+        valor={lead.instagram}
+        placeholder="@usuario"
+        onSalvar={(v) => onFieldUpdate('instagram', v)}
       />
       <CampoSalvaAoSair
         rotulo="E-mail"

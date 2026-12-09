@@ -145,6 +145,25 @@ export function ConversationPanel({ lead, onBack, onLeadUpdated }: ConversationP
     onLeadUpdated?.()
   }
 
+  // Arquivar não apaga nada: só esconde a conversa da lista até o cliente escrever de novo.
+  const arquivarConversa = async () => {
+    const arquivar = !lead.conversa_arquivada_em
+    const { error } = await supabase
+      .from('leads')
+      .update({ conversa_arquivada_em: arquivar ? new Date().toISOString() : null })
+      .eq('id', lead.id)
+    if (error) {
+      toast({
+        title: 'Não foi possível arquivar a conversa',
+        description: error.message,
+        variant: 'destructive',
+      })
+      return
+    }
+    toast({ title: arquivar ? 'Conversa arquivada' : 'Conversa restaurada' })
+    onLeadUpdated?.()
+  }
+
   const [carregouConversa, setCarregouConversa] = useState(false)
   useEffect(() => {
     setCarregouConversa(false)
@@ -666,11 +685,9 @@ export function ConversationPanel({ lead, onBack, onLeadUpdated }: ConversationP
                 <MessageCircle className="w-4 h-4 mr-2" /> Abrir no WhatsApp
               </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem
-                disabled
-                title="Em breve — apagar a conversa precisa de confirmação e de plano de volta."
-              >
-                <Trash2 className="w-4 h-4 mr-2" /> Excluir conversa (em breve)
+              <DropdownMenuItem onClick={arquivarConversa}>
+                <Trash2 className="w-4 h-4 mr-2" />{' '}
+                {lead.conversa_arquivada_em ? 'Restaurar conversa' : 'Arquivar conversa'}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
