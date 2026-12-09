@@ -66,7 +66,7 @@ Legenda: ✅ feito na Fase 1 · 🟡 feito em parte · ⏳ desligado ("Em breve"
 | Cartão do anúncio da Meta (título, texto, "Ver anúncio") | ✅ usa `anuncio_titulo/texto` (08/12) |
 | Resumo com IA | ✅ já existia |
 | Menu: abrir no pipeline, detalhes, template, pausar/ativar IA, abrir no WhatsApp | ✅ ("Ligar pelo WhatsApp" do Skalo não existe via link; chamei de "Abrir no WhatsApp") |
-| Excluir conversa | ⏳ destrutivo; precisa de confirmação e plano de volta |
+| Excluir conversa | 🟡 decisão da Adriana (09/12): **arquivar**, não apagar. Código pronto (coluna `conversa_arquivada_em`, migration `20261209161857`; "Arquivar/Restaurar" no menu ⋮ e filtro "Ver arquivadas"); sem teste na tela |
 | Janela de 24 h (a caixa de texto some; ficam "Enviar Template" e "Nota interna") | ✅ conta a partir da última mensagem do **cliente** |
 | Marcas internas da Clara (`midia_enviada:`) escondidas da conversa | ✅ |
 | Treinador Comercial | ❌ no Skalo estava desabilitado; não se sabe o que faz |
