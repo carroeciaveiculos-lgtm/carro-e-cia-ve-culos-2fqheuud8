@@ -15,6 +15,11 @@ import {
   renderizarCorpo,
 } from '../_shared/abertura-portal.ts'
 import { isEquipePhone } from '../_shared/whatsapp-commands.ts'
+
+// Nome com que a IA se apresenta ao CLIENTE (decisão da Adriana em 09/12/2026: o mesmo do Skalo).
+// Avisos internos para a equipe continuam dizendo "Clara" (nome do sistema). O texto do prompt
+// (ai_prompts_config, slug sdr_whatsapp) e os templates aprovados precisam dizer o mesmo nome.
+const PERSONA = 'Adriana'
 import { isInternalRequestAuthorized } from '../_shared/internal-auth.ts'
 
 const supabase = createClient(
@@ -93,7 +98,7 @@ async function getSystemPrompt(leadId?: string, veiculoInteresse?: string | null
     .select('prompt_text')
     .eq('slug', 'sdr_whatsapp')
     .maybeSingle()
-  const basePrompt = promptConfig?.prompt_text || 'Você é a Clara, SDR digital da Carro e Cia Motors.'
+  const basePrompt = promptConfig?.prompt_text || `Você é a ${PERSONA}, SDR digital da Carro e Cia Motors.`
   // Fixo (14/08/2026, regra da Adriana): antes lia whatsapp_number do
   // social_configuracoes, que guarda o celular pessoal dela (usado pros
   // alertas internos de agendamento/relatório) — a Clara estava se
@@ -841,7 +846,7 @@ async function encaminharParaParceiro(lead: any, tipo: string) {
 
     if (lead.telefone) {
       const assuntoMinusculo = parceiro.assunto.toLowerCase()
-      const linkWa = `https://wa.me/${parceiro.telefone}?text=${encodeURIComponent(`Olá! Vim da conversa com a Clara sobre ${assuntoMinusculo}.`)}`
+      const linkWa = `https://wa.me/${parceiro.telefone}?text=${encodeURIComponent(`Olá! Vim da conversa com a ${PERSONA} sobre ${assuntoMinusculo}.`)}`
       const linkTexto = `Prontinho! Pra continuar sobre ${assuntoMinusculo} com quem entende do assunto, fala direto por aqui: ${linkWa}`
       await sendWhatsApp(lead.telefone, linkTexto)
     }
@@ -1240,12 +1245,12 @@ Deno.serve(async (req) => {
 
       const nome = lead.nome || 'Cliente'
       const v = veiculo || 'nosso estoque'
-      const initText = `Novo lead recebido do portal ${source}. O cliente se chama ${nome} e tem interesse no veículo: ${v}. Inicie a conversa se apresentando como Clara e puxe assunto para entender o que ele procura, seguindo o fluxo de atendimento.`
+      const initText = `Novo lead recebido do portal ${source}. O cliente se chama ${nome} e tem interesse no veículo: ${v}. Inicie a conversa se apresentando como ${PERSONA} e puxe assunto para entender o que ele procura, seguindo o fluxo de atendimento.`
 
       const aiRes = await runGemini([], initText, lead.id)
       const responseText =
         aiRes.text ||
-        `Olá ${nome}! Sou a Clara, consultora digital da Carro e Cia. Vi que você tem interesse no ${v}. Como posso te ajudar hoje?`
+        `Olá ${nome}! Sou a ${PERSONA}, consultora digital da Carro e Cia. Vi que você tem interesse no ${v}. Como posso te ajudar hoje?`
 
       const { data: linhaInicial } = await supabase
         .from('conversation_history')
