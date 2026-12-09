@@ -4,7 +4,8 @@
 // aprovado (texto livre fora da janela de 24 h é recusado pela Meta, erro 131047).
 // Lógica de decisão pura (sem banco nem rede) para poder ser testada.
 
-export const TEMPLATE_ABERTURA_PORTAL = 'boas_vindas_portal'
+// Template com a persona "Adriana" (o `boas_vindas_portal`, com "Clara", foi submetido antes e não é usado).
+export const TEMPLATE_ABERTURA_PORTAL = 'boas_vindas_portal_adriana'
 
 const ROTULO_PORTAL: Record<string, string> = {
   napista: 'NaPista',
