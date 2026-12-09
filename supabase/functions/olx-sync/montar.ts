@@ -293,3 +293,42 @@ export function montarAnuncio(v: VeiculoOlx, ctx: ContextoMontagem): Resultado {
 
   return { ok: problemas.length === 0, problemas, avisos, sugestoes_versao, anuncio }
 }
+
+// ── Status que a OLX devolve na consulta da importação → status da nossa tabela olx_anuncios ──
+// Fonte: /anuncio/api/publishing_status.html (lida no navegador em 09/12/2026).
+export type StatusOlx = 'enviado' | 'aceito' | 'recusado' | 'erro' | 'removido'
+
+export type EntradaStatusOlx = {
+  status?: string
+  operation?: string
+  list_id?: string | number
+  url?: string
+  message?: unknown
+}
+
+export function traduzirStatusOlx(e: EntradaStatusOlx | undefined | null): {
+  status: StatusOlx
+  list_id: string | null
+  url: string | null
+  erro: string | null
+} | null {
+  if (!e || typeof e !== 'object') return null
+  const msgs = Array.isArray(e.message)
+    ? e.message
+        .map((m) =>
+          typeof m === 'string' ? m : ((m as { error?: string })?.error ?? JSON.stringify(m)),
+        )
+        .join('; ')
+    : ''
+  const list_id = e.list_id !== undefined && e.list_id !== null ? String(e.list_id) : null
+  const url = typeof e.url === 'string' ? e.url : null
+  const st = String(e.status ?? '').toLowerCase()
+  // A documentação traz "accept" num exemplo de edição; tratamos igual a "accepted".
+  if (st === 'accepted' || st === 'accept')
+    return { status: e.operation === 'delete' ? 'removido' : 'aceito', list_id, url, erro: null }
+  if (st === 'refused')
+    return { status: 'recusado', list_id, url, erro: msgs || 'recusado pela OLX' }
+  if (st === 'error') return { status: 'erro', list_id, url, erro: msgs || 'erro na importação' }
+  // pending, queued ou desconhecido: ainda em andamento
+  return { status: 'enviado', list_id, url, erro: null }
+}
