@@ -53,25 +53,26 @@ const json = (body: unknown, status = 200) =>
 
 // HEAD em cada foto: acessível, tipo e tamanho. Só quando pedido (são centenas de chamadas).
 async function conferirFotos(urls: string[]): Promise<string[]> {
-  const problemas: string[] = []
-  for (const url of urls.slice(0, 20)) {
-    try {
-      const res = await fetch(url, { method: 'HEAD', signal: AbortSignal.timeout(8000) })
-      if (!res.ok) {
-        problemas.push(`Foto inacessível (HTTP ${res.status}): ${url}`)
-        continue
+  // Em paralelo: 20 fotos em fila levavam ~30 s por carro e estourariam o tempo da function em lote.
+  const resultados = await Promise.all(
+    urls.slice(0, 20).map(async (url): Promise<string[]> => {
+      try {
+        const res = await fetch(url, { method: 'HEAD', signal: AbortSignal.timeout(8000) })
+        if (!res.ok) return [`Foto inacessível (HTTP ${res.status}): ${url}`]
+        const p: string[] = []
+        const tipo = (res.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase()
+        const bytes = Number(res.headers.get('content-length') ?? '0')
+        if (tipo && !TIPOS_FOTO.includes(tipo))
+          p.push(`Foto em formato não aceito (${tipo}): ${url}`)
+        if (bytes > LIMITE_FOTO_BYTES)
+          p.push(`Foto acima de 5 MB (${(bytes / 1048576).toFixed(1)} MB): ${url}`)
+        return p
+      } catch {
+        return [`Foto não respondeu a tempo: ${url}`]
       }
-      const tipo = (res.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase()
-      const bytes = Number(res.headers.get('content-length') ?? '0')
-      if (tipo && !TIPOS_FOTO.includes(tipo))
-        problemas.push(`Foto em formato não aceito (${tipo}): ${url}`)
-      if (bytes > LIMITE_FOTO_BYTES)
-        problemas.push(`Foto acima de 5 MB (${(bytes / 1048576).toFixed(1)} MB): ${url}`)
-    } catch {
-      problemas.push(`Foto não respondeu a tempo: ${url}`)
-    }
-  }
-  return problemas
+    }),
+  )
+  return resultados.flat()
 }
 
 // Monta (e valida) os anúncios de uma lista de veículos, ou de todos os disponíveis (mais novos
@@ -264,6 +265,8 @@ async function acaoOlx(admin: Admin, body: Record<string, unknown>): Promise<Res
           .update({
             status: t.status,
             list_id: t.list_id,
+            // Só sobrescreve a URL quando a OLX devolve uma; não apaga a que já temos.
+            ...(t.url ? { url: t.url } : {}),
             erro: t.erro,
             ultima_sincronizacao: new Date().toISOString(),
             updated_at: new Date().toISOString(),

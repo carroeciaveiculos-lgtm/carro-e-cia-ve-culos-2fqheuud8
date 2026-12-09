@@ -64,8 +64,11 @@ export const AVISOS_GERAIS = [
   'Fotos: o ensaio só confere tipo e tamanho se "checar_fotos" for pedido. Limites da OLX: JPG/PNG/GIF, até 5 MB, de 50x50 a 2160x3840 px.',
 ]
 
-// Decididos pela Adriana em 08/12/2026 (docs/olx-integracao.md, seção 5, itens 5 e 6)
-export const TELEFONE_ANUNCIO = '34997384177'
+// CEP decidido em 08/12/2026 (docs/olx-integracao.md, seção 5). Telefone trocado em 09/12/2026:
+// a Adriana decidiu que o número do anúncio é o do pré-atendimento (34 99715-0409); o WhatsApp da
+// Clara fica só nos botões do anúncio. ATENÇÃO: a OLX mostrou no anúncio o telefone do PERFIL da
+// conta, não este campo; se o número exibido não mudar, a troca é no perfil da OLX.
+export const TELEFONE_ANUNCIO = '34997150409'
 export const CEP_ANUNCIO = '38022200'
 export const CATEGORIA_AUTOS = 2020
 
@@ -326,6 +329,8 @@ export function traduzirStatusOlx(e: EntradaStatusOlx | undefined | null): {
   // A documentação traz "accept" num exemplo de edição; tratamos igual a "accepted".
   if (st === 'accepted' || st === 'accept')
     return { status: e.operation === 'delete' ? 'removido' : 'aceito', list_id, url, erro: null }
+  // Consulta por list_id (/autoupload/ads/{list_id}): "deleted" = anúncio removido.
+  if (st === 'deleted') return { status: 'removido', list_id, url, erro: null }
   if (st === 'refused')
     return { status: 'recusado', list_id, url, erro: msgs || 'recusado pela OLX' }
   if (st === 'error') return { status: 'erro', list_id, url, erro: msgs || 'erro na importação' }
