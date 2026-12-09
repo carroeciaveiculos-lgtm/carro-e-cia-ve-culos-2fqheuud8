@@ -205,11 +205,22 @@ export default function Conversas() {
   }
 
   const leadsComAtividade = useMemo(() => {
-    return leads
-      .filter((l) => ultimaMsgPorLead[l.id]) // só quem já trocou mensagem
-      .map((l) => ({ ...l, _ultimaMsg: ultimaMsgPorLead[l.id] }))
-      .sort((a, b) => new Date(b._ultimaMsg.em).getTime() - new Date(a._ultimaMsg.em).getTime())
-  }, [leads, ultimaMsgPorLead])
+    return (
+      leads
+        // Só quem já trocou mensagem... e o lead aberto por link (`?lead_id=`, vindo do botão do card do
+        // Kanban), mesmo sem nenhuma mensagem, para a equipe poder iniciar a conversa por template.
+        .filter((l) => ultimaMsgPorLead[l.id] || l.id === leadIdDoLink)
+        .map((l) => ({
+          ...l,
+          _ultimaMsg: ultimaMsgPorLead[l.id] ?? {
+            texto: 'Nenhuma mensagem ainda. Envie um template para começar.',
+            em: l.created_at,
+            sender: 'bot',
+          },
+        }))
+        .sort((a, b) => new Date(b._ultimaMsg.em).getTime() - new Date(a._ultimaMsg.em).getTime())
+    )
+  }, [leads, ultimaMsgPorLead, leadIdDoLink])
 
   const naoLida = (lead: any) => temMensagemNova(lead, ultimaMsgPorLead[lead.id])
 

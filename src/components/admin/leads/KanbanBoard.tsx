@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { cn } from '@/lib/utils'
 import type { Tag } from '@/lib/lead-tags'
 import { TagChip } from './TagChip'
@@ -41,6 +42,7 @@ export function KanbanBoard({
   selecionados = new Set<string>(),
   onAlternarSelecao,
 }: any) {
+  const navigate = useNavigate()
   // Quantos cards cada coluna já liberou. Sem entrada = POR_COLUNA.
   const [limites, setLimites] = useState<Record<string, number>>({})
 
@@ -216,6 +218,27 @@ export function KanbanBoard({
                           </span>
                         </div>
                         <div className="flex items-center gap-1 shrink-0">
+                          {lead.telefone && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                navigate(`/admin/conversas?lead_id=${lead.id}`)
+                              }}
+                              title={
+                                mensagemNova.has(lead.id)
+                                  ? 'Cliente enviou mensagem nova: abrir conversa'
+                                  : 'Abrir conversa no WhatsApp'
+                              }
+                              aria-label="Abrir conversa no WhatsApp"
+                              className="relative rounded-full p-1 text-green-600 hover:bg-green-100 dark:hover:bg-green-950/60"
+                            >
+                              <MessageCircle className="w-4 h-4" />
+                              {mensagemNova.has(lead.id) && (
+                                <span className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-red-500 ring-2 ring-card" />
+                              )}
+                            </button>
+                          )}
                           {lead.ai_score != null && (
                             <span
                               className="text-[10px] font-semibold text-muted-foreground"
