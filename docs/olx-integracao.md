@@ -65,7 +65,7 @@ Se enviar, o lote inteiro é rejeitado (`-4`): `fuel = 4` (gás natural); `finan
   Perguntar à OLX antes de usar.
 - **Homologação:** a página de API **não menciona** fase de homologação, prazo de resposta ao registro, nem custo.
   Perguntar.
-- **Endereço de e-mail do suporte da OLX:** aparece protegido na página (`[email protected]`); copiar do navegador.
+- **E-mail do suporte da OLX (registro do aplicativo, escopos e homologação de leads): `suporteintegrador@olxbr.com`** — confirmado em 08/12/2026 nas páginas `/anuncio/api/oauth.html` e `/lead/support.html`. (Antes constava como "protegido": era só a ferramenta de leitura automática que ocultava; no navegador aparece normal.)
 - O exemplo de `client_id` e de token que aparecem na documentação são **exemplos**, não credenciais nossas.
 
 ## 5. Bloqueios e quem resolve
@@ -121,8 +121,8 @@ primeira publicação real com **1 veículo**, conferido por você, antes de lib
 
 ## 8. Rascunho do e-mail à OLX (NÃO ENVIADO)
 
-**Antes de enviar:** copiar o endereço de e-mail do suporte direto da página
-<https://developers.olx.com.br/anuncio/api/oauth.html> (está protegido contra leitura automática), preencher os
+**Antes de enviar:** o destinatário é **suporteintegrador@olxbr.com** (confirmado em 08/12/2026 em
+<https://developers.olx.com.br/anuncio/api/oauth.html>). Preencher os
 campos entre colchetes e confirmar a URI de retorno (seção 5, item 4) com o desenvolvimento.
 
 > **Assunto:** Registro de aplicativo para integração de anúncios (API de importação, Autos)
