@@ -34,6 +34,8 @@ import { cn } from '@/lib/utils'
 import { useAuth } from '@/hooks/use-auth'
 import { useCrmTheme } from '@/hooks/use-crm-theme'
 import { KanbanBoard } from '@/components/admin/leads/KanbanBoard'
+import { GerenciarTagsDialog } from '@/components/admin/leads/GerenciarTagsDialog'
+import { useLeadTags } from '@/hooks/use-lead-tags'
 import { LeadsTabela } from '@/components/admin/leads/LeadsTabela'
 import { TemaToggle } from '@/components/admin/leads/TemaToggle'
 import { ConversationPanel } from '@/components/admin/leads/ConversationPanel'
@@ -93,6 +95,14 @@ export default function AdminLeads() {
   const [vendedorFilter, setVendedorFilter] = useState('todos')
   const [canalFilter, setCanalFilter] = useState('todos')
   const [temperaturaFilter, setTemperaturaFilter] = useState('todas')
+  const [tagFilter, setTagFilter] = useState('todas')
+  const [tagsAberto, setTagsAberto] = useState(false)
+  const {
+    tags,
+    tagsPorLead,
+    disponivel: tagsDisponiveis,
+    recarregar: recarregarTags,
+  } = useLeadTags()
   // 08/12/2026 (pedido da Adriana): esconde SÓ os perdidos; desligado por padrão.
   const [ocultarPerdidos, setOcultarPerdidos] = useState(false)
   const [loading, setLoading] = useState(true)
@@ -189,6 +199,11 @@ export default function AdminLeads() {
   }, [])
 
   // silencioso = true no botão "Atualizar": recarrega sem trocar a tela por "Carregando".
+  // Ao voltar da ficha para o quadro, as tags marcadas lá precisam aparecer nos cards.
+  useEffect(() => {
+    if (!selectedLead) recarregarTags()
+  }, [selectedLead, recarregarTags])
+
   const loadInitialData = async (silencioso = false) => {
     try {
       if (!silencioso) setLoading(true)
@@ -308,9 +323,19 @@ export default function AdminLeads() {
         if (canalFilter !== 'todos' && getCanalBadge(l.origem, l.source).label !== canalFilter)
           return false
         if (temperaturaFilter !== 'todas' && l.temperatura !== temperaturaFilter) return false
+        if (tagFilter !== 'todas' && !(tagsPorLead[l.id] ?? []).some((t) => t.id === tagFilter))
+          return false
         return true
       }),
-    [leads, ocultarPerdidos, vendedorFilter, canalFilter, temperaturaFilter],
+    [
+      leads,
+      ocultarPerdidos,
+      vendedorFilter,
+      canalFilter,
+      temperaturaFilter,
+      tagFilter,
+      tagsPorLead,
+    ],
   )
 
   // Quantos filtros do quadro "Filtros" estão ligados (para o número no botão).
@@ -319,10 +344,12 @@ export default function AdminLeads() {
     (vendedorFilter !== 'todos' ? 1 : 0) +
     (canalFilter !== 'todos' ? 1 : 0) +
     (temperaturaFilter !== 'todas' ? 1 : 0) +
+    (tagFilter !== 'todas' ? 1 : 0) +
     (ocultarPerdidos ? 1 : 0)
 
   const limparFiltros = () => {
     setTipoFilter('todos')
+    setTagFilter('todas')
     setVendedorFilter('todos')
     setCanalFilter('todos')
     setTemperaturaFilter('todas')
@@ -467,6 +494,24 @@ export default function AdminLeads() {
                 </SelectContent>
               </Select>
             </div>
+            {tagsDisponiveis && tags.length > 0 && (
+              <div className="space-y-1">
+                <Label className="text-xs">Tag</Label>
+                <Select value={tagFilter} onValueChange={setTagFilter}>
+                  <SelectTrigger className="h-8 text-sm">
+                    <SelectValue placeholder="Tag" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="todas">Todas</SelectItem>
+                    {tags.map((t) => (
+                      <SelectItem key={t.id} value={t.id}>
+                        {t.nome}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
             <label className="flex items-center gap-2 text-xs cursor-pointer select-none">
               <Switch checked={ocultarPerdidos} onCheckedChange={setOcultarPerdidos} />
               Ocultar perdidos
@@ -479,12 +524,24 @@ export default function AdminLeads() {
           </PopoverContent>
         </Popover>
 
-        <BotaoEmBreve
-          icone={<Tags className="w-4 h-4" />}
-          dica="criar e aplicar tags nos leads (precisa da tabela de tags)."
-        >
-          Gerenciar Tags
-        </BotaoEmBreve>
+        {tagsDisponiveis ? (
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-8 gap-1.5"
+            onClick={() => setTagsAberto(true)}
+          >
+            <Tags className="w-4 h-4" />
+            Gerenciar Tags
+          </Button>
+        ) : (
+          <BotaoEmBreve
+            icone={<Tags className="w-4 h-4" />}
+            dica="o recurso de tags ainda não foi ativado no banco."
+          >
+            Gerenciar Tags
+          </BotaoEmBreve>
+        )}
 
         <Button
           variant="outline"
@@ -564,6 +621,7 @@ export default function AdminLeads() {
           <KanbanBoard
             leads={leadsVisiveis}
             ocultarPerdidos={ocultarPerdidos}
+            tagsPorLead={tagsPorLead}
             veiculosMap={veiculosMap}
             usuariosMap={usuariosMap}
             agendamentosMap={agendamentosMap}
@@ -667,6 +725,12 @@ export default function AdminLeads() {
           </>
         )}
       </div>
+      <GerenciarTagsDialog
+        aberto={tagsAberto}
+        onClose={() => setTagsAberto(false)}
+        tags={tags}
+        onChanged={recarregarTags}
+      />
     </div>
   )
 }

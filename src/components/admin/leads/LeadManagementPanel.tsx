@@ -412,7 +412,7 @@ export function LeadManagementPanel({
           </div>
 
           <FichaObservacoes lead={lead} onFieldUpdate={onFieldUpdate} />
-          <FichaTags />
+          <FichaTags leadId={lead.id} />
           <FichaTarefas leadId={lead.id} />
 
           <div
