@@ -8,7 +8,8 @@
 // 2. A trava por telefone/e-mail de `lead-dedup.ts`: se o cliente já tem lead ativo (de qualquer
 //    origem, inclusive o mesmo cliente vindo pelo e-mail E pela API), reaproveita e só anota.
 //
-// Não manda mensagem ao cliente. O lead novo dispara o aviso à equipe pela regra do banco
+// A primeira mensagem ao cliente é pedida à Clara (ai-sdr `abertura_portal`, template aprovado),
+// em ensaio até o segredo CLARA_ABERTURA_PORTAL ser "ativa". O lead novo dispara o aviso à equipe pela regra do banco
 // (aviso-lead-novo), como qualquer outro lead.
 
 import { anexarNotaContato, encontrarLeadAtivo, normalizarTelefone } from './lead-dedup.ts'
@@ -54,6 +55,25 @@ async function acharLeadAtivo(supabase: any, telefone: string, email: string | n
     if (semPais) return semPais
   }
   return email ? await encontrarLeadAtivo(supabase, { email }) : null
+}
+
+// Pede à Clara a primeira mensagem (template) ao lead novo. Nunca derruba o registro do lead: se
+// falhar, o lead já está salvo e a equipe já foi avisada. Em ensaio (padrão) a Clara não envia nada.
+async function abrirConversaClara(leadId: string): Promise<void> {
+  try {
+    const url = Deno.env.get('SUPABASE_URL')
+    const chave = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
+    if (!url || !chave) return
+    const res = await fetch(`${url}/functions/v1/ai-sdr`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${chave}` },
+      body: JSON.stringify({ action: 'abertura_portal', lead_id: leadId }),
+      signal: AbortSignal.timeout(25_000),
+    })
+    if (!res.ok) console.error('abertura_portal falhou:', res.status)
+  } catch (e) {
+    console.error('abertura_portal erro:', e instanceof Error ? e.message : e)
+  }
 }
 
 export async function registrarLeadPortal(
@@ -119,6 +139,7 @@ export async function registrarLeadPortal(
     if (error) throw new Error(`criar lead: ${error.message}`)
 
     await finalizar({ status: 'novo', lead_id: lead.id })
+    await abrirConversaClara(lead.id)
     return { status: 'novo', leadId: lead.id }
   } catch (e) {
     const erro = String(e instanceof Error ? e.message : e).slice(0, 300)
