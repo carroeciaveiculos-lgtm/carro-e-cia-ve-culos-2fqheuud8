@@ -286,3 +286,25 @@ Estado de cada veículo: tabela `olx_anuncios` (fonte da verdade; não usar a fl
 
 **Ainda não construído:** aplicar destaque, envio do lote completo (>5), retirada automática de vendidos, coluna com a URL
 do anúncio, alerta de 401 para a equipe, leitura de leads.
+
+## 15. Segunda resposta da OLX e estado do envio (09/12/2026)
+
+**Resposta do suporte da OLX [verificado: texto colado pela Adriana em 09/12/2026]:**
+- **Sem ambiente de testes:** não há sandbox nem conta de teste. Toda integração e teste é feito em produção.
+- **Leads (autoservice):** a OLX exige um endpoint **único por anunciante** (ex.: `https://dominio/olx/lead/TOKEN` ou
+  `https://TOKEN.dominio/olx/lead`), autenticação OAuth com o escopo `autoservice` e configuração/envio pela API
+  `https://apps.olx.com.br/autoservice/v1/lead`. Nosso `olx-auth` hoje pede só `autoupload`: seria preciso reautorizar.
+- **Planos:** central de ajuda da OLX (`ajuda.olx.com.br`, artigo "conheça os planos profissionais"), sem número novo.
+- **`regdate` (Autos):** o manual público **não especifica** se é o ano do modelo ou o de fabricação. Seguimos com o
+  ano do MODELO até a OLX ou um anúncio real mostrar o contrário.
+- **Chat do anúncio:** a resposta não tratou. Segue sem confirmação (webhook de chat e envio de resposta só com escopo `chat`).
+
+**Estado do envio:** 22 veículos disponíveis, todos enviados em 09/12/2026 (20 aceitos, 2 na fila quando conferido).
+Equivalências de modelo ficam em `olx-sync/montar.ts` (`equivalenciaOlx`): Strada, Saveiro, 120I (versão "A Sport 2.0
+Activeflex 16V Aut."), Tiggo 8 (versão "TXS 1.6 Turbo Tgdi AUT"), SW4 (versão da Hilux) e Evoque (versão "Evoque Prestige
+Tech 2.0 AUT 5P" do modelo "Range Rover"). A busca por placa na OLX oferece também "Evoque Prestige 2.0 Aut. 5P"
+(pré-selecionada); a Adriana decidiu manter "Prestige Tech". Fotos do R2 vão pela transformação do Cloudflare
+(`/cdn-cgi/image`, 2000x3000, JPEG q85) para caber nos 5 MB da OLX.
+
+**Becos sem saída (09/12/2026):** (1) buscar "evoque" na lista de MODELOS: não existe, é versão de "Range Rover";
+(2) mandar foto original do R2: 6 carros tinham foto acima de 5 MB; (3) reenviar anúncio já na fila: é edição, evitar.
