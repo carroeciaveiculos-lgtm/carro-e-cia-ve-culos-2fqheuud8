@@ -4,6 +4,7 @@ import { corsHeaders } from '../_shared/cors.ts'
 import { isInternalRequestAuthorized } from '../_shared/internal-auth.ts'
 import {
   AVISOS_GERAIS,
+  acharMarca,
   montarAnuncio,
   normalizar,
   type ItemCatalogo,
@@ -124,6 +125,98 @@ Deno.serve(async (req: Request) => {
       })
     }
 
+    // ── Sincronizar o catálogo (leitura na OLX, grava em olx_catalogo): baixa todas as marcas e,
+    // só para as marcas e modelos que existem no NOSSO estoque disponível, os modelos e versões.
+    // Ligação: modelo.id_pai = id da marca; versão.id_pai = "id_marca/id_modelo".
+    if (body?.action === 'catalogo_sincronizar') {
+      const { data: cred } = await admin
+        .from('olx_credenciais')
+        .select('access_token')
+        .eq('id', 1)
+        .maybeSingle()
+      if (!cred?.access_token) return json({ error: 'OLX não conectada.' }, 409)
+      const pedir = async (caminho: string): Promise<Record<string, number>> => {
+        const res = await fetch(
+          `https://apps.olx.com.br/autoupload/car_info${caminho ? '/' + caminho : ''}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ access_token: cred.access_token }),
+            signal: AbortSignal.timeout(20000),
+          },
+        )
+        if (res.status === 401) throw new Error('RECONECTAR')
+        if (!res.ok) throw new Error(`OLX HTTP ${res.status} em /car_info/${caminho}`)
+        const j = await res.json()
+        if (j?.status && j.status !== 'ok')
+          throw new Error(`OLX status ${j.status} em /car_info/${caminho}`)
+        return (j?.data ?? {}) as Record<string, number>
+      }
+      const gravar = async (tipo: string, pai: string, itens: Record<string, number>) => {
+        const linhas = Object.entries(itens).map(([nome, id]) => ({
+          tipo,
+          id_olx: String(id),
+          id_pai: pai,
+          nome,
+          atualizado_em: new Date().toISOString(),
+        }))
+        for (let k = 0; k < linhas.length; k += 500) {
+          const { error } = await admin
+            .from('olx_catalogo')
+            .upsert(linhas.slice(k, k + 500), { onConflict: 'tipo,id_olx,id_pai' })
+          if (error) throw new Error(`olx_catalogo: ${error.message}`)
+        }
+        return linhas.length
+      }
+      try {
+        const { data: nossos } = await admin
+          .from('veiculos')
+          .select('marca, modelo')
+          .eq('status', 'disponivel')
+        const todasMarcas = await pedir('')
+        const listaMarcas = Object.entries(todasMarcas).map(([nome, id]) => ({
+          nome,
+          id: String(id),
+        }))
+        const resumo = {
+          marcas: await gravar('marca', '', todasMarcas),
+          modelos: 0,
+          versoes: 0,
+          sem_marca: [] as string[],
+          sem_modelo: [] as string[],
+        }
+        const feitos = new Set<string>()
+        for (const n of nossos ?? []) {
+          const marca = acharMarca(n.marca, listaMarcas)
+          if (!marca) {
+            if (!resumo.sem_marca.includes(String(n.marca))) resumo.sem_marca.push(String(n.marca))
+            continue
+          }
+          const modelos = await pedir(marca.id)
+          if (!feitos.has(marca.id)) {
+            resumo.modelos += await gravar('modelo', marca.id, modelos)
+            feitos.add(marca.id)
+          }
+          const modelo = Object.entries(modelos).find(
+            ([nome]) => normalizar(nome) === normalizar(n.modelo),
+          )
+          if (!modelo) {
+            resumo.sem_modelo.push(`${n.marca} ${n.modelo}`)
+            continue
+          }
+          const chave = `${marca.id}/${modelo[1]}`
+          if (feitos.has(chave)) continue
+          feitos.add(chave)
+          resumo.versoes += await gravar('versao', chave, await pedir(chave))
+        }
+        return json({ ok: true, ...resumo })
+      } catch (e) {
+        if (e instanceof Error && e.message === 'RECONECTAR')
+          return json({ ok: false, reconectar: true }, 200)
+        throw e
+      }
+    }
+
     if (body?.action !== 'ensaio') return json({ error: 'Ação inválida' }, 400)
 
     const ids: string[] = Array.isArray(body.veiculo_ids)
@@ -178,10 +271,12 @@ Deno.serve(async (req: Request) => {
 
     const resultados = []
     for (const v of (veiculos ?? []) as VeiculoOlx[]) {
-      const marca = marcas.find((m) => normalizar(m.nome) === normalizar(v.marca))
+      const marca = acharMarca(v.marca, marcas)
       const modelos = marca ? await filhos('modelo', marca.id_olx, cacheModelos) : []
       const modelo = modelos.find((m) => normalizar(m.nome) === normalizar(v.modelo))
-      const versoes = modelo ? await filhos('versao', modelo.id_olx, cacheVersoes) : []
+      const versoes = modelo
+        ? await filhos('versao', `${marca!.id_olx}/${modelo.id_olx}`, cacheVersoes)
+        : []
 
       const r = montarAnuncio(v, {
         idCurto: idCurtoPorVeiculo.get(v.id) ?? null,
