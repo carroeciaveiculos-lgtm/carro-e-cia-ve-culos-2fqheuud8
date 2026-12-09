@@ -313,3 +313,5 @@ o escopo deste pedido.
 Não existe documentação de API (Swagger/OpenAPI/webhooks documentados) em
 nenhum lugar do painel hoje — a seção "Área de Ajuda" no menu novo
 (`/admin/ajuda`) vai precisar dessa parte construída do zero, não é reorganização de algo que já existe.
+
+**Atualização 08/12/2026:** artigos novos na Central de Ajuda — ✅ "Entender a nota e a temperatura do lead (frio, morno, quente)", ✅ "Gerar o Resumo com IA de um lead" (Vendas → Leads) e ✅ "Conectar a conta da OLX ao sistema (Portais)" (Estoque/Portais). Escritos a partir do código; **sem teste logado** na tela. O artigo da OLX só vale na prática quando a OLX liberar as credenciais.

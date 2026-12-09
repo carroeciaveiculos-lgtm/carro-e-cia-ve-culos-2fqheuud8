@@ -30,6 +30,7 @@ REGRA: não leia este arquivo inteiro. Leia o índice, escolha o bloco, use offs
   validade/refresh do token; leads por API pedem escopo `autoservice`, endereço por anunciante e homologação.
 - Becos sem saída: `developers.olx.com.br` dá 403 para leitura automática (usar Chrome); cuidado com CRLF×LF ao formatar.
 - Nenhum lead da OLX entrou até 08/12 (caixa de e-mail ok: 16 lidos, 0 de portal em 6 h). Detalhe: `PROXIMA_SESSAO.md`.
+- Limpeza (08/12, autorizada): `PROXIMA_SESSAO.md` enxugado (histórico em `docs/historico-proxima-sessao-ate-02-12-2026.md`); artigos da Central de Ajuda (nota/temperatura, Resumo com IA, Conectar OLX); "mais de 20 anos" → "25 anos" só nos 2 posts do blog (`20261209005144`; os outros "20 anos" do banco ficaram de fora de propósito — lista em `PROXIMA_SESSAO.md`).
 
 ## [07/12/2026, noite] Skalo desligado; portais em publicação; 1º anúncio [CLARA] no ar
 
