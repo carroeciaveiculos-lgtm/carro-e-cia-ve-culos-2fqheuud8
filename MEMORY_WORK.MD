@@ -1,7 +1,7 @@
 # ÍNDICE — MEMORY_WORK Carro e Cia
 
 > ESTADO ATUAL: leia `PROXIMA_SESSAO.md` primeiro. Este arquivo é histórico.
-> Última sessão registrada: 07/12/2026.
+> Última sessão registrada: 08/12/2026.
 
 | Bloco | Conteúdo |
 |---|---|
@@ -16,6 +16,20 @@ REGRA: não leia este arquivo inteiro. Leia o índice, escolha o bloco, use offs
 ---
 
 # Memória de trabalho — Carro e Cia
+
+## [08/12/2026] Capa da home, login/senha, nota do lead e preparação da OLX (PRs #81–#87)
+
+- Mesclados e verificados no site: #81 senha só com símbolos da Auth; #82 nota/temperatura como no Skalo + "Resumo com IA"
+  (`resumir-lead`) + texto do anúncio à Clara; #83 capa de consignação na home e "25 anos"; #84 link "Esqueci minha senha"
+  no login; #85 erros de senha da "Nova Senha" em português; #86 `docs/olx-integracao.md`; #87 preparação da OLX.
+- OLX (só preparação, nada enviado à OLX): tabelas `olx_credenciais`/`olx_anuncios`/`olx_catalogo` (`20261209000439`),
+  função `olx-auth` (OAuth com `state`; token só service role) e bloco "Conectar OLX" em Portais. Faltam: credenciais da OLX
+  (registro enviado pela Adriana; 2º e-mail p/ `autoservice` enviado por ela em 08/12, sem resposta ainda), `olx-sync`, mapeamento
+  marca/modelo/versão, artigo da Central de Ajuda. Suporte da OLX: `suporteintegrador@olxbr.com`.
+- Fatos: a API da OLX só aceita plano Empresa; id do anúncio ≤ 19 caracteres (UUID não serve); a documentação não cita
+  validade/refresh do token; leads por API pedem escopo `autoservice`, endereço por anunciante e homologação.
+- Becos sem saída: `developers.olx.com.br` dá 403 para leitura automática (usar Chrome); cuidado com CRLF×LF ao formatar.
+- Nenhum lead da OLX entrou até 08/12 (caixa de e-mail ok: 16 lidos, 0 de portal em 6 h). Detalhe: `PROXIMA_SESSAO.md`.
 
 ## [07/12/2026, noite] Skalo desligado; portais em publicação; 1º anúncio [CLARA] no ar
 

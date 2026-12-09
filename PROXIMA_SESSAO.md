@@ -1,7 +1,40 @@
 # Próxima sessão — Carro e Cia Veículos
 
-Atualizado em: 07/12/2026 (noite)
-Substitui: 03/12/2026
+Atualizado em: 08/12/2026 (noite)
+Substitui: 07/12/2026 (noite)
+
+## SESSÃO 08/12/2026 — capa da home, login, senha, Resumo com IA e preparação da OLX (PRs #81–#87)
+
+- **No ar e verificado (08/12, site `www.carroeciamotors.com.br` 200 em `/`, `/estoque`, `/admin/login`):**
+  #81 senha só com os símbolos que a Auth aceita; #82 nota/temperatura do lead como no Skalo + `resumir-lead` ("Resumo com IA")
+  + texto do anúncio passado à Clara; #83 capa de consignação na home (imagem nova, nome novo = cache imutável de 1 ano) e
+  "25 anos" nos textos da loja; #84 link "Esqueci minha senha / Recuperar acesso" visível no login + artigo da Central de Ajuda;
+  #85 erros de senha da tela "Nova Senha" em português (`friendly-error.ts`); #86 `docs/olx-integracao.md`; #87 preparação da OLX.
+- **OLX — estado:** só PREPARAÇÃO. Tabelas `olx_credenciais` (token, só service role), `olx_anuncios`, `olx_catalogo` (migration
+  `20261209000439`), função `olx-auth` (retorno do OAuth + painel, só `admin_master`/`gerente`, confere `state`) e bloco
+  "Conectar OLX" em Admin → Portais → OLX. **Nada é enviado à OLX; `olx-sync` (envio dos veículos) NÃO existe.**
+  Decisões da Adriana (08/12): telefone do anúncio `34997384177` (Clara), CEP `38022200`, aprovação dela só no início
+  (1 carro de teste, depois o lote). Detalhes e fatos oficiais: `docs/olx-integracao.md` (seções 3, 8 e 11).
+- **Quem faz o quê agora (OLX):** a Adriana ENVIOU o 1º e-mail de registro do aplicativo (escopo `autoupload`). **O 2º e-mail
+  (pedir também `autoservice`, para leads por API, e perguntar validade do token; rascunho na seção 11) foi ENVIADO pela
+  Adriana em 08/12 (informado por ela no chat; sem resposta da OLX até agora).** Destinatário: `suporteintegrador@olxbr.com`. Quando a OLX devolver `client_id` e chave, a Adriana
+  cadastra `OLX_CLIENT_ID` e `OLX_CLIENT_SECRET` como segredos no Supabase (nunca no chat) e avisa; aí testar o botão.
+- **Leads da OLX:** continuam por e-mail (`portais-email-leads`, a cada 5 min; ensaio de 08/12: 16 e-mails lidos, 0 de portal
+  nas últimas 6 h). **Nenhum lead da OLX entrou até 08/12** — o modelo do e-mail da OLX nunca foi testado. API de leads
+  (escopo `autoservice`, endereço por anunciante, homologação) fica para a etapa 2.
+- **NÃO testado:** o bloco OLX na tela (precisa de login admin); e-mail real de redefinição de senha de ponta a ponta; toast de
+  erro da "Nova Senha" na tela real; "Resumo com IA" e Clara com texto de anúncio logada; caminho completo do OAuth da OLX.
+- **Becos sem saída novos:** `developers.olx.com.br` dá 403 para leitura automática (usar o Chrome); a ferramenta do Chrome
+  esconde/trunca texto com `=`, `&`, `?` (trocar por outro símbolo antes de exibir) e o e-mail de suporte parecia "protegido"
+  só por isso; `bun run format`/`oxfmt` pode trocar CRLF por LF — formatar só os arquivos tocados.
+- **Pendências abertas (sem data de fechamento):** renomear o arquivo local `20261208123700_cron_score_leads.sql` para
+  `20261208131424_cron_score_leads.sql` (versão real no banco; pedir autorização); artigo da Central de Ajuda do botão
+  "Conectar OLX" (escrever quando o botão funcionar) e artigos de nota/temperatura/Resumo com IA; trocar "20 → 25 anos" nos
+  2 posts do blog e em `brain_ia_settings` (dado no banco, pedir explícito); 2 textos em inglês residuais em "Criar usuário"
+  (opcional); filtro "ocultar perdidos/importados" no Kanban; 4 templates `atendimento_*` sim/não; 20 rascunhos da Meta;
+  Fase 2 (Clara escreve primeiro em leads ML/NaPista); prompt "Adriana" e desligar `clara-retomada-cron` de 2 h (só com
+  "autorizo" específico); histórico `lead_eventos` na tela; investigar por que Google Ads/OLX não entregam leads.
+- **Hash de referência (conferir com `git log --oneline -1`):** `main` estava em `a08d37b` (merge do PR #87) ao escrever esta nota.
 
 ## SESSÃO 07/12/2026 (noite) — Skalo desligado hoje; portais e anúncios passando para o site
 
