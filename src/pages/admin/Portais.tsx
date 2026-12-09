@@ -40,6 +40,7 @@ import { ConversionMonitor } from '@/components/admin/portais/ConversionMonitor'
 import { PlatformSyncPanel } from '@/components/admin/portais/PlatformSyncPanel'
 import { ContadoresModalidadePanel } from '@/components/admin/portais/ContadoresModalidadePanel'
 import { NapistaCatalogPanel } from '@/components/admin/portais/NapistaCatalogPanel'
+import { OlxConexaoPanel } from '@/components/admin/portais/OlxConexaoPanel'
 import {
   Accordion,
   AccordionItem,
@@ -878,6 +879,11 @@ export default function Portais() {
                     flag interna, não avisa a plataforma. Nenhum anúncio é criado, atualizado ou
                     removido lá de verdade.
                   </p>
+                  {p.slug === 'olx' && (
+                    <div className="border-t pt-4 mt-4">
+                      <OlxConexaoPanel />
+                    </div>
+                  )}
                 </AccordionContent>
               </AccordionItem>
             ))}

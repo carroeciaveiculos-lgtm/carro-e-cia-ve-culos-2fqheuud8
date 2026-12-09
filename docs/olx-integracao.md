@@ -168,7 +168,54 @@ campos entre colchetes e confirmar a URI de retorno (seção 5, item 4) com o de
 - [ ] OLX: devolver `client_id` e chave secreta
 - [ ] Adriana: guardar os segredos no Supabase
 - [x] Decidir regra de publicação, telefone e CEP (seção 5, itens 5 e 6): decidido em 08/12/2026
-- [ ] Construir `olx-auth`, tabelas e `olx-sync` (seção 7), com modo de ensaio
+- [x] `olx-auth`, tabelas e botão "Conectar OLX" (preparação, 08/12/2026)
+- [ ] Construir `olx-sync` (seção 7), com modo de ensaio
 - [ ] Autorizar a conexão OAuth com o login da loja
 - [ ] Teste com **1 veículo**, conferido no site da OLX
 - [ ] Artigo na Central de Ajuda
+
+## 11. Preparação construída (08/12/2026) e leads
+
+**Construído (sem enviar nada à OLX):** tabelas `olx_credenciais` (token; RLS sem policy, só service role),
+`olx_anuncios` (id curto ↔ veículo ↔ status) e `olx_catalogo`; função `olx-auth` (GET = retorno do login com
+conferência de `state`; POST = painel, só `admin_master`/`gerente`); componente `OlxConexaoPanel` na página Portais
+(dentro do bloco da OLX). Segredos esperados: `OLX_CLIENT_ID`, `OLX_CLIENT_SECRET` e, opcional, `OLX_SCOPE`
+(padrão `autoupload`; vários separados por espaço). A função devolve erro em português enquanto os segredos
+não existirem.
+
+**Fatos novos da documentação oficial (lida em 08/12/2026, `developers.olx.com.br/anuncio/api/oauth.html` e `/lead/*`):**
+
+| Fato | Fonte |
+| --- | --- |
+| Troca do código: `POST https://auth.olx.com.br/oauth/token`, corpo `application/x-www-form-urlencoded` com `code`, `client_id`, `client_secret`, `redirect_uri`, `grant_type=authorization_code` | `/anuncio/api/oauth.html` |
+| A resposta traz **só** `access_token` e `token_type`. **A documentação não cita refresh token nem validade.** Perguntar à OLX | `/anuncio/api/oauth.html` |
+| `scope` aceita vários valores **separados por espaço** | `/anuncio/api/oauth.html` |
+| **Leads pela API exigem o escopo `autoservice`** (diferente do `autoupload` de estoque) | `/lead/how_to.html` |
+| Leads: configurar a URL com `POST https://apps.olx.com.br/autoservice/v1/lead` (`Authorization: Bearer`, corpo `{url, token?}`); consultar/alterar/excluir em `/autoservice/v1/lead/:id` | `/lead/how_to.html` |
+| Cada lead chega por POST JSON: `source` (whatsapp, telefone, chat, financing, olx), `adId` (id no nosso sistema; vazio = anúncio feito direto no portal), `listId`, `linkAd`, `name`, `email`, `phone`, `message`, `createdAt`, `adsInfo`, `buyerHistory` | `/lead/leads.html` |
+| A OLX exige **um endereço único por anunciante** e faz **homologação**: endereço de teste pronto, um anunciante OLX que use o sistema e o CNPJ dele | `/lead/how_to.html`, `/lead/support.html` |
+| Leads de chat chegam só como aviso; responder exige o portal da OLX | `/lead/home.html` |
+
+**Decisão (08/12/2026):** os leads continuam por **e-mail** (`portais-email-leads`, já lê remetentes `olx.com.br`;
+**nenhum e-mail da OLX chegou até esta data**, então o modelo do e-mail nunca foi testado). A API de leads fica para
+a **etapa 2**, depois do envio de estoque. Pedir o escopo `autoservice` já agora evita registrar o aplicativo de novo.
+
+### Rascunho do 2º e-mail à OLX (NÃO ENVIADO)
+
+> **Assunto:** Pedido de escopo adicional no aplicativo "Carro e Cia - Sincronizacao de Estoque"
+>
+> Olá, equipe de integração da OLX,
+>
+> Enviamos em [data] o registro do aplicativo **Carro e Cia - Sincronizacao de Estoque** (TRANSLUGA ADMINISTRACAO
+> DE VEICULOS LTDA, CNPJ 10.196.974/0001-46), com o escopo `autoupload`. Gostaríamos de **incluir também o escopo
+> `autoservice`** no mesmo aplicativo, para configurarmos o envio de leads pela API.
+>
+> Aproveitamos para pedir três esclarecimentos:
+>
+> 1. **O access_token tem prazo de validade?** A documentação mostra apenas `access_token` e `token_type` na resposta
+>    da troca de código. Existe refresh token ou renovação? Se o token expirar, como devemos renová-lo?
+> 2. **Homologação de leads:** além de um endereço de teste e do CNPJ do anunciante, há mais algum requisito?
+> 3. Há **ambiente de testes** para a importação de anúncios antes de publicar na conta real?
+>
+> Obrigado,
+> [nome de quem assina] — Carro e Cia Veículos
