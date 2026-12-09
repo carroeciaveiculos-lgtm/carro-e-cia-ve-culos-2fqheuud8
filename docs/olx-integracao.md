@@ -258,3 +258,31 @@ Chrome da Adriana. **A leitura automática (WebFetch) dá HTTP 403 nessas págin
 - **Validação de placa (Autos):** `-4` com `INVALID_PLATE` quando a placa não existe no catálogo de autos ou o serviço está fora do ar.
 - Catálogo (confirmado em produção com o token): `POST /autoupload/car_info[/{marca}[/{modelo}]]` devolve `{"data": {"nome": id}, "status": "ok"}`.
 - Ainda em aberto: `regdate` (ano do modelo ou de fabricação), plano/limite de vagas, ambiente de testes, homologação de leads.
+
+## 14. Plano da loja, saldo, destaque e envio (09/12/2026)
+
+**Plano (informado pela Adriana em 09/12/2026; ela confirmou também que a conta está habilitada para a API; ainda não
+vi isso por escrito da OLX):** **Plus Empresa**, 30 anúncios básicos de veículos, com 6 anúncios em "destaque ouro".
+O `olx-sync` usa `LIMITE_PLANO = 30` e **publica os mais novos no estoque primeiro** (`entrada_estoque_em`, decisão dela).
+
+**Páginas lidas no navegador (09/12/2026):**
+- Saldo e limites: `GET https://apps.olx.com.br/autoupload/balance` com `Authorization: Bearer <access_token>`. Devolve `name` (plano), `ads {performed, available, total}`, `bumps {plan, additional}` e datas de renovação. `410` = plano sem controle de limite.
+- Destaque ("bump", volta ao topo): `PUT https://apps.olx.com.br/autoupload/v1/bump/ad/{list_id}` com `Bearer`. `403` sem saldo, `404` anúncio não achado, `422` já aplicado (só reaplica depois de 7 dias). Precisa do `list_id`, que só existe depois de o anúncio ser **aceito**.
+- **Não encontrei na API nada chamado "destaque ouro".** A API fala em "bump"/"Destaques Pro". Se o "ouro" for outro produto, pode ser só pelo painel da OLX. **A confirmar com a OLX.**
+- Status da importação: `POST /autoupload/import/{token}` com `{access_token}` no corpo. `autoupload_status` done/pending; por anúncio `status` pending/queued/accepted/refused/error, `list_id`, `url` (leva alguns minutos para aparecer no site) e `image_errors`. O token de importação vale 7 dias. Mensagens de recusa incluem `NOT_ENOUGH_AD_SLOTS`, `REFUSED_SUSPECT_DUPLICATES` e `REFUSED_SUSPECT_AUTOS`.
+
+**Ações do `olx-sync`:**
+
+| Ação | Muda a OLX? | O que faz |
+| --- | --- | --- |
+| `ensaio` | não | Monta e valida (mais novo primeiro; marca `dentro_do_limite` até 30) |
+| `saldo` | não | Lê plano e vagas |
+| `status` | não (grava em `olx_anuncios`) | Consulta a importação e atualiza aceito/recusado/erro, `list_id` |
+| `publicar` | **sim** | Exige `confirmar:true` e `veiculo_ids` (máx. 5 na fase de teste). Só envia o que passou no ensaio (com fotos conferidas) e se houver vaga |
+| `remover` | **sim** | `delete` do mesmo `id`. Exige `confirmar:true` e `veiculo_ids` |
+
+Estado de cada veículo: tabela `olx_anuncios` (fonte da verdade; não usar a flag `publicado_olx`). Eventos em
+`logs_integracao` (portal `olx_sync`). 401 da OLX = "reconectar" (não há refresh token).
+
+**Ainda não construído:** aplicar destaque, envio do lote completo (>5), retirada automática de vendidos, coluna com a URL
+do anúncio, alerta de 401 para a equipe, leitura de leads.

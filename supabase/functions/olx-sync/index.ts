@@ -7,22 +7,35 @@ import {
   acharMarca,
   montarAnuncio,
   normalizar,
+  traduzirStatusOlx,
   type ItemCatalogo,
   type VeiculoOlx,
 } from './montar.ts'
 
 // Sincronização do estoque com a OLX (Autos). Ver docs/olx-integracao.md.
 //
-// ETAPA ATUAL (09/12/2026): SÓ O MODO DE ENSAIO. Monta e valida o anúncio de cada veículo
-// exatamente como seria enviado, mas NÃO envia nada à OLX, NÃO lê o token e NÃO grava em
-// nenhuma tabela. Serve para a Adriana ver, antes de publicar, o que está pronto e o que falta.
-//
 // Ações:
-//   { action: 'ensaio', veiculo_ids?: string[], checar_fotos?: boolean }
+//   ensaio            monta e valida SEM enviar nada (não lê o token, não grava)  {veiculo_ids?, checar_fotos?}
+//   saldo             lê plano e vagas na OLX (somente leitura)
+//   status            consulta o status das importações e atualiza olx_anuncios (leitura na OLX)
+//   publicar | remover  MUDAM a OLX: exigem confirmar:true e veiculo_ids explícitos (máx. 5 por envio
+//                     na fase de teste); publicar só envia o que passou no ensaio e confere as vagas
+// Plano da loja: Plus Empresa, 30 anúncios (LIMITE_PLANO). Ordem do lote: mais novo no estoque primeiro.
 //
 // Autenticação (verify_jwt = false no config.toml, validado aqui dentro, padrão do projeto):
 //   • chamada interna: header x-internal-secret; ou
 //   • painel: sessão de usuário com nível admin_master ou gerente.
+
+type Admin = ReturnType<typeof createClient>
+// Plano Plus Empresa da loja (informado pela Adriana em 09/12/2026): 30 anúncios básicos.
+const LIMITE_PLANO = 30
+// Fase de teste: o envio real só aceita poucos veículos por chamada, sempre com IDs explícitos.
+const MAX_POR_ENVIO = 5
+
+const idsDe = (body: { veiculo_ids?: unknown }): string[] =>
+  Array.isArray(body?.veiculo_ids)
+    ? body.veiculo_ids.filter((x: unknown) => typeof x === 'string' && UUID.test(x)).slice(0, 50)
+    : []
 
 const NIVEIS_PERMITIDOS = ['admin_master', 'gerente']
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -59,6 +72,382 @@ async function conferirFotos(urls: string[]): Promise<string[]> {
     }
   }
   return problemas
+}
+
+// Monta (e valida) os anúncios de uma lista de veículos, ou de todos os disponíveis (mais novos
+// primeiro). É o MESMO código para o ensaio e para o envio: o que se ensaia é o que se envia.
+async function montarLote(admin: Admin, ids: string[], checarFotos: boolean) {
+  // ── Veículos: os informados, ou todos os disponíveis ──
+  let consulta = admin
+    .from('veiculos')
+    .select(COLUNAS_VEICULO)
+    .order('entrada_estoque_em', { ascending: false, nullsFirst: false })
+    .order('created_at', { ascending: false })
+    .limit(100)
+  consulta = ids.length ? consulta.in('id', ids) : consulta.eq('status', 'disponivel')
+  const { data: veiculos, error: erroVeiculos } = await consulta
+  if (erroVeiculos) throw new Error(`veiculos: ${erroVeiculos.message}`)
+
+  // ── Ligação já existente (id curto do anúncio) e catálogo da OLX ──
+  const { data: ligacoes } = await admin
+    .from('olx_anuncios')
+    .select('veiculo_id, id')
+    .in(
+      'veiculo_id',
+      (veiculos ?? []).map((v: { id: string }) => v.id),
+    )
+  const idCurtoPorVeiculo = new Map<string, number>(
+    (ligacoes ?? []).map((l: { veiculo_id: string; id: number }) => [l.veiculo_id, l.id]),
+  )
+
+  const { data: marcasDb } = await admin
+    .from('olx_catalogo')
+    .select('tipo, id_olx, id_pai, nome')
+    .eq('tipo', 'marca')
+  const marcas = (marcasDb ?? []) as ItemCatalogo[]
+  const cacheModelos = new Map<string, ItemCatalogo[]>()
+  const cacheVersoes = new Map<string, ItemCatalogo[]>()
+  const filhos = async (
+    tipo: 'modelo' | 'versao',
+    pai: string,
+    cache: Map<string, ItemCatalogo[]>,
+  ) => {
+    if (!cache.has(pai)) {
+      const { data } = await admin
+        .from('olx_catalogo')
+        .select('tipo, id_olx, id_pai, nome')
+        .eq('tipo', tipo)
+        .eq('id_pai', pai)
+      cache.set(pai, (data ?? []) as ItemCatalogo[])
+    }
+    return cache.get(pai)!
+  }
+
+  const resultados = []
+  for (const v of (veiculos ?? []) as VeiculoOlx[]) {
+    const marca = acharMarca(v.marca, marcas)
+    const modelos = marca ? await filhos('modelo', marca.id_olx, cacheModelos) : []
+    const modelo = modelos.find((m) => normalizar(m.nome) === normalizar(v.modelo))
+    const versoes = modelo
+      ? await filhos('versao', `${marca!.id_olx}/${modelo.id_olx}`, cacheVersoes)
+      : []
+
+    const r = montarAnuncio(v, {
+      idCurto: idCurtoPorVeiculo.get(v.id) ?? null,
+      marcas,
+      modelos,
+      versoes,
+    })
+    if (checarFotos) {
+      const falhas = await conferirFotos(r.anuncio.images as string[])
+      if (falhas.length) {
+        r.problemas.push(...falhas)
+        r.ok = false
+      }
+    }
+    resultados.push({
+      veiculo_id: v.id,
+      posicao: resultados.length + 1,
+      dentro_do_limite: resultados.length + 1 <= LIMITE_PLANO,
+      titulo: [v.marca, v.modelo, v.versao, v.ano_modelo].filter(Boolean).join(' '),
+      ok: r.ok,
+      problemas: r.problemas,
+      avisos: r.avisos,
+      sugestoes_versao: r.sugestoes_versao,
+      anuncio: r.anuncio,
+    })
+  }
+  return { resultados, marcas }
+}
+
+// ── Ações que falam com a OLX usando o token: saldo, publicar, status, remover ──────────────
+const OLX = 'https://apps.olx.com.br/autoupload'
+const UA = 'Mozilla/5.0 (compatible; CarroECiaSync/1.0)'
+
+const registrar = (
+  admin: Admin,
+  veiculo_id: string | null,
+  status: 'sucesso' | 'error',
+  dados: Record<string, unknown>,
+) =>
+  admin
+    .from('logs_integracao')
+    .insert({ veiculo_id, portal: 'olx_sync', status, payload_erro: dados })
+
+const reconectar = () =>
+  json({
+    ok: false,
+    reconectar: true,
+    mensagem:
+      'A OLX recusou o token (401). Reconecte a OLX em /admin/portais; a OLX não renova o token sozinha.',
+  })
+
+async function acaoOlx(admin: Admin, body: Record<string, unknown>): Promise<Response> {
+  const { data: cred } = await admin
+    .from('olx_credenciais')
+    .select('access_token')
+    .eq('id', 1)
+    .maybeSingle()
+  const token = cred?.access_token as string | undefined
+  if (!token) return json({ error: 'OLX não conectada.' }, 409)
+
+  const acao = String(body.action)
+  const ids = idsDe(body as { veiculo_ids?: unknown })
+
+  // ── Saldo e plano (leitura) ──
+  if (acao === 'saldo') {
+    const res = await fetch(`${OLX}/balance`, {
+      headers: { Authorization: `Bearer ${token}`, 'User-Agent': UA },
+      signal: AbortSignal.timeout(20000),
+    })
+    if (res.status === 401) return reconectar()
+    const j = await res.json().catch(() => ({}))
+    return json({
+      http: res.status,
+      plano: j?.name ?? null,
+      anuncios: j?.ads ?? null,
+      destaques: j?.bumps ?? null,
+      proxima_renovacao: j?.next_renew_date ?? null,
+      erro: res.ok ? null : (j?.message ?? j?.reason ?? 'erro'),
+    })
+  }
+
+  // ── Consulta de status da importação (leitura) → atualiza olx_anuncios ──
+  if (acao === 'status') {
+    let q = admin
+      .from('olx_anuncios')
+      .select('id, veiculo_id, status, import_token')
+      .not('import_token', 'is', null)
+    q = ids.length ? q.in('veiculo_id', ids) : q.in('status', ['pendente', 'enviado'])
+    const { data: linhas } = await q.limit(100)
+    const porToken = new Map<string, typeof linhas>()
+    for (const l of linhas ?? []) {
+      const arr = porToken.get(l.import_token as string) ?? []
+      arr.push(l)
+      porToken.set(l.import_token as string, arr)
+    }
+    const saida: Record<string, unknown>[] = []
+    for (const [tk, grupo] of porToken) {
+      const res = await fetch(`${OLX}/import/${tk}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'User-Agent': UA },
+        body: JSON.stringify({ access_token: token }),
+        signal: AbortSignal.timeout(20000),
+      })
+      if (res.status === 401) return reconectar()
+      if (!res.ok) {
+        for (const l of grupo ?? [])
+          saida.push({
+            veiculo_id: l.veiculo_id,
+            http: res.status,
+            aviso: 'Consulta recusada (token de importação vale 7 dias).',
+          })
+        continue
+      }
+      const j = await res.json().catch(() => ({}))
+      for (const l of grupo ?? []) {
+        const t = traduzirStatusOlx(j?.ads?.[String(l.id)])
+        if (!t) {
+          saida.push({
+            veiculo_id: l.veiculo_id,
+            status: l.status,
+            aviso: 'OLX ainda não listou este anúncio.',
+          })
+          continue
+        }
+        await admin
+          .from('olx_anuncios')
+          .update({
+            status: t.status,
+            list_id: t.list_id,
+            erro: t.erro,
+            ultima_sincronizacao: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+          })
+          .eq('id', l.id)
+        await registrar(
+          admin,
+          l.veiculo_id,
+          t.status === 'recusado' || t.status === 'erro' ? 'error' : 'sucesso',
+          {
+            etapa: 'status',
+            olx: t.status,
+            list_id: t.list_id,
+            erro: t.erro,
+          },
+        )
+        saida.push({
+          veiculo_id: l.veiculo_id,
+          status: t.status,
+          list_id: t.list_id,
+          url: t.url,
+          erro: t.erro,
+        })
+      }
+    }
+    return json({ ok: true, veiculos: saida })
+  }
+
+  // ── A partir daqui são ações que MUDAM a OLX: exigem confirmação explícita e IDs explícitos ──
+  if (body.confirmar !== true)
+    return json({ error: 'Ação que muda a OLX: envie confirmar: true.' }, 400)
+  if (!ids.length)
+    return json({ error: 'Informe veiculo_ids. O envio em lote ainda não foi liberado.' }, 400)
+  if (ids.length > MAX_POR_ENVIO)
+    return json({ error: `Fase de teste: no máximo ${MAX_POR_ENVIO} veículos por envio.` }, 400)
+
+  const enviar = async (adList: Record<string, unknown>[]) => {
+    const res = await fetch(`${OLX}/import`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json; charset=UTF-8', 'User-Agent': UA },
+      body: JSON.stringify({ access_token: token, ad_list: adList }),
+      signal: AbortSignal.timeout(60000),
+    })
+    const j = await res.json().catch(() => ({}))
+    return { http: res.status, ...j } as {
+      http: number
+      token?: string | null
+      statusCode?: number
+      statusMessage?: string
+      errors?: unknown[]
+    }
+  }
+
+  // ── Remover (delete) ──
+  if (acao === 'remover') {
+    const { data: linhas } = await admin
+      .from('olx_anuncios')
+      .select('id, veiculo_id, status')
+      .in('veiculo_id', ids)
+      .in('status', ['aceito', 'enviado'])
+    if (!linhas?.length)
+      return json({ error: 'Nenhum destes veículos está publicado na OLX.' }, 404)
+    const r = await enviar(linhas.map((l) => ({ id: String(l.id), operation: 'delete' })))
+    if (r.http === 401) return reconectar()
+    const okEnvio = r.statusCode === 0 && r.token
+    for (const l of linhas) {
+      await admin
+        .from('olx_anuncios')
+        .update(
+          okEnvio
+            ? {
+                import_token: r.token,
+                import_token_em: new Date().toISOString(),
+                status: 'enviado',
+                erro: null,
+              }
+            : { erro: JSON.stringify(r.errors ?? r.statusMessage ?? r).slice(0, 500) },
+        )
+        .eq('id', l.id)
+      await registrar(admin, l.veiculo_id, okEnvio ? 'sucesso' : 'error', {
+        etapa: 'remover',
+        statusCode: r.statusCode,
+        statusMessage: r.statusMessage,
+      })
+    }
+    return json({
+      ok: Boolean(okEnvio),
+      statusCode: r.statusCode ?? null,
+      statusMessage: r.statusMessage ?? null,
+      errors: r.errors ?? [],
+      proximo_passo: okEnvio ? 'Consulte a ação status para confirmar a remoção.' : null,
+    })
+  }
+
+  // ── Publicar ──
+  if (acao === 'publicar') {
+    // 1) Garante a ligação (id curto) de cada veículo, sem mexer em quem já existe
+    await admin.from('olx_anuncios').upsert(
+      ids.map((veiculo_id) => ({ veiculo_id })),
+      { onConflict: 'veiculo_id', ignoreDuplicates: true },
+    )
+    // 2) Monta e valida com a MESMA lógica do ensaio (inclui conferir as fotos)
+    const { resultados } = await montarLote(admin, ids, true)
+    const prontos = resultados.filter((r) => r.ok)
+    const barrados = resultados
+      .filter((r) => !r.ok)
+      .map((r) => ({ veiculo_id: r.veiculo_id, titulo: r.titulo, problemas: r.problemas }))
+    if (!prontos.length) return json({ ok: false, enviou_para_olx: false, barrados })
+
+    // 3) Confere as vagas do plano antes de enviar (quem já está publicado é edição e não gasta vaga)
+    const { data: jaNaOlx } = await admin
+      .from('olx_anuncios')
+      .select('veiculo_id')
+      .in(
+        'veiculo_id',
+        prontos.map((r) => r.veiculo_id),
+      )
+      .in('status', ['aceito', 'enviado'])
+    const novos = prontos.length - (jaNaOlx?.length ?? 0)
+    const bal = await fetch(`${OLX}/balance`, {
+      headers: { Authorization: `Bearer ${token}`, 'User-Agent': UA },
+      signal: AbortSignal.timeout(20000),
+    })
+    if (bal.status === 401) return reconectar()
+    const balJson = await bal.json().catch(() => ({}))
+    const disponiveis = Number(balJson?.ads?.available)
+    if (bal.ok && Number.isFinite(disponiveis) && novos > disponiveis)
+      return json({
+        ok: false,
+        enviou_para_olx: false,
+        erro: `Plano sem vaga: ${novos} novo(s) para ${disponiveis} vaga(s).`,
+        plano: balJson?.name ?? null,
+      })
+    if (!bal.ok && bal.status !== 410)
+      return json({
+        ok: false,
+        enviou_para_olx: false,
+        erro: `Não consegui conferir o saldo (HTTP ${bal.status}); nada foi enviado.`,
+      })
+
+    // 4) Envia
+    const r = await enviar(prontos.map((p) => p.anuncio as Record<string, unknown>))
+    if (r.http === 401) return reconectar()
+    const okEnvio = r.statusCode === 0 && Boolean(r.token)
+    const agora = new Date().toISOString()
+    for (const p of prontos) {
+      await admin
+        .from('olx_anuncios')
+        .update(
+          okEnvio
+            ? {
+                status: 'enviado',
+                import_token: r.token,
+                import_token_em: agora,
+                erro: null,
+                ultima_sincronizacao: agora,
+                updated_at: agora,
+              }
+            : {
+                status: 'erro',
+                erro: JSON.stringify(r.errors ?? r.statusMessage ?? r).slice(0, 500),
+                ultima_sincronizacao: agora,
+                updated_at: agora,
+              },
+        )
+        .eq('veiculo_id', p.veiculo_id)
+      await registrar(admin, p.veiculo_id, okEnvio ? 'sucesso' : 'error', {
+        etapa: 'publicar',
+        statusCode: r.statusCode,
+        statusMessage: r.statusMessage,
+        errors: r.errors,
+      })
+    }
+    return json({
+      ok: okEnvio,
+      enviou_para_olx: true,
+      statusCode: r.statusCode ?? null,
+      statusMessage: r.statusMessage ?? null,
+      errors: r.errors ?? [],
+      enviados: okEnvio ? prontos.map((p) => ({ veiculo_id: p.veiculo_id, titulo: p.titulo })) : [],
+      barrados,
+      proximo_passo: okEnvio
+        ? 'Aguarde alguns minutos e rode a ação status para ver aceito/recusado e o link do anúncio.'
+        : null,
+    })
+  }
+
+  return json({ error: 'Ação inválida' }, 400)
 }
 
 Deno.serve(async (req: Request) => {
@@ -217,90 +606,14 @@ Deno.serve(async (req: Request) => {
       }
     }
 
+    if (['saldo', 'publicar', 'status', 'remover'].includes(body?.action))
+      return await acaoOlx(admin, body)
+
     if (body?.action !== 'ensaio') return json({ error: 'Ação inválida' }, 400)
 
-    const ids: string[] = Array.isArray(body.veiculo_ids)
-      ? body.veiculo_ids.filter((x: unknown) => typeof x === 'string' && UUID.test(x)).slice(0, 50)
-      : []
+    const ids = idsDe(body)
     const checarFotos = body.checar_fotos === true
-
-    // ── Veículos: os informados, ou todos os disponíveis ──
-    let consulta = admin
-      .from('veiculos')
-      .select(COLUNAS_VEICULO)
-      .order('created_at', { ascending: true })
-      .limit(100)
-    consulta = ids.length ? consulta.in('id', ids) : consulta.eq('status', 'disponivel')
-    const { data: veiculos, error: erroVeiculos } = await consulta
-    if (erroVeiculos) throw new Error(`veiculos: ${erroVeiculos.message}`)
-
-    // ── Ligação já existente (id curto do anúncio) e catálogo da OLX ──
-    const { data: ligacoes } = await admin
-      .from('olx_anuncios')
-      .select('veiculo_id, id')
-      .in(
-        'veiculo_id',
-        (veiculos ?? []).map((v: { id: string }) => v.id),
-      )
-    const idCurtoPorVeiculo = new Map<string, number>(
-      (ligacoes ?? []).map((l: { veiculo_id: string; id: number }) => [l.veiculo_id, l.id]),
-    )
-
-    const { data: marcasDb } = await admin
-      .from('olx_catalogo')
-      .select('tipo, id_olx, id_pai, nome')
-      .eq('tipo', 'marca')
-    const marcas = (marcasDb ?? []) as ItemCatalogo[]
-    const cacheModelos = new Map<string, ItemCatalogo[]>()
-    const cacheVersoes = new Map<string, ItemCatalogo[]>()
-    const filhos = async (
-      tipo: 'modelo' | 'versao',
-      pai: string,
-      cache: Map<string, ItemCatalogo[]>,
-    ) => {
-      if (!cache.has(pai)) {
-        const { data } = await admin
-          .from('olx_catalogo')
-          .select('tipo, id_olx, id_pai, nome')
-          .eq('tipo', tipo)
-          .eq('id_pai', pai)
-        cache.set(pai, (data ?? []) as ItemCatalogo[])
-      }
-      return cache.get(pai)!
-    }
-
-    const resultados = []
-    for (const v of (veiculos ?? []) as VeiculoOlx[]) {
-      const marca = acharMarca(v.marca, marcas)
-      const modelos = marca ? await filhos('modelo', marca.id_olx, cacheModelos) : []
-      const modelo = modelos.find((m) => normalizar(m.nome) === normalizar(v.modelo))
-      const versoes = modelo
-        ? await filhos('versao', `${marca!.id_olx}/${modelo.id_olx}`, cacheVersoes)
-        : []
-
-      const r = montarAnuncio(v, {
-        idCurto: idCurtoPorVeiculo.get(v.id) ?? null,
-        marcas,
-        modelos,
-        versoes,
-      })
-      if (checarFotos) {
-        const falhas = await conferirFotos(r.anuncio.images as string[])
-        if (falhas.length) {
-          r.problemas.push(...falhas)
-          r.ok = false
-        }
-      }
-      resultados.push({
-        veiculo_id: v.id,
-        titulo: [v.marca, v.modelo, v.versao, v.ano_modelo].filter(Boolean).join(' '),
-        ok: r.ok,
-        problemas: r.problemas,
-        avisos: r.avisos,
-        sugestoes_versao: r.sugestoes_versao,
-        anuncio: r.anuncio,
-      })
-    }
+    const { resultados, marcas } = await montarLote(admin, ids, checarFotos)
 
     const prontos = resultados.filter((r) => r.ok).length
     return json({
