@@ -8,6 +8,7 @@ import { recalcularAiScore } from '../_shared/lead-score.ts'
 import { gerarAudioClara } from '../_shared/elevenlabs-client.ts'
 import { uploadToR2, getR2PublicUrl } from '../_shared/r2-storage.ts'
 import { normalizarNapista as normalizarTextoBusca } from '../_shared/napista-client.ts'
+import { montarNotaFicha } from './ficha.ts'
 
 const supabase = createClient(
   Deno.env.get('SUPABASE_URL')!,
@@ -160,6 +161,42 @@ O cliente chegou por um anúncio da Meta. Título: "${anuncio.anuncio_titulo ?? 
     ? `\nEste lead já demonstrou interesse no veículo "${veiculoInteresse}" (veio de um anúncio ou já foi indicado antes). Se ainda não citou esse veículo nesta conversa, mencione-o na sua resposta (ver seção "Lead de anúncio Meta/Google Ads" do fluxo) — não pergunte "qual veículo você procura", você já sabe.`
     : ''
 
+  // 09/12/2026 (paridade com o Skalo): ficha do lead. Antes a Clara só via o
+  // histórico da conversa e perguntava de novo o que o vendedor já tinha anotado
+  // (forma de pagamento, carro da troca, simulação). Vai marcada como DADO, sem CPF,
+  // placa, parcela nem notas internas (ver ficha.ts). Nunca pode quebrar a resposta.
+  let notaFicha = ''
+  if (leadId) {
+    try {
+      const { data: fichaLead } = await supabase
+        .from('leads')
+        .select(
+          'telefone, forma_pagamento, trade_in_car, carro_marca, carro_modelo, carro_ano, carro_km, ai_summary, observacoes, temperatura',
+        )
+        .eq('id', leadId)
+        .maybeSingle()
+      let simulacaoFicha: { prazo_meses: number | null; entrada_percentual: number | null } | null =
+        null
+      // A tabela simulacoes não tem lead_id: o vínculo é pelo telefone (últimos 9 dígitos).
+      const fone = String(fichaLead?.telefone ?? '')
+        .replace(/\D/g, '')
+        .slice(-9)
+      if (fone.length >= 8) {
+        const { data: sim } = await supabase
+          .from('simulacoes')
+          .select('prazo_meses, entrada_percentual')
+          .ilike('cliente_telefone', `%${fone}%`)
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle()
+        simulacaoFicha = sim ?? null
+      }
+      notaFicha = montarNotaFicha(fichaLead, simulacaoFicha)
+    } catch (err) {
+      console.error('Ficha do lead indisponível (a conversa segue sem ela):', err)
+    }
+  }
+
   // Achado em auditoria (ver comentário em detectarFrustracao) — sinal a
   // mais pro modelo priorizar resolver ou escalar mais rápido.
   const possivelFrustracao = leadId ? await detectarFrustracao(leadId) : false
@@ -171,7 +208,7 @@ O cliente chegou por um anúncio da Meta. Título: "${anuncio.anuncio_titulo ?? 
 Data e hora atuais (horário de Brasília): ${agoraBR}. Use isso pra calcular datas relativas como "amanhã", "sexta-feira" etc — nunca invente uma data sem se basear nisso. Ao chamar agendar_visita, sempre mande data_hora em ISO 8601 com o fuso de Brasília (-03:00).
 ${waNumber ? `O número oficial de WhatsApp da loja é: ${waNumber}. Se for necessário enviar um link direto, use https://wa.me/${waNumber}` : ''}
 Ferramentas disponíveis: use consultar_estoque pra verificar veículos disponíveis antes de falar sobre eles; use agendar_visita quando o cliente confirmar dia e horário de visita/avaliação; use salvar_email_lead assim que o cliente informar um e-mail em qualquer momento da conversa, mesmo que já tenha lead criado; use enviar_midia_veiculo quando fizer sentido mandar foto ou vídeo de um veículo específico já consultado (chame no máximo 1 vez por veículo por resposta — nunca repita se o cliente só reforçar o mesmo pedido em seguida); use enviar_opcoes_rapidas quando fizer sentido oferecer 2-3 escolhas curtas pro cliente tocar em vez de digitar (ex: "manhã ou tarde?"), só quando cada opção couber em até 20 caracteres; use enviar_localizacao_loja quando o cliente perguntar o endereço ou como chegar até a loja; use solicitar_atendimento_humano quando o lead estiver qualificado e pronto pra avançar, ou pedir explicitamente para falar com uma pessoa; use atualizar_estagio_lead pra refletir o andamento da conversa no funil, reavaliar a temperatura (frio/morno/quente) sempre que o interesse do lead mudar, e SEMPRE que identificar qual veículo (marca/modelo/ano) o cliente quer — mesmo que ele já tenha mencionado isso logo na primeira mensagem (ex: veio de um anúncio de um carro específico) — chame com veiculo_interesse assim que confirmar qual é, e de novo se o cliente trocar de interesse no meio da conversa. Depois que o cliente já demonstrou interesse num veículo específico, chame atualizar_estagio_lead de novo com forma_pagamento (à vista, financiamento, ou troca — com carro de valor menor ou maior que o veículo de interesse) assim que ele mencionar como pretende pagar, e veiculo_troca_descricao se ele descrever o carro que vai dar de entrada. Ao chamar criar_lead_crm, escolha o tipo com cuidado — se o cliente disser que quer seguro do carro, consórcio, financiamento ou consignação, use tipo seguro_auto/consorcio/financiamento/consignacao: isso encaminha automaticamente o lead pro responsável (Gabriel pra seguro, equipe de consórcio, Roberto Junior pra financiamento e consignação), então avise o cliente que alguém vai entrar em contato em breve. Se o lead já existir (a conversa já está rolando, não é um cadastro novo) e o cliente pedir um desses assuntos, use atualizar_estagio_lead com tipo_interesse_especial em vez de criar_lead_crm — dispara o mesmo aviso automático e encerra sua participação nesse atendimento.
-REGRA CRÍTICA: nunca diga "agendado", "confirmado" ou "marcado" sem ANTES ter chamado a função correspondente (ex: agendar_visita) na mesma resposta — se a data/horário ainda não estiver 100% definida, pergunte de novo em vez de dar a confirmação por feita.${avisoConvite}${notaVeiculoAnuncio}${notaTextoAnuncio}${avisoFrustracao}`
+REGRA CRÍTICA: nunca diga "agendado", "confirmado" ou "marcado" sem ANTES ter chamado a função correspondente (ex: agendar_visita) na mesma resposta — se a data/horário ainda não estiver 100% definida, pergunte de novo em vez de dar a confirmação por feita.${avisoConvite}${notaVeiculoAnuncio}${notaTextoAnuncio}${notaFicha}${avisoFrustracao}`
 }
 
 // Execução de verdade das funções que o Gemini decide chamar — corrigido em

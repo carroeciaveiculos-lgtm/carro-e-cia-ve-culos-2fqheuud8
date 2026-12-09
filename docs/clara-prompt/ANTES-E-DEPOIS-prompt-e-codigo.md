@@ -1,6 +1,8 @@
 # Antes × depois: Clara hoje, Clara com o prompt v2 e o que falta em código (09/12/2026)
 
-**Estado: PROPOSTA, nada aplicado.** Complementa `PLANO-clara-igual-skalo.md`.
+**Estado (09/12/2026): a Parte A (prompt v2, persona Clara) foi APLICADA em produção; a Parte C segue pendente, exceto o item 7
+(bloco de ficha), implementado em `supabase/functions/ai-sdr/ficha.ts` no PR da branch `feat/clara-ficha-do-lead`
+(sem CPF, placa, parcela nem notas internas; marcado como dado).** Complementa `PLANO-clara-igual-skalo.md`.
 Legenda: ✅ resolvido · 🟡 melhora mas não fecha · ❌ não muda · 🔧 precisa de código.
 Rótulos: **[verificado]** = li o texto/código em 09/12; **[observado]** = visto nas telas do Skalo (EV-006/007); **[inferido]**.
 

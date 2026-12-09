@@ -1,7 +1,11 @@
 # Clara igual à IA do Skalo — proposta de prompt (09/12/2026)
 
-**Estado: PROPOSTA. Nada foi aplicado.** O prompt em produção (`ai_prompts_config`, slug `sdr_whatsapp`)
-continua o de 10/11/2026. Para aplicar é preciso o "autorizo" específico da Adriana.
+**Estado (atualizado em 09/12/2026): v2 APLICADO em produção, persona Clara.** Autorizado pela Adriana em 09/12/2026.
+`ai_prompts_config`, slug `sdr_whatsapp`: de 26.884 caracteres (md5 `c10ebb0b…`, de 10/11/2026) para 33.272
+(md5 `326159fd…`, conferido no banco depois da gravação). **Plano de volta:** regravar `atual-2026-12-09.txt`
+(sem a quebra de linha final) nessa mesma linha. Ainda **sem teste com cliente real**: falta o ensaio no lead Dryka Digital.
+Antes de gravar, corrigi um defeito do v2 que eu mesmo introduzi: os exemplos de apresentação ainda tinham `**negrito**`
+e o prompt proibia asteriscos duplos; os arquivos `v2-persona-*.txt` já refletem a correção.
 
 ## 1. De onde vêm os dados (e o quanto confiar)
 
