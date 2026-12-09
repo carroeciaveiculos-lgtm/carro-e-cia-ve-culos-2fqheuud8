@@ -5,6 +5,7 @@ import { isInternalRequestAuthorized } from '../_shared/internal-auth.ts'
 import {
   AVISOS_GERAIS,
   acharMarca,
+  equivalenciaOlx,
   montarAnuncio,
   normalizar,
   traduzirStatusOlx,
@@ -128,7 +129,7 @@ async function montarLote(admin: Admin, ids: string[], checarFotos: boolean) {
   for (const v of (veiculos ?? []) as VeiculoOlx[]) {
     const marca = acharMarca(v.marca, marcas)
     const modelos = marca ? await filhos('modelo', marca.id_olx, cacheModelos) : []
-    const modelo = modelos.find((m) => normalizar(m.nome) === normalizar(v.modelo))
+    const modelo = modelos.find((m) => normalizar(m.nome) === normalizar(equivalenciaOlx(v).modelo))
     const versoes = modelo
       ? await filhos('versao', `${marca!.id_olx}/${modelo.id_olx}`, cacheVersoes)
       : []
@@ -573,7 +574,7 @@ Deno.serve(async (req: Request) => {
       try {
         const { data: nossos } = await admin
           .from('veiculos')
-          .select('marca, modelo')
+          .select('marca, modelo, versao')
           .eq('status', 'disponivel')
         const todasMarcas = await pedir('')
         const listaMarcas = Object.entries(todasMarcas).map(([nome, id]) => ({
@@ -600,7 +601,7 @@ Deno.serve(async (req: Request) => {
             feitos.add(marca.id)
           }
           const modelo = Object.entries(modelos).find(
-            ([nome]) => normalizar(nome) === normalizar(n.modelo),
+            ([nome]) => normalizar(nome) === normalizar(equivalenciaOlx(n).modelo),
           )
           if (!modelo) {
             resumo.sem_modelo.push(`${n.marca} ${n.modelo}`)

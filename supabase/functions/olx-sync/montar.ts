@@ -114,6 +114,45 @@ export function normalizar(s: unknown): string {
     .trim()
 }
 
+// Equivalências cadastro → catálogo da OLX, autorizadas pela Adriana em 09/12/2026. Guardadas AQUI
+// (e não no cadastro) para não mexer no site nem nas outras plataformas. A OLX recusa versão errada,
+// então só o SW4 SRX 2.8 recebe versão automática; nos demais a versão segue pela regra de nome exato
+// ou por confirmação manual. Land Rover Evoque NÃO entra: não se sabe se é "Range Rover" ou "Range".
+export function equivalenciaOlx(v: { marca?: unknown; modelo?: unknown; versao?: unknown }): {
+  modelo: string
+  versao?: string
+} {
+  const marca = normalizar(v.marca)
+  const modelo = normalizar(v.modelo)
+  const versao = normalizar(v.versao)
+  if (marca.includes('fiat') && modelo.startsWith('strada')) return { modelo: 'Strada' }
+  if ((marca.includes('volks') || marca.includes('vw')) && modelo.startsWith('saveiro'))
+    return { modelo: 'Saveiro' }
+  if (marca.includes('bmw') && /^120ia?$/.test(modelo)) return { modelo: '120I' }
+  if (marca.includes('chery') && modelo === 'tiggo' && versao.startsWith('8'))
+    return { modelo: 'Tiggo 8' }
+  if (marca.includes('toyota') && modelo === 'hilux sw4') {
+    // No catálogo da OLX o SW4 é VERSÃO da Hilux.
+    return /\bsrx\b/.test(versao) && versao.includes('2 8')
+      ? { modelo: 'Hilux', versao: 'SW4 SRX 4X4 2.8 TDI 16V Dies. Aut.' }
+      : { modelo: 'Hilux' }
+  }
+  return { modelo: String(v.modelo ?? '') }
+}
+
+// Foto para a OLX: limite de 5 MB e 2160x3840 px. Várias fotos antigas do estoque passam de 5 MB
+// (celular, sem redução). O Cloudflare reduz na hora, por URL, sem tocar no original nem no site.
+const HOST_FOTOS = 'imagens.carroeciamotors.com.br'
+export function urlFotoOlx(url: string): string {
+  try {
+    const u = new URL(url)
+    if (u.hostname !== HOST_FOTOS || u.pathname.startsWith('/cdn-cgi/')) return url
+    return `${u.origin}/cdn-cgi/image/width=2000,height=3000,fit=scale-down,quality=85,format=jpeg${u.pathname}`
+  } catch {
+    return url
+  }
+}
+
 // Marca: igual (sem acento/maiúscula) ou, se o nosso cadastro tem texto a mais ("VW - VolksWagen",
 // "Caoa Chery/Chery"), a marca da OLX com o nome mais longo contido nele.
 export function acharMarca<T extends { nome: string }>(nossa: unknown, marcas: T[]): T | undefined {
@@ -240,12 +279,15 @@ export function montarAnuncio(v: VeiculoOlx, ctx: ContextoMontagem): Resultado {
     if (!marca) problemas.push(`Marca "${v.marca ?? ''}" não encontrada no catálogo da OLX.`)
     else {
       vehicle_brand = marca.id_olx
-      const modelo = ctx.modelos.find((m) => normalizar(m.nome) === normalizar(v.modelo))
+      const eq = equivalenciaOlx(v)
+      const modelo = ctx.modelos.find((m) => normalizar(m.nome) === normalizar(eq.modelo))
       if (!modelo) problemas.push(`Modelo "${v.modelo ?? ''}" não encontrado para a marca na OLX.`)
       else {
         vehicle_model = modelo.id_olx
         sugestoes_versao = sugerirVersoes(v, ctx.versoes)
-        const exata = ctx.versoes.filter((c) => normalizar(c.nome) === normalizar(v.versao))
+        const exata = ctx.versoes.filter(
+          (c) => normalizar(c.nome) === normalizar(eq.versao ?? v.versao),
+        )
         if (exata.length === 1) vehicle_version = exata[0].id_olx
         else
           problemas.push(
@@ -290,7 +332,7 @@ export function montarAnuncio(v: VeiculoOlx, ctx: ContextoMontagem): Resultado {
     type: 's',
     price,
     zipcode: CEP_ANUNCIO,
-    images: fotos.slice(0, 20),
+    images: fotos.slice(0, 20).map(urlFotoOlx),
     params,
   }
 
