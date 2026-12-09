@@ -399,6 +399,34 @@ export async function getMLAuthUrl(): Promise<string> {
   return data?.auth_url || ''
 }
 
+export interface OlxStatus {
+  configurado: boolean
+  conectado: boolean
+  conectado_em: string | null
+}
+
+// A olx-auth valida a sessão (admin_master ou gerente). O token da OLX nunca chega ao
+// navegador — o painel só descobre se está conectado.
+export async function getOlxStatus(): Promise<{ data: OlxStatus | null; error: string | null }> {
+  const { data, error } = await supabase.functions.invoke('olx-auth', {
+    body: { action: 'status' },
+  })
+  if (error) return { data: null, error: error.message }
+  return { data, error: null }
+}
+
+export async function getOlxAuthUrl(): Promise<{ url: string | null; error: string | null }> {
+  const { data, error } = await supabase.functions.invoke('olx-auth', {
+    body: { action: 'get_auth_url' },
+  })
+  if (error) {
+    // Erro 409/403 traz a mensagem em português no corpo.
+    const corpo = await (error as any).context?.json?.().catch(() => null)
+    return { url: null, error: corpo?.error || error.message }
+  }
+  return { url: data?.auth_url || null, error: null }
+}
+
 export interface NapistaCatalogSyncResult {
   success: boolean
   error?: string

@@ -132,6 +132,11 @@ verify_jwt = false
 [functions.ml-auth]
 verify_jwt = false
 
+# OLX: o retorno do login OAuth vem do navegador sem JWT; o POST do painel valida a sessão
+# (admin_master/gerente) dentro da função.
+[functions.olx-auth]
+verify_jwt = false
+
 [functions.napista-auth]
 verify_jwt = false
 
