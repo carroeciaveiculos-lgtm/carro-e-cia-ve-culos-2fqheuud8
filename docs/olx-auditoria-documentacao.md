@@ -152,7 +152,7 @@ Verificado lendo o código em 09/12/2026 (`supabase/functions/olx-auth`, `olx-sy
 | Formato do anúncio | `phone`/`mileage` numéricos, `subject`, `params` | Corrigido na PR #101 | OK |
 | Saldo | `GET /balance` | Ação `saldo` (30/30 vagas, 6 bumps) | OK |
 | Status | 3 consultas + webhook | Só a consulta do lote (`import/{token}`), agora com resposta bruta (PR #103) | **Parcial** |
-| Anúncio do Corolla | Fica `pending` até a OLX processar | `pending` desde 19:07 UTC, sem erro, nada no painel da OLX | **Em aberto** |
+| Anúncio do Corolla | Fica `pending` até a OLX processar | **Resolvido em 09/12/2026:** `pending` por ~28 min, depois `accepted` e publicado (list_id 1559784106). Nunca esteve travado | OK |
 | Webhook AD_STATUS | Dá status, `reason_tag` e URL em tempo real | **Não configurado**; não existe função receptora | **Falta** |
 | Listagem `/v1/published` | Auditoria do inventário todo | **Não usamos** | **Falta** |
 | Consulta por `list_id` | `url`, `last_update`, `message` | **Não usamos**; não há coluna para a URL | **Falta** |
@@ -173,10 +173,9 @@ Verificado lendo o código em 09/12/2026 (`supabase/functions/olx-auth`, `olx-sy
 
 ## 5. Considerações (ordem sugerida)
 
-1. **Descobrir por que o Corolla não saiu de `pending`.** Antes de enviar mais carros. Passos sem custo:
-   (a) consultar `GET /v1/published?ads_status=pending_review` para ver se a OLX o tem; (b) mandar à OLX o horário
-   do envio (09/12/2026, 19:07 UTC) e o token do lote. Enviar os outros 21 carros agora empilharia
-   o mesmo problema.
+1. ~~Descobrir por que o Corolla não saiu de `pending`.~~ **Resolvido (09/12/2026):** era só a fila da OLX. Envio às 19:08 UTC,
+   `accepted` e publicado às ~19:36 UTC (cerca de 28 min), sem erro. Conclusão antiga ("travado") estava errada.
+   Lição: contar ~30 min de fila antes de suspeitar; `pending` com `message: []` é normal.
 2. **Fotos: validar dimensões antes do lote.** O limite é 2160×3840 px e não o conferimos. Foto grande demais
    pode virar recusa só depois do envio. Medir as fotos do R2 (cabeçalho da imagem) antes de publicar.
 3. **Configurar o webhook de status** (escopo a confirmar). Resolve de uma vez o "limbo" do `pending`: passamos
@@ -196,9 +195,9 @@ Verificado lendo o código em 09/12/2026 (`supabase/functions/olx-auth`, `olx-sy
 8. **Destaque:** são 6 para 30 carros, e o destaque só se reaplica após 7 dias. Definir a regra (ex.: os mais novos ou os de maior margem)
    antes de construir a ação.
 
-## 6. Perguntas para a OLX (`suporteintegrador@olxbr.com`)
+## 6. Perguntas para a OLX (a 1 já foi respondida) (`suporteintegrador@olxbr.com`)
 
-1. O lote do Corolla (09/12/2026, 19:07 UTC) está `pending` há horas, sem erro. Qual o prazo normal de processamento?
+1. ~~Prazo de processamento~~ respondido pela prática: ~28 min entre o envio e a publicação (09/12/2026). Não precisa perguntar.
 2. Qual escopo cria o webhook de status: `autoupload` ou `autoservice`?
 3. O chat tem resposta pela API (`/chat/send`), ou só notificação, como diz a página de leads?
 4. Em quantos dias um anúncio de carro expira?
