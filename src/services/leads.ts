@@ -161,3 +161,24 @@ export const deleteLead = async (id: string) => {
   const { error } = await supabase.from('leads').delete().eq('id', id)
   return { error }
 }
+
+// Histórico de um lead (08/12/2026): criação, mudanças de etapa/temperatura e pausa da IA.
+// Tabela `lead_eventos` (leitura liberada a usuários logados). Não está em types.ts, por isso
+// o retorno é tipado à mão. Os mais recentes primeiro.
+export type LeadEvento = {
+  id: string
+  tipo: string
+  descricao: string | null
+  feito_por: string | null
+  created_at: string
+}
+
+export const getEventosDoLead = async (leadId: string) => {
+  const { data, error } = await (supabase as any)
+    .from('lead_eventos')
+    .select('id, tipo, descricao, feito_por, created_at')
+    .eq('lead_id', leadId)
+    .order('created_at', { ascending: false })
+    .limit(50)
+  return { data: (data as LeadEvento[] | null) ?? null, error }
+}

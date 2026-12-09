@@ -27,6 +27,7 @@ import {
   FileText,
   Search,
 } from 'lucide-react'
+import { LeadHistorico } from './LeadHistorico'
 import { useToast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
 
@@ -418,6 +419,7 @@ export function LeadManagementPanel({
               Abrir Simulador Completo
             </Button>
           </div>
+          <LeadHistorico leadId={lead.id} />
         </div>
       </ScrollArea>
 

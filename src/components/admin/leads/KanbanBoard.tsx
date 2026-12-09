@@ -44,6 +44,7 @@ export function KanbanBoard({
   selectedLeadId,
   veiculosMap = {},
   agendamentosMap = {},
+  ocultarPerdidos = false,
 }: any) {
   const getOriginIcon = (origem?: string) => {
     const o = origem?.toLowerCase() || ''
@@ -154,7 +155,7 @@ export function KanbanBoard({
 
   return (
     <div className="flex h-full gap-4 p-4 overflow-x-auto bg-slate-50 w-full animate-fade-in">
-      {COLUMNS.map((col) => {
+      {COLUMNS.filter((col) => !(ocultarPerdidos && col.id === 'perdido')).map((col) => {
         const colLeads = leads.filter((l: any) => l.status === col.id)
         const totalValue = colLeads.reduce((acc: number, l: any) => {
           const veic = veiculosMap[l.veiculo_id]
