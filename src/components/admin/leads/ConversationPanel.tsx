@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '@/lib/supabase/client'
 import { Input } from '@/components/ui/input'
@@ -172,6 +172,7 @@ export function ConversationPanel({ lead, onBack, onLeadUpdated }: ConversationP
   const [isInternalNote, setIsInternalNote] = useState(false)
   const [conversation, setConversation] = useState<any[]>([])
   const [isTemplateModalOpen, setIsTemplateModalOpen] = useState(false)
+  const preSelecionarTemplate = useRef<string | null>(null)
   const [templates, setTemplates] = useState<any[]>([])
   // Templates já enviados à Meta que ainda não foram aprovados (ou foram recusados).
   const [templatesPendentes, setTemplatesPendentes] = useState<any[]>([])
@@ -269,7 +270,13 @@ export function ConversationPanel({ lead, onBack, onLeadUpdated }: ConversationP
       setNovaCategoria('UTILITY')
       setNovoCorpo('')
       setNovosExemplos({})
-      carregarTemplates()
+      // Atalho "Retomar conversa": depois de carregar a lista, já abre o formulário desse template.
+      const nomePreSelecionado = preSelecionarTemplate.current
+      preSelecionarTemplate.current = null
+      carregarTemplates().then((lista) => {
+        const t = nomePreSelecionado && lista.find((x: any) => x.nome === nomePreSelecionado)
+        if (t) abrirTemplate(t)
+      })
     }
   }, [isTemplateModalOpen])
 
@@ -328,6 +335,7 @@ export function ConversationPanel({ lead, onBack, onLeadUpdated }: ConversationP
       .neq('idioma', 'en_US')
       .order('nome')
     if (data) setTemplates(data)
+    const aprovados = data ?? []
 
     // 07/12/2026: template recém-criado fica PENDING na Meta e sumia da tela (parecia que não
     // tinha salvo). Mostra os não aprovados numa seção à parte, só para acompanhamento.
@@ -339,6 +347,7 @@ export function ConversationPanel({ lead, onBack, onLeadUpdated }: ConversationP
       .order('created_at', { ascending: false })
       .limit(20)
     if (naoAprovados) setTemplatesPendentes(naoAprovados)
+    return aprovados
   }
 
   // Etapa 1 do plano de templates (15/09/2026) — puxa da Meta o que foi
@@ -965,6 +974,18 @@ export function ConversationPanel({ lead, onBack, onLeadUpdated }: ConversationP
                 onClick={() => setIsTemplateModalOpen(true)}
               >
                 <FilePlus className="w-3.5 h-3.5 mr-1.5" /> Enviar Template
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-7 text-xs"
+                title="Abre o template aprovado de retomada já com o nome do cliente; você confere e clica em Enviar"
+                onClick={() => {
+                  preSelecionarTemplate.current = 'retomar_conversa'
+                  setIsTemplateModalOpen(true)
+                }}
+              >
+                Retomar conversa
               </Button>
               <Button
                 size="sm"
