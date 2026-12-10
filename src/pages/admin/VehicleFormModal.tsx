@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef } from 'react'
 import { mensagemErroAmigavel } from '@/lib/friendly-error'
 import { montarHistoricoFipe, normalizarMesFipe } from '@/lib/fipe-ref'
+import { codigoFipeDiverge } from '@/lib/fipe-cadastro'
+import { BuscaFipeDialog, type EscolhaFipe } from '@/components/admin/estoque/BuscaFipeDialog'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import {
   AlertDialog,
@@ -661,6 +663,35 @@ export default function VehicleFormModal({ isOpen, onClose, vehicleId, onSuccess
       ativo = false
     }
   }, [formData.info_personalizadas, formData.id, formData.is_zero_km])
+
+  // Busca FIPE manual (10/12/2026): corrige marca, modelo, versão, código e valor FIPE sem depender
+  // da placa. Não apaga o que a placa trouxe e a FIPE não tem (cor, chassi, ano de fabricação).
+  const [buscaFipeAberta, setBuscaFipeAberta] = useState(false)
+  const aplicarEscolhaFipe = (e: EscolhaFipe) => {
+    setFormData((p: any) => {
+      const codigoMudou = codigoFipeDiverge(p.info_personalizadas?.codigo_fipe, e.codigoFipe)
+      const info = { ...(p.info_personalizadas || {}), codigo_fipe: e.codigoFipe }
+      // O histórico e o link guardados pela placa pertencem ao código antigo: saem se o código mudou.
+      if (codigoMudou) {
+        delete info.historico_fipe
+        delete info.url_fipe
+      }
+      return {
+        ...p,
+        marca: e.marca,
+        modelo: e.modelo,
+        versao: e.versao,
+        ano_modelo: e.anoModelo ?? p.ano_modelo,
+        valor_fipe: e.valorFipe || p.valor_fipe,
+        fipe_ref: e.valorFipe ? normalizarMesFipe(e.mesReferencia) : p.fipe_ref,
+        info_personalizadas: info,
+      }
+    })
+    toast({
+      title: 'Dados da FIPE aplicados',
+      description: 'Confira marca, modelo e versão e clique em Salvar para gravar o cadastro.',
+    })
+  }
 
   const consultarAPIPlaca = async () => {
     if (!formData.placa) return
@@ -1555,7 +1586,16 @@ export default function VehicleFormModal({ isOpen, onClose, vehicleId, onSuccess
                 <Button onClick={consultarAPIPlaca} disabled={loadingPlaca}>
                   <Search className="w-4 h-4 mr-2" /> Consultar Placa Inteligente
                 </Button>
+                <Button variant="outline" onClick={() => setBuscaFipeAberta(true)}>
+                  <Search className="w-4 h-4 mr-2" /> Buscar na tabela FIPE
+                </Button>
               </div>
+              <BuscaFipeDialog
+                open={buscaFipeAberta}
+                onOpenChange={setBuscaFipeAberta}
+                codigoFipeAtual={formData.info_personalizadas?.codigo_fipe}
+                onConfirmar={aplicarEscolhaFipe}
+              />
 
               <div className="flex items-center justify-between p-4 bg-amber-50 rounded-lg border border-amber-200">
                 <div>
