@@ -43,11 +43,38 @@ function limpar(valor: string, max = 120): string {
     .slice(0, max)
 }
 
+// 10/12/2026, decisão da Adriana: sem nome de verdade, a saudação vira "Olá, seja bem-vindo!"
+// (o template é "Olá, {{1}}! Aqui é a Adriana…", então {{1}} = "seja bem-vindo"). Antes era "tudo bem".
+export const SAUDACAO_SEM_NOME = 'seja bem-vindo'
+
+// Palavras que portais gravam no lugar do nome (achado em leads reais: "tudo bem", "Super").
+const FALSOS_NOMES = new Set([
+  'tudo',
+  'super',
+  'cliente',
+  'teste',
+  'interessado',
+  'anonimo',
+  'anônimo',
+  'usuario',
+  'usuário',
+  'contato',
+  'whatsapp',
+  'sem',
+  'nao',
+  'não',
+  'null',
+  'undefined',
+])
+
+// Só o PRIMEIRO nome entra na abordagem (nunca o nome completo).
 export function primeiroNome(nome?: string | null): string {
   const n = limpar(nome ?? '', 60)
   // "Lead olx" é o nome provisório quando o portal não informou o cliente.
-  if (!n || /^lead\b/i.test(n)) return 'tudo bem'
-  const p = n.split(' ')[0]
+  if (!n || /^lead\b/i.test(n)) return SAUDACAO_SEM_NOME
+  const p = n.split(' ')[0].replace(/[.,;:!?]+$/, '')
+  // Precisa ser só letras (com acento ou hífen), ter 2+ letras e não ser um falso nome.
+  if (!/^[\p{L}][\p{L}'-]+$/u.test(p) || FALSOS_NOMES.has(p.toLowerCase())) return SAUDACAO_SEM_NOME
   return p.charAt(0).toUpperCase() + p.slice(1).toLowerCase()
 }
 
