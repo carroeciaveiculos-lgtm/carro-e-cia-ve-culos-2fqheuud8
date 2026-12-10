@@ -2,7 +2,30 @@
 
 Atualizado em: 10/12/2026
 Substitui: 09/12/2026
-Referência do `main` em 10/12: `365774d` (PR #121). Conferir contra `git log --oneline -1` antes de confiar.
+Referência do `main` em 10/12: `e17e212` (PR #123) + commit desta Central de Ajuda. Conferir contra `git log --oneline -1` antes de confiar.
+
+## ATUALIZAÇÃO 10/12 (tarde) — abertura da Clara LIGADA e regra do nome (PR #123)
+
+- **`CLARA_ABERTURA_PORTAL=ativa` criado pela Adriana em 10/12 (~17:00)** pelo painel do Supabase (a ferramenta de segredos do MCP
+  estava pausada pelo Supabase). **Verificado:** a listagem em lote respondeu `modo: real`. Vale só para lead NOVO (a abertura roda
+  uma vez, na criação) e só com telefone. Para desligar: trocar o valor por `ensaio`.
+- **Envios reais feitos hoje (autorizados por ela, 17:08 e 17:22):** 5 leads antigos de portal (Felipe/NaPista, Samuel/OLX,
+  Gilberto/Mercado Livre, lead "Lead napista", Super Gaitas/Mercado Livre). **Verificado no histórico:** todos `entregue` ou `lido`,
+  nenhum com erro. **Ainda NÃO visto:** a abertura saindo sozinha para um lead que acabou de chegar — conferir no próximo lead de portal.
+- **Regra do nome (PR #123, no ar):** só o PRIMEIRO nome; sem nome de verdade (vazio, "Lead…", e-mail, "tudo bem", "Super",
+  cliente, teste…) a saudação vira "Olá, seja bem-vindo!". Lista de falsos nomes em `_shared/abertura-portal.ts`. 19 casos testados.
+- **Regra dela (memória `todo-lead-vale-atender`):** todo lead vale ser atendido, inclusive empresa; nunca filtrar por perfil.
+- **Duplicados da OLX: FECHADO em 10/12.** Os 2 leads com "!" foram apagados (com a mensagem da equipe que tinham, por escolha dela).
+  **Verificado:** no reprocessamento das 17:01 os avisos se anexaram aos leads certos (`reaproveitado`), sem duplicar. O "Fred!" é
+  cliente real: nome corrigido para "Fred" (sem telefone, atendido pelo app da OLX).
+- **Retomar conversa:** ela viu o botão depois de `Ctrl + Shift + R` (tela antiga). **Verificado por ela em 10/12.**
+- **E-mail à OLX:** enviado por ela em 10/12; aguardar a resposta (chat completo pelo painel depende dela).
+- **Central de Ajuda (10/12, banco + migration `20261210175116`):** artigo novo "A Clara abre a conversa sozinha com o lead de
+  portal" e passo 7 do artigo dos leads de portal corrigido. Escritos pelo código e por envios reais; **não testados logado**.
+- **Ainda aberto:** 4 templates das atendentes; atribuição de leads (fase 1, plano em `docs/atribuicao-de-leads.md`, nada
+  construído; decidir os 260 leads sem dono); auditoria de `allow_anon_update_leads` e `allow_anon_select_usuarios`; testar
+  logada os 5 artigos novos; apagar branches antigas já mescladas. As linhas de "ENSAIO", "PENDENTE — 2 leads duplicados" e
+  "Atualizar o 1º artigo" da seção abaixo estão VENCIDAS (fechadas acima).
 
 ## SESSÃO 10/12/2026 — leitor de e-mail dos portais, leads da OLX e chat da OLX (PRs #117–#121)
 
