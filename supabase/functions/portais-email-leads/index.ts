@@ -247,18 +247,44 @@ async function lerCaixa(
       .sort((a, b) => b - a) // mais novos primeiro
       .slice(0, MAX_POR_CAIXA)
 
-    for (const uid of uids) {
-      if (Date.now() - inicio > PRAZO_CAIXA_MS) break
-      c.lidos++
+    c.lidos = uids.length
 
-      // 1º passo, barato: só data, remetente e Message-ID.
+    // 1º passo, barato e EM LOTE: data, remetente e Message-ID de vários e-mails numa ida só ao
+    // servidor. Antes era uma ida por e-mail, e os já processados (os mais novos vêm primeiro)
+    // gastavam o prazo e os e-mails mais antigos ainda sem registro nunca eram alcançados.
+    const cabecalhos: { uid: number; recebido: Date; cab: string }[] = []
+    for (let i = 0; i < uids.length; i += 50) {
+      const lote = uids.slice(i, i + 50)
       const h = await imap.comando(
-        `UID FETCH ${uid} (INTERNALDATE BODY.PEEK[HEADER.FIELDS (FROM MESSAGE-ID)])`,
+        `UID FETCH ${lote.join(',')} (UID INTERNALDATE BODY.PEEK[HEADER.FIELDS (FROM MESSAGE-ID)])`,
       )
-      const dataTxt = h.linhas.join(' ').match(/INTERNALDATE "([^"]+)"/)?.[1]
-      const recebido = dataTxt ? new Date(dataTxt.replace(/^(\d+)-(\w+)-(\d+)/, '$2 $1 $3')) : null
-      if (!recebido || isNaN(recebido.getTime()) || recebido.getTime() < limite) continue
-      const cab = h.literais.length ? dec.decode(h.literais[0]) : ''
+      // Cada bloco literal pertence à linha que termina em {n}; o UID e a data estão nessa linha
+      // ou na seguinte (o servidor pode mandar os itens em ordem diferente).
+      let k = 0
+      h.linhas.forEach((l, idx) => {
+        if (!/\{\d+\}$/.test(l)) return
+        const meta = `${l} ${h.linhas[idx + 1] ?? ''}`
+        const uid = Number(meta.match(/UID (\d+)/)?.[1])
+        const dataTxt = meta.match(/INTERNALDATE "([^"]+)"/)?.[1]
+        const recebido = dataTxt
+          ? new Date(dataTxt.replace(/^(\d+)-(\w+)-(\d+)/, '$2 $1 $3'))
+          : null
+        const literal = h.literais[k++]
+        if (uid && recebido && !isNaN(recebido.getTime()) && literal) {
+          cabecalhos.push({ uid, recebido, cab: dec.decode(literal) })
+        }
+      })
+    }
+
+    // Separa o que é de portal (e entra na janela) do resto, e monta a chave de cada e-mail.
+    const candidatos: {
+      uid: number
+      portal: NonNullable<ReturnType<typeof portalDoRemetente>>
+      p: ContagemPortal
+      chave: string
+    }[] = []
+    for (const { uid, recebido, cab } of cabecalhos.sort((a, b) => b.uid - a.uid)) {
+      if (recebido.getTime() < limite) continue
       const remetente = cabecalho(cab, 'From')
       const portal = portalDoRemetente(remetente)
       if (!portal || !portaisLigados.has(portal)) {
@@ -275,18 +301,31 @@ async function lerCaixa(
 
       const messageId =
         cabecalho(cab, 'Message-ID') || `${caixa.email}:${uid}:${recebido.getTime()}`
-      const chave = `email:${messageId}`
-      const { data: jaTem } = await supabase
+      candidatos.push({ uid, portal, p, chave: `email:${messageId}` })
+    }
+
+    // Uma única consulta ao banco para saber quais já foram tratados (antes: uma por e-mail).
+    const existentes = new Set<string>()
+    for (let i = 0; i < candidatos.length; i += 100) {
+      const { data } = await supabase
         .from('portal_leads_recebidos')
-        .select('id')
-        .eq('chave', chave)
-        .maybeSingle()
+        .select('chave')
+        .in(
+          'chave',
+          candidatos.slice(i, i + 100).map((x) => x.chave),
+        )
+      for (const linha of data ?? []) existentes.add(linha.chave)
+    }
+
+    for (const { uid, portal, p, chave } of candidatos) {
+      const jaTem = existentes.has(chave)
       // No ensaio com `reanalisar`, relê também os já processados (só para conferir a leitura).
       if (jaTem && !(dryRun && reanalisar)) {
         c.ja_processados++
         p.ja_processados++
         continue
       }
+      if (Date.now() - inicio > PRAZO_CAIXA_MS) break
 
       // 2º passo: o e-mail inteiro, só dos que interessam.
       const r = await imap.comando(`UID FETCH ${uid} (BODY.PEEK[])`)
@@ -313,7 +352,7 @@ async function lerCaixa(
               email: !!triagem.lead.email,
               veiculo: !!triagem.lead.veiculo,
             },
-            ja_processado: !!jaTem,
+            ja_processado: jaTem,
             // O assunto do NaPista traz o nome do cliente ("Fulano está interessado..."): mascara.
             assunto: assunto.replace(/^.+?(\s+(?:está|esta)\s+interessad)/i, '…$1').slice(0, 70),
           })
