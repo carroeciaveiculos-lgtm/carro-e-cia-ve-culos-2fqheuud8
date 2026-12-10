@@ -32,6 +32,7 @@ import { Switch } from '@/components/ui/switch'
 import { useToast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
 import { useAuth } from '@/hooks/use-auth'
+import { usePermissoes } from '@/hooks/use-permissoes'
 import { useCrmTheme } from '@/hooks/use-crm-theme'
 import { KanbanBoard } from '@/components/admin/leads/KanbanBoard'
 import { GerenciarTagsDialog } from '@/components/admin/leads/GerenciarTagsDialog'
@@ -87,6 +88,7 @@ function BotaoEmBreve({
 export default function AdminLeads() {
   const { toast } = useToast()
   const { user } = useAuth()
+  const { nivel, podeAtribuir } = usePermissoes()
   const { tema, alternar: alternarTema } = useCrmTheme()
 
   const [viewMode, setViewMode] = useState<'list' | 'kanban'>('kanban')
@@ -329,6 +331,23 @@ export default function AdminLeads() {
     setSelecionados(new Set())
   }
 
+  // 10/12/2026: operador abre direto na "Minha fila" (só os leads dele). Uma vez só, para não
+  // brigar com o filtro que a pessoa escolher depois.
+  const filaMinhaAplicada = useRef(false)
+  useEffect(() => {
+    if (filaMinhaAplicada.current || nivel !== 'operador' || !user?.id) return
+    filaMinhaAplicada.current = true
+    setVendedorFilter(user.id)
+  }, [nivel, user?.id])
+
+  // Fila "Sem dono" (gerente e admin): leads ainda ativos que ninguém recebeu.
+  const semDonoAtivos = useMemo(
+    () =>
+      leads.filter((l) => !l.responsavel_id && l.status !== 'fechado' && l.status !== 'perdido')
+        .length,
+    [leads],
+  )
+
   const vendedoresDisponiveis = useMemo(
     () =>
       Object.entries(usuariosMap)
@@ -479,13 +498,19 @@ export default function AdminLeads() {
                   <SelectValue placeholder="Vendedor" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="todos">Todos os vendedores</SelectItem>
-                  <SelectItem value="sem">Sem responsável</SelectItem>
-                  {vendedoresDisponiveis.map((v) => (
-                    <SelectItem key={v.id} value={v.id}>
-                      {v.nome}
-                    </SelectItem>
-                  ))}
+                  {podeAtribuir ? (
+                    <>
+                      <SelectItem value="todos">Todos os vendedores</SelectItem>
+                      <SelectItem value="sem">Sem dono ({semDonoAtivos} ativos)</SelectItem>
+                      {vendedoresDisponiveis.map((v) => (
+                        <SelectItem key={v.id} value={v.id}>
+                          {v.nome}
+                        </SelectItem>
+                      ))}
+                    </>
+                  ) : (
+                    <SelectItem value={user?.id ?? 'todos'}>Minha fila</SelectItem>
+                  )}
                 </SelectContent>
               </Select>
             </div>
