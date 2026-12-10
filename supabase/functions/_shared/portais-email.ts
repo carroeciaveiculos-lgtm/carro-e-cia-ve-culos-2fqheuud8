@@ -222,7 +222,8 @@ export function triarEmailPortal(
     // O nome vem em "chegou mensagem pra você de <nome>".
     if (!lead.nome) {
       const m = (texto ?? '').match(/chegou mensagem (?:pra|para) voc[êe] de\s+([^\n]+)/i)
-      const candidato = m?.[1].trim() ?? ''
+      // Tira a pontuação do fim da frase ("... de Fulano!"), senão o nome não casa com o lead existente.
+      const candidato = (m?.[1] ?? '').replace(/[\s!.,:;?]+$/, '').trim()
       if (candidato && candidato.length <= 80 && !/[@\d]/.test(candidato)) lead.nome = candidato
     }
     return { tipo: 'aviso_chat', lead }
