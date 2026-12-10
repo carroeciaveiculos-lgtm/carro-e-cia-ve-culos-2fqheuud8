@@ -9,6 +9,9 @@ export const ROTULOS_VARIAVEIS_TEMPLATE: Record<string, Record<number, string>> 
   lembrete_agendamento: { 1: 'Nome do cliente', 2: 'Horário da visita' },
   simulacao_financiamento_recebida: { 1: 'Nome do cliente' },
   veiculo_similar_disponivel: { 1: 'Nome do cliente', 2: 'Veículo' },
+  retomar_conversa: { 1: 'Nome do cliente' },
+  boas_vindas_portal_adriana: { 1: 'Nome do cliente', 2: 'Veículo', 3: 'Portal (ex.: OLX)' },
+  simulacao_site_adriana: { 1: 'Nome do cliente', 2: 'Veículo' },
 }
 
 export function rotuloVariavel(templateNome: string, indice: number): string {
