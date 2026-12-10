@@ -152,6 +152,10 @@ falhou; ao descobrir algo novo, acrescente lá com data e fonte.
   de/para de vocabulário, pendências e consultas de diagnóstico
 - `docs/olx-integracao.md` — pesquisa da API da OLX (autos): OAuth, envio, de/para de campos, bloqueios
   (plano Empresa, registro do aplicativo) e rascunho do e-mail à OLX. **Só plano: nada construído** (08/12/2026)
+- `docs/olx-auditoria-documentacao.md` — auditoria (09/12/2026) da documentação oficial da OLX contra o CRM:
+  estoque, leads e chat, o que falta e as perguntas para a OLX
+- `docs/atribuicao-de-leads.md` — plano (10/12/2026, nada construído) da atribuição de leads por cargo:
+  admin/gerente veem tudo e atribuem; operador só vê os dele; achados de segurança das políticas de `leads`
 - `docs/edge-functions-rules.md` — classificação de `verify_jwt` por função
 - `docs/R2_CORS_CONFIGURATION.md` — CORS do bucket de imagens
 - `docs/supabase-migrations.md` — integridade de migrations e crons,

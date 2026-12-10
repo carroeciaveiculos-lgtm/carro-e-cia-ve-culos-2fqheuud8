@@ -1,7 +1,41 @@
 # Próxima sessão — Carro e Cia Veículos
 
-Atualizado em: 09/12/2026
-Substitui: 08/12/2026 (noite)
+Atualizado em: 10/12/2026
+Substitui: 09/12/2026
+Referência do `main` em 10/12: `365774d` (PR #121). Conferir contra `git log --oneline -1` antes de confiar.
+
+## SESSÃO 10/12/2026 — leitor de e-mail dos portais, leads da OLX e chat da OLX (PRs #117–#121)
+
+- **No ar e verificado (deploys verdes):** #117 categoria Marketing padrão nos templates; #118 leitor de e-mail com contador por
+  portal, filtro de e-mail que não é lead, janela de 48 h e leitura da OLX; #119 leitura em lote (cabeçalhos de 50 em 50 e uma
+  consulta ao banco por 100 e-mails, antes 1 por e-mail); #120 aviso de chat da OLX vira lead sem telefone; #121 nome do aviso sem
+  o "!" do fim da frase.
+- **2ª caixa de e-mail (OLX) configurada pela Adriana** em `PORTAIS_IMAP_CAIXAS` + `PORTAIS_IMAP_SENHA_2`. **Verificado no banco:**
+  OLX entrou (3 leads novos, 3 reaproveitados, avisos de chat, "Parabéns, o seu anúncio está ativo!" ignorado de propósito).
+  O lead do Luiz Fernando é TESTE; os outros são clientes reais.
+- **Aviso de chat da OLX (decisão dela, 10/12):** vira lead SEM contato (observação "responder pelo app da OLX"), reaproveita lead
+  ativo do mesmo cliente por nome + início do veículo, Clara não tenta abrir conversa sem telefone. A resposta continua só no
+  app/site da OLX. Chat completo pelo painel depende da OLX (escopos `chat`/`autoservice`, perguntas 2 e 3 de
+  `docs/olx-auditoria-documentacao.md`); **a Adriana disse que enviará o e-mail a `suporteintegrador@olxbr.com`** (rascunho na conversa).
+- **PENDENTE — 2 leads duplicados** criados antes da correção do "!" (nomes terminados em "!", sem mensagens nem dono): apagar só
+  com o "sim" da Adriana (exclusão de dados). A correção do nome (#121) **não foi confirmada com aviso de chat real**: conferir
+  no próximo aviso se o lead sai sem "!" e se anexa ao lead existente.
+- **Abertura da Clara (`abertura_portal`):** continua em ENSAIO. Ensaio em lote de 10/12 (3 dias, 20 leads): 5 seriam enviados
+  (1 OLX, 2 NaPista, 2 Mercado Livre), 3 OLX sem telefone pulados, 1 IA desligada, 1 telefone da equipe, 9 já com conversa;
+  template aprovado. **Envio real só liga com `CLARA_ABERTURA_PORTAL=ativa` (global, vale para todo lead de portal novo);
+  `ensaio:true` só força o ensaio, não existe "real só para um lead".** Decisão da Adriana pendente (ligar o segredo ou criar
+  trava de teste só para o número dela). Teste no número dela chega como cliente.
+- **Atribuição de leads:** plano em `docs/atribuicao-de-leads.md` (decisões dela: admin/gerente veem tudo e atribuem a qualquer
+  um; operador só vê o que foi atribuído a ele, sem lead sem dono; lead de portal nasce sem dono, sem rodízio). **Nada construído.**
+  Achados de segurança a auditar: `allow_anon_update_leads` (true) e `allow_anon_select_usuarios`; `allow_auth_all_leads` (true).
+- **Central de Ajuda (10/12, banco):** 4 artigos novos (leads dos portais por e-mail, aviso de chat da OLX, Retomar conversa,
+  balão verde do card). **Escritos lendo o código; não testados logado.** Atualizar o 1º artigo quando a abertura da Clara for ligada.
+- **Ainda aberto:** 4 templates `atendimento_*`/`simulacao_site_adriana` (Chrome travou; ela pode criar pelo formulário corrigido) e
+  decisão sobre `atendimento_fred_adriana` (UTILITY, PENDING); enviar `retomar_conversa` ao Lucas pelo botão; mais melhorias do
+  leitor (silenciar alerta por portal, API da OLX, esconder templates internos, renomear "Clara" nos rótulos internos).
+- **Becos sem saída novos:** `net._http_response` do ensaio chega com atraso (minutos) — não repetir a consulta em loop; o
+  agendador do leitor roda nos minutos :01,:06,:11…; deploy de `_shared/` refaz TODAS as funções (~3 a 4 min);
+  teste que só confere `!!nome` não pega valor sujo, comparar o valor exato.
 
 ## SESSÃO 09/12/2026 — Kanban, Conversador e ficha no estilo do Skalo (PRs #92, #93 e #94)
 

@@ -1,7 +1,7 @@
 # ÍNDICE — MEMORY_WORK Carro e Cia
 
 > ESTADO ATUAL: leia `PROXIMA_SESSAO.md` primeiro. Este arquivo é histórico.
-> Última sessão registrada: 09/12/2026.
+> Última sessão registrada: 10/12/2026.
 
 | Bloco | Conteúdo |
 |---|---|
@@ -16,6 +16,14 @@ REGRA: não leia este arquivo inteiro. Leia o índice, escolha o bloco, use offs
 ---
 
 # Memória de trabalho — Carro e Cia
+
+## [10/12/2026] Leitor de e-mail dos portais, leads e chat da OLX (PRs #117–#121)
+
+- No ar e verificado: leitor com contador por portal, filtro de e-mail que não é lead, janela de 48 h, leitura em lote (#119),
+  2ª caixa de e-mail da OLX (configurada pela Adriana), aviso de chat da OLX vira lead sem contato (#120) e correção do "!" no
+  nome (#121, ainda não confirmada com aviso real). Detalhe, pendências e becos sem saída: `PROXIMA_SESSAO.md` (seção 10/12).
+- Plano da atribuição de leads por cargo (nada construído): `docs/atribuicao-de-leads.md`. 4 artigos novos na Central de Ajuda.
+- Pendente: apagar 2 leads duplicados (aguarda "sim"), decidir ligar `CLARA_ABERTURA_PORTAL=ativa`, 4 templates das atendentes.
 
 ## [09/12/2026] Kanban, Conversador e ficha no estilo do Skalo (PRs #92 e #93)
 
