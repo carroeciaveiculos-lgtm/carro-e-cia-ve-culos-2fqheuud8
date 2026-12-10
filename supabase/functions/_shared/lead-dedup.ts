@@ -15,6 +15,32 @@ export function normalizarTelefone(telefone: string | null | undefined): string 
 
 const STATUS_TERMINAIS = ['fechado', 'perdido']
 
+/**
+ * Para avisos sem telefone nem e-mail (chat da OLX): acha o lead ativo do mesmo cliente pelo nome
+ * e pelo início do nome do veículo (o assunto do aviso traz o veículo encurtado). Sem nome, só
+ * reaproveita lead SEM contato do mesmo veículo, para não colar o aviso no lead de outra pessoa.
+ */
+export async function encontrarLeadPorNomeVeiculo(
+  supabase: any,
+  { nome, veiculo }: { nome?: string | null; veiculo?: string | null },
+): Promise<{ id: string; status: string | null; observacoes: string | null } | null> {
+  const n = nome?.trim()
+  const v = veiculo?.trim()
+  if (!v && !n) return null
+  // Escapa os curingas do ilike: o nome/veículo vêm de um e-mail.
+  const escapa = (s: string) => s.replace(/[\\%_]/g, '\\$&')
+  let q = supabase
+    .from('leads')
+    .select('id, status, observacoes')
+    .order('created_at', { ascending: false })
+    .limit(5)
+  if (n) q = q.ilike('nome', escapa(n))
+  else q = q.is('telefone', null).is('email', null)
+  if (v) q = q.ilike('veiculo_interesse', `${escapa(v)}%`)
+  const { data } = await q
+  return (data ?? []).find((l: { status: string }) => !STATUS_TERMINAIS.includes(l.status)) ?? null
+}
+
 export async function encontrarLeadAtivo(
   supabase: any,
   { telefone, email }: { telefone?: string | null; email?: string | null },

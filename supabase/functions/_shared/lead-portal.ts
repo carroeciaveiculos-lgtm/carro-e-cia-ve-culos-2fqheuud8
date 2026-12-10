@@ -12,7 +12,12 @@
 // em ensaio até o segredo CLARA_ABERTURA_PORTAL ser "ativa". O lead novo dispara o aviso à equipe pela regra do banco
 // (aviso-lead-novo), como qualquer outro lead.
 
-import { anexarNotaContato, encontrarLeadAtivo, normalizarTelefone } from './lead-dedup.ts'
+import {
+  anexarNotaContato,
+  encontrarLeadAtivo,
+  encontrarLeadPorNomeVeiculo,
+  normalizarTelefone,
+} from './lead-dedup.ts'
 
 export type OrigemPortal = 'napista' | 'webmotors' | 'olx' | 'mercadolivre'
 
@@ -103,11 +108,17 @@ export async function registrarLeadPortal(
     }
 
     // Trava 2: cliente que já tem lead ativo (só dá para saber com telefone ou e-mail).
-    const existente = telefone || email ? await acharLeadAtivo(supabase, telefone, email) : null
+    const existente =
+      telefone || email
+        ? await acharLeadAtivo(supabase, telefone, email)
+        : await encontrarLeadPorNomeVeiculo(supabase, {
+            nome: entrada.nome,
+            veiculo: entrada.veiculoInteresse,
+          })
     if (existente) {
       const nota = anexarNotaContato(
         existente.observacoes,
-        `${entrada.origem}${entrada.veiculoInteresse ? ` (${entrada.veiculoInteresse})` : ''}`,
+        `${entrada.origem}${telefone || email ? '' : ' chat (mensagem nova, responder no app da OLX)'}${entrada.veiculoInteresse ? ` (${entrada.veiculoInteresse})` : ''}`,
       )
       const { error } = await supabase
         .from('leads')
@@ -139,7 +150,8 @@ export async function registrarLeadPortal(
     if (error) throw new Error(`criar lead: ${error.message}`)
 
     await finalizar({ status: 'novo', lead_id: lead.id })
-    await abrirConversaClara(lead.id)
+    // Sem telefone não há por onde a Clara abrir conversa (ex.: aviso de chat da OLX).
+    if (telefone) await abrirConversaClara(lead.id)
     return { status: 'novo', leadId: lead.id }
   } catch (e) {
     const erro = String(e instanceof Error ? e.message : e).slice(0, 300)
