@@ -2,7 +2,12 @@ import 'jsr:@supabase/functions-js/edge-runtime.d.ts'
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 import PostalMime from 'npm:postal-mime@2.4.4'
 import { isInternalRequestAuthorized, unauthorizedResponse } from '../_shared/internal-auth.ts'
-import { extrairLeadDoEmail, htmlParaTexto, portalDoRemetente } from '../_shared/portais-email.ts'
+import {
+  dominioDoRemetente,
+  htmlParaTexto,
+  portalDoRemetente,
+  triarEmailPortal,
+} from '../_shared/portais-email.ts'
 import { registrarLeadPortal } from '../_shared/lead-portal.ts'
 
 // Leads dos portais por e-mail (07/12/2026, Fase 1 do plano de paridade com a Skalo,
@@ -30,8 +35,12 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-internal-secret',
 }
 
-const JANELA_HORAS = 6
-const MAX_POR_CAIXA = 60
+// Janela de 48 h (era 6 h, 10/12/2026): se a leitura ficar parada por algumas horas (queda de rede,
+// caixa fora do ar), os e-mails desse período ainda são lidos na volta. O mesmo e-mail nunca vira
+// lead duas vezes: a chave dele em portal_leads_recebidos barra. O SEARCH do IMAP só entende data
+// (sem hora); por isso busca 24 h a mais e o corte por hora vem do INTERNALDATE de cada e-mail.
+const JANELA_HORAS = 48
+const MAX_POR_CAIXA = 150
 const PRAZO_CAIXA_MS = 40_000
 
 interface Caixa {
@@ -141,25 +150,82 @@ function cabecalho(bruto: string, nome: string): string {
 
 // ---------- leitura de uma caixa ----------
 
+interface ContagemPortal {
+  vistos: number
+  novos: number
+  reaproveitados: number
+  ja_processados: number
+  ignorados: number
+  erros: number
+}
+
 interface Contagem {
   lidos: number
   de_portal: number
   novos: number
   reaproveitados: number
   ja_processados: number
+  ignorados: number
   erros: number
+  /** E-mails de portal separados por portal (olx, napista, webmotors...). */
+  por_portal: Record<string, ContagemPortal>
+  /** Remetentes que não viraram portal (domínio -> quantos). Mostra também portal desligado na caixa. */
+  outros_remetentes: Record<string, number>
+  /** Só no ensaio: o que cada e-mail de portal seria. Sem nome, telefone nem e-mail de cliente. */
+  amostra?: unknown[]
   aviso?: string
 }
 
-async function lerCaixa(supabase: any, caixa: Caixa, dryRun: boolean): Promise<Contagem> {
+const contagemVazia = (): ContagemPortal => ({
+  vistos: 0,
+  novos: 0,
+  reaproveitados: 0,
+  ja_processados: 0,
+  ignorados: 0,
+  erros: 0,
+})
+
+function maiores(mapa: Record<string, number>, n: number): Record<string, number> {
+  return Object.fromEntries(
+    Object.entries(mapa)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, n),
+  )
+}
+
+// O e-mail ignorado também fica registrado, para não ser baixado de novo a cada rodada (a janela é
+// de 48 h). A tabela só aceita os status processando/novo/reaproveitado/erro (check do banco), então
+// ele entra como 'erro' com o texto "ignorado: <motivo>", sem lead, e não é tentado de novo.
+async function registrarIgnorado(supabase: any, chave: string, portal: string, motivo: string) {
+  const { error } = await supabase
+    .from('portal_leads_recebidos')
+    .upsert(
+      { chave, origem: portal, status: 'erro', erro: `ignorado: ${motivo}`.slice(0, 300) },
+      { onConflict: 'chave', ignoreDuplicates: true },
+    )
+  if (error) console.error(`[portais-email-leads] registrar ignorado: ${error.message}`)
+}
+
+async function lerCaixa(
+  supabase: any,
+  caixa: Caixa,
+  dryRun: boolean,
+  reanalisar: boolean,
+): Promise<Contagem> {
   const c: Contagem = {
     lidos: 0,
     de_portal: 0,
     novos: 0,
     reaproveitados: 0,
     ja_processados: 0,
+    ignorados: 0,
     erros: 0,
+    por_portal: {},
+    outros_remetentes: {},
   }
+  const doPortal = (p: string) => (c.por_portal[p] ??= contagemVazia())
+  const amostra: unknown[] = []
+  if (dryRun) c.amostra = amostra
   const senha = Deno.env.get(caixa.senha_secret)
   if (!senha) return { ...c, aviso: `falta o segredo ${caixa.senha_secret}` }
   const portaisLigados = new Set(caixa.portais ?? ['napista', 'webmotors', 'olx'])
@@ -171,8 +237,8 @@ async function lerCaixa(supabase: any, caixa: Caixa, dryRun: boolean): Promise<C
     await imap.comando(`LOGIN ${aspas(caixa.email)} ${aspas(senha)}`)
     await imap.comando('EXAMINE INBOX') // só leitura
 
-    const ontem = new Date(Date.now() - 24 * 3600_000)
-    const busca = await imap.comando(`UID SEARCH SINCE ${dataImap(ontem)}`)
+    const desde = new Date(Date.now() - (JANELA_HORAS + 24) * 3600_000)
+    const busca = await imap.comando(`UID SEARCH SINCE ${dataImap(desde)}`)
     const uids = busca.linhas
       .filter((l) => l.startsWith('* SEARCH'))
       .flatMap((l) => l.slice(8).trim().split(/\s+/))
@@ -193,9 +259,19 @@ async function lerCaixa(supabase: any, caixa: Caixa, dryRun: boolean): Promise<C
       const recebido = dataTxt ? new Date(dataTxt.replace(/^(\d+)-(\w+)-(\d+)/, '$2 $1 $3')) : null
       if (!recebido || isNaN(recebido.getTime()) || recebido.getTime() < limite) continue
       const cab = h.literais.length ? dec.decode(h.literais[0]) : ''
-      const portal = portalDoRemetente(cabecalho(cab, 'From'))
-      if (!portal || !portaisLigados.has(portal)) continue
+      const remetente = cabecalho(cab, 'From')
+      const portal = portalDoRemetente(remetente)
+      if (!portal || !portaisLigados.has(portal)) {
+        // Conta por domínio quem mais manda e-mail que não virou portal. Se um portal aparecer
+        // aqui como "desligado na caixa", falta incluí-lo em `portais` no segredo da caixa.
+        const dominio = dominioDoRemetente(remetente) || '(sem remetente)'
+        const rotulo = portal ? `${dominio} (portal ${portal} desligado na caixa)` : dominio
+        c.outros_remetentes[rotulo] = (c.outros_remetentes[rotulo] ?? 0) + 1
+        continue
+      }
       c.de_portal++
+      const p = doPortal(portal)
+      p.vistos++
 
       const messageId =
         cabecalho(cab, 'Message-ID') || `${caixa.email}:${uid}:${recebido.getTime()}`
@@ -205,8 +281,10 @@ async function lerCaixa(supabase: any, caixa: Caixa, dryRun: boolean): Promise<C
         .select('id')
         .eq('chave', chave)
         .maybeSingle()
-      if (jaTem) {
+      // No ensaio com `reanalisar`, relê também os já processados (só para conferir a leitura).
+      if (jaTem && !(dryRun && reanalisar)) {
         c.ja_processados++
+        p.ja_processados++
         continue
       }
 
@@ -214,10 +292,43 @@ async function lerCaixa(supabase: any, caixa: Caixa, dryRun: boolean): Promise<C
       const r = await imap.comando(`UID FETCH ${uid} (BODY.PEEK[])`)
       if (!r.literais.length) continue
       const msg = await PostalMime.parse(r.literais[0])
-      const texto = msg.text || htmlParaTexto(msg.html ?? '')
-      const lead = extrairLeadDoEmail(portal, msg.subject ?? '', texto, [caixa.email])
-      if (dryRun) continue
+      const assunto = msg.subject ?? ''
+      const textoPlano = msg.text || ''
+      const textoHtml = msg.html ? htmlParaTexto(msg.html) : ''
+      let triagem = triarEmailPortal(portal, assunto, textoPlano || textoHtml, [caixa.email])
+      // Se o texto puro não trouxe o contato, tenta a versão em HTML do mesmo e-mail.
+      if (triagem.tipo === 'ignorar' && textoPlano && textoHtml) {
+        triagem = triarEmailPortal(portal, assunto, textoHtml, [caixa.email])
+      }
 
+      if (dryRun) {
+        if (amostra.length < 25) {
+          amostra.push({
+            portal,
+            decisao: triagem.tipo,
+            motivo: triagem.tipo === 'ignorar' ? triagem.motivo : undefined,
+            achou: {
+              nome: !!triagem.lead.nome,
+              telefone: !!triagem.lead.telefone,
+              email: !!triagem.lead.email,
+              veiculo: !!triagem.lead.veiculo,
+            },
+            ja_processado: !!jaTem,
+            // O assunto do NaPista traz o nome do cliente ("Fulano está interessado..."): mascara.
+            assunto: assunto.replace(/^.+?(\s+(?:está|esta)\s+interessad)/i, '…$1').slice(0, 70),
+          })
+        }
+        continue
+      }
+
+      if (triagem.tipo === 'ignorar') {
+        c.ignorados++
+        p.ignorados++
+        await registrarIgnorado(supabase, chave, portal, triagem.motivo)
+        continue
+      }
+
+      const { lead } = triagem
       const res = await registrarLeadPortal(supabase, {
         chave,
         origem: portal,
@@ -225,16 +336,25 @@ async function lerCaixa(supabase: any, caixa: Caixa, dryRun: boolean): Promise<C
         telefone: lead.telefone,
         email: lead.email,
         veiculoInteresse: lead.veiculo,
-        observacao: `Lead recebido por e-mail do portal ${portal}.`,
+        externalId: triagem.externalId,
+        observacao: `Lead recebido por e-mail do portal ${portal}.${triagem.nota ? ` ${triagem.nota}` : ''}`,
       })
-      if (res.status === 'novo') c.novos++
-      else if (res.status === 'reaproveitado') c.reaproveitados++
-      else if (res.status === 'ja_processado') c.ja_processados++
-      else {
+      if (res.status === 'novo') {
+        c.novos++
+        p.novos++
+      } else if (res.status === 'reaproveitado') {
+        c.reaproveitados++
+        p.reaproveitados++
+      } else if (res.status === 'ja_processado') {
+        c.ja_processados++
+        p.ja_processados++
+      } else {
         c.erros++
+        p.erros++
         console.error(`[portais-email-leads] ${portal} uid ${uid}: ${res.erro}`)
       }
     }
+    c.outros_remetentes = maiores(c.outros_remetentes, 15)
     return c
   } finally {
     await imap.fechar()
@@ -251,6 +371,8 @@ Deno.serve(async (req) => {
   )
   const corpo = await req.json().catch(() => ({}))
   const dryRun = corpo?.dry_run === true
+  // Só vale no ensaio: relê também os e-mails já processados, sem gravar nada.
+  const reanalisar = dryRun && corpo?.reanalisar === true
 
   let caixas: Caixa[] = []
   try {
@@ -265,7 +387,18 @@ Deno.serve(async (req) => {
     // A resposta identifica a caixa pela posição, sem repetir o endereço.
     const nome = `caixa_${i + 1}`
     try {
-      resultado[nome] = await lerCaixa(supabase, caixa, dryRun)
+      const contagem = await lerCaixa(supabase, caixa, dryRun, reanalisar)
+      resultado[nome] = contagem
+      // Rastro por rodada, só quando algo aconteceu (criou, reaproveitou, ignorou ou deu erro):
+      // responde "o que chegou de cada portal?" nos logs, sem encher de linhas a cada 5 minutos.
+      const aconteceu = Object.values(contagem.por_portal).some(
+        (p) => p.novos + p.reaproveitados + p.ignorados + p.erros > 0,
+      )
+      if (!dryRun && aconteceu) {
+        console.log(
+          `[portais-email-leads] ${nome} resumo: ${JSON.stringify({ por_portal: contagem.por_portal, outros_remetentes: contagem.outros_remetentes })}`,
+        )
+      }
     } catch (e) {
       const msg = String(e instanceof Error ? e.message : e).slice(0, 200)
       console.error(`[portais-email-leads] ${nome}: ${msg}`)
