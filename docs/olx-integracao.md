@@ -308,3 +308,30 @@ Tech 2.0 AUT 5P" do modelo "Range Rover"). A busca por placa na OLX oferece tamb
 
 **Becos sem saída (09/12/2026):** (1) buscar "evoque" na lista de MODELOS: não existe, é versão de "Range Rover";
 (2) mandar foto original do R2: 6 carros tinham foto acima de 5 MB; (3) reenviar anúncio já na fila: é edição, evitar.
+
+## 16. Leads da OLX por e-mail: formatos reais e estado (10/12/2026)
+
+**Fonte [verificado: 3 prints de e-mails reais na caixa da loja, colados pela Adriana em 10/12/2026].** A OLX avisa
+por e-mail, de `noreply@olx.com.br` (domínio já reconhecido por `_shared/portais-email.ts`). Três formatos:
+
+| Formato | Assunto (padrão) | Traz contato do cliente? | Onde está o veículo |
+| --- | --- | --- | --- |
+| Mensagem com contato | `Olá, gostaria de ter mais informações sobre o anúncio: <veículo>` (pode vir com `FWD:`) | Sim: `Nome:`, `Email:`, `Telefone:` | assunto e cartão do anúncio |
+| Cliente interessado | `Tem cliente interessado em um dos seus anúncios` | Sim: `Nome:`, `Email:`, `Telefone:` e `Identificador do lead:` (uuid) | só no cartão (título, depois `R$ preço`) |
+| Aviso de chat | `Oba! Tem mensagem nova para você sobre: <veículo>` | **Não**: só "chegou mensagem pra você de <nome>" e o botão "Responder agora" | assunto e cartão |
+
+**Regra construída (10/12/2026, `triarEmailPortal` em `_shared/portais-email.ts`):** na OLX, telefone e e-mail só valem
+com o rótulo; o aviso de chat é **ignorado** com o motivo registrado (não vira lead). O veículo vem do assunto ou da
+linha antes do preço. O `Identificador do lead` vai para `leads.external_lead_id`. Em qualquer portal, e-mail sem telefone
+nem e-mail do cliente é ignorado e registrado em `portal_leads_recebidos` como `status='erro'` com `erro` começando por
+`ignorado:` (o check da tabela não aceita um status `ignorado`; criar esse status exigiria migration).
+
+**Estado verificado em 10/12/2026 (14:26 UTC):** zero linhas da OLX em `leads` e em `portal_leads_recebidos`, apesar de
+e-mails da OLX na caixa há horas, e nenhum erro do leitor nos logs. **Inferido:** os e-mails da OLX não chegam ao
+tratamento de portal, por (a) `olx` fora de `portais` no segredo `PORTAIS_IMAP_CAIXAS` ou (b) a caixa configurada ser outra.
+A resposta do leitor em ensaio (`{"dry_run":true,"reanalisar":true}`) traz `outros_remetentes` (inclui "portal olx
+desligado na caixa") e `amostra` (o que cada e-mail seria, sem dado de cliente) para separar (a) de (b).
+
+**Pendente:** o aviso de chat da OLX não tem contato; a resposta só é possível pelo app/site da OLX (ou, no futuro, pela API
+de chat, escopo `chat`). Decisão da Adriana: manter ignorado (contado) ou criar lead sem contato, como já se faz para
+pergunta pública do Mercado Livre (`permitirSemContato`).
