@@ -192,6 +192,8 @@ function identificadorDoLead(texto: string): string | null {
 export type TriagemEmail =
   | { tipo: 'lead'; lead: LeadDoEmail; externalId: string | null; nota: string | null }
   | { tipo: 'ignorar'; motivo: string; lead: LeadDoEmail }
+  /** Cliente escreveu no chat da OLX: não há contato, a resposta só é possível no app/site da OLX. */
+  | { tipo: 'aviso_chat'; lead: LeadDoEmail }
 
 /**
  * Só vira lead o e-mail que traz um contato do cliente (telefone ou e-mail). Na OLX o contato tem
@@ -217,7 +219,13 @@ export function triarEmailPortal(
     portal === 'olx' &&
     /mensagem nova|chegou mensagem|responder agora/i.test(`${assunto}\n${texto}`)
   ) {
-    return { tipo: 'ignorar', motivo: 'aviso de chat da OLX, sem contato do cliente', lead }
+    // O nome vem em "chegou mensagem pra você de <nome>".
+    if (!lead.nome) {
+      const m = (texto ?? '').match(/chegou mensagem (?:pra|para) voc[êe] de\s+([^\n]+)/i)
+      const candidato = m?.[1].trim() ?? ''
+      if (candidato && candidato.length <= 80 && !/[@\d]/.test(candidato)) lead.nome = candidato
+    }
+    return { tipo: 'aviso_chat', lead }
   }
   return { tipo: 'ignorar', motivo: 'sem telefone nem e-mail do cliente', lead }
 }

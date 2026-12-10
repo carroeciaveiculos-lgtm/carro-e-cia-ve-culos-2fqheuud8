@@ -368,15 +368,19 @@ async function lerCaixa(
       }
 
       const { lead } = triagem
+      const chat = triagem.tipo === 'aviso_chat'
       const res = await registrarLeadPortal(supabase, {
+        permitirSemContato: chat,
         chave,
         origem: portal,
         nome: lead.nome,
         telefone: lead.telefone,
         email: lead.email,
         veiculoInteresse: lead.veiculo,
-        externalId: triagem.externalId,
-        observacao: `Lead recebido por e-mail do portal ${portal}.${triagem.nota ? ` ${triagem.nota}` : ''}`,
+        externalId: triagem.tipo === 'lead' ? triagem.externalId : null,
+        observacao: chat
+          ? 'Cliente escreveu no chat da OLX. O aviso não traz telefone nem e-mail: responder pelo app ou site da OLX.'
+          : `Lead recebido por e-mail do portal ${portal}.${triagem.tipo === 'lead' && triagem.nota ? ` ${triagem.nota}` : ''}`,
       })
       if (res.status === 'novo') {
         c.novos++
