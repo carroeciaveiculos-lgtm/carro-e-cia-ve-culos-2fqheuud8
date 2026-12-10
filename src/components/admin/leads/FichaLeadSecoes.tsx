@@ -16,6 +16,7 @@ import { getCanalBadge } from '@/lib/lead-canal'
 import { cn } from '@/lib/utils'
 import { useToast } from '@/hooks/use-toast'
 import { useLeadTags } from '@/hooks/use-lead-tags'
+import { usePermissoes } from '@/hooks/use-permissoes'
 import type { Tag } from '@/lib/lead-tags'
 import { adicionarTagAoLead, removerTagDoLead, mensagemErroTag } from '@/services/tags'
 import { TagChip } from './TagChip'
@@ -108,9 +109,11 @@ export function FichaDados({
   onPerdido: () => void
   pausaIa: { por: string; em: string } | null
 }) {
+  const { podeAtribuir } = usePermissoes()
   const origemAtual = (lead.origem || lead.source || '') as string
   const canalConhecido = CANAIS.some((c) => c.value === origemAtual)
   const etapa = etapaDoLead(lead.status)
+  const nomeResponsavel = vendedores.find((v) => v.id === lead.responsavel_id)?.nome
 
   return (
     <div className={cartao}>
@@ -198,22 +201,31 @@ export function FichaDados({
 
       <div>
         <Label className="text-xs text-muted-foreground mb-1 block">Responsável</Label>
-        <Select
-          value={lead.responsavel_id || 'nenhum'}
-          onValueChange={(v) => onFieldUpdate('responsavel_id', v === 'nenhum' ? null : v)}
-        >
-          <SelectTrigger className="h-8 text-sm">
-            <SelectValue placeholder="Escolha um vendedor" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="nenhum">Sem responsável</SelectItem>
-            {vendedores.map((v) => (
-              <SelectItem key={v.id} value={v.id}>
-                {v.nome}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        {podeAtribuir ? (
+          <Select
+            value={lead.responsavel_id || 'nenhum'}
+            onValueChange={(v) => onFieldUpdate('responsavel_id', v === 'nenhum' ? null : v)}
+          >
+            <SelectTrigger className="h-8 text-sm">
+              <SelectValue placeholder="Escolha um vendedor" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="nenhum">Sem dono</SelectItem>
+              {vendedores.map((v) => (
+                <SelectItem key={v.id} value={v.id}>
+                  {v.nome}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        ) : (
+          <p
+            className="h-8 flex items-center text-sm font-medium"
+            title="Só gerente e administrador atribuem lead a um colaborador."
+          >
+            {nomeResponsavel || 'Sem dono'}
+          </p>
+        )}
       </div>
 
       <div className="flex items-center justify-between gap-2 text-xs">

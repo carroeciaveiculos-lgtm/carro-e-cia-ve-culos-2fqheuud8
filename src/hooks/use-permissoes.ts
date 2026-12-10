@@ -46,5 +46,9 @@ export function usePermissoes() {
     }
   }, [user])
 
-  return { nivel, setorNomes, loading }
+  // 10/12/2026: só admin e gerente veem todos os leads e atribuem lead a outro colaborador.
+  // A regra de verdade vai no banco (RLS + gatilho); isto só esconde o que a pessoa não pode usar.
+  const podeAtribuir = nivel === 'admin_master' || nivel === 'gerente'
+
+  return { nivel, setorNomes, loading, podeAtribuir }
 }

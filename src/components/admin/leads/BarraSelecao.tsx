@@ -8,6 +8,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { useToast } from '@/hooks/use-toast'
+import { usePermissoes } from '@/hooks/use-permissoes'
 import { supabase } from '@/lib/supabase/client'
 import { ETAPAS_LEAD } from '@/lib/lead-etapas'
 import { adicionarTagAoLead } from '@/services/tags'
@@ -28,6 +29,7 @@ interface Props {
 
 export function BarraSelecao({ ids, vendedores, tags, onConcluido, onCancelar }: Props) {
   const { toast } = useToast()
+  const { podeAtribuir } = usePermissoes()
   const [etapa, setEtapa] = useState('')
   const [vendedor, setVendedor] = useState('')
   const [tag, setTag] = useState('')
@@ -46,7 +48,7 @@ export function BarraSelecao({ ids, vendedores, tags, onConcluido, onCancelar }:
     try {
       const campos: Record<string, any> = {}
       if (etapa) campos.status = etapa
-      if (vendedor) campos.responsavel_id = vendedor === 'nenhum' ? null : vendedor
+      if (vendedor && podeAtribuir) campos.responsavel_id = vendedor === 'nenhum' ? null : vendedor
       if (Object.keys(campos).length > 0) {
         const { error } = await supabase.from('leads').update(campos).in('id', ids)
         if (error) throw error
@@ -88,19 +90,21 @@ export function BarraSelecao({ ids, vendedores, tags, onConcluido, onCancelar }:
           ))}
         </SelectContent>
       </Select>
-      <Select value={vendedor} onValueChange={setVendedor}>
-        <SelectTrigger className="h-8 w-40 text-xs">
-          <SelectValue placeholder="Atribuir a" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="nenhum">Sem responsável</SelectItem>
-          {vendedores.map((v) => (
-            <SelectItem key={v.id} value={v.id}>
-              {v.nome}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      {podeAtribuir && (
+        <Select value={vendedor} onValueChange={setVendedor}>
+          <SelectTrigger className="h-8 w-40 text-xs">
+            <SelectValue placeholder="Atribuir a" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="nenhum">Sem dono</SelectItem>
+            {vendedores.map((v) => (
+              <SelectItem key={v.id} value={v.id}>
+                {v.nome}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      )}
       {tags.length > 0 && (
         <Select value={tag} onValueChange={setTag}>
           <SelectTrigger className="h-8 w-36 text-xs">
