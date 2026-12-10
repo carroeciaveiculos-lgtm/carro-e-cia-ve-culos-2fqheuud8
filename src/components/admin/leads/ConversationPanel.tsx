@@ -182,7 +182,7 @@ export function ConversationPanel({ lead, onBack, onLeadUpdated }: ConversationP
   const [enviandoTemplate, setEnviandoTemplate] = useState(false)
   const [criandoTemplate, setCriandoTemplate] = useState(false)
   const [novoNome, setNovoNome] = useState('')
-  const [novaCategoria, setNovaCategoria] = useState('UTILITY')
+  const [novaCategoria, setNovaCategoria] = useState('MARKETING')
   const [novoCorpo, setNovoCorpo] = useState('')
   const [novosExemplos, setNovosExemplos] = useState<Record<number, string>>({})
   const [salvandoTemplate, setSalvandoTemplate] = useState(false)
@@ -267,7 +267,7 @@ export function ConversationPanel({ lead, onBack, onLeadUpdated }: ConversationP
       setValoresVariaveis({})
       setCriandoTemplate(false)
       setNovoNome('')
-      setNovaCategoria('UTILITY')
+      setNovaCategoria('MARKETING')
       setNovoCorpo('')
       setNovosExemplos({})
       // Atalho "Retomar conversa": depois de carregar a lista, já abre o formulário desse template.
@@ -311,7 +311,7 @@ export function ConversationPanel({ lead, onBack, onLeadUpdated }: ConversationP
       if (error) throw error
       if (data?.error) throw new Error(data.error)
       toast({
-        title: 'Enviado pra aprovação da Meta!',
+        title: `Enviado pra aprovação da Meta como ${novaCategoria === 'MARKETING' ? 'Marketing' : 'Utility'}!`,
         description:
           'Pode levar de minutos a alguns dias. Clique em "Atualizar" mais tarde pra ver o status.',
       })
@@ -341,7 +341,7 @@ export function ConversationPanel({ lead, onBack, onLeadUpdated }: ConversationP
     // tinha salvo). Mostra os não aprovados numa seção à parte, só para acompanhamento.
     const { data: naoAprovados } = await supabase
       .from('whatsapp_templates')
-      .select('id, nome, corpo, status, created_at')
+      .select('id, nome, corpo, status, categoria, created_at')
       .neq('status', 'APPROVED')
       .neq('idioma', 'en_US')
       .order('created_at', { ascending: false })
@@ -1147,7 +1147,8 @@ export function ConversationPanel({ lead, onBack, onLeadUpdated }: ConversationP
                 ) : (
                   <Send className="w-4 h-4 mr-2" />
                 )}
-                Enviar pra Aprovação da Meta
+                Enviar pra Aprovação da Meta (
+                {novaCategoria === 'MARKETING' ? 'Marketing' : 'Utility'})
               </Button>
             </div>
           ) : templateSelecionado ? (
@@ -1194,7 +1195,12 @@ export function ConversationPanel({ lead, onBack, onLeadUpdated }: ConversationP
                   className="border p-3 rounded-lg hover:bg-muted cursor-pointer"
                   onClick={() => abrirTemplate(t)}
                 >
-                  <p className="font-bold text-sm">{t.nome}</p>
+                  <p className="font-bold text-sm">
+                    {t.nome}
+                    <span className="ml-2 text-[10px] font-normal text-muted-foreground">
+                      {t.categoria === 'MARKETING' ? 'Marketing' : 'Utility'}
+                    </span>
+                  </p>
                   <p className="text-xs text-muted-foreground mt-1">{t.corpo}</p>
                 </div>
               ))}
@@ -1206,7 +1212,12 @@ export function ConversationPanel({ lead, onBack, onLeadUpdated }: ConversationP
                   {templatesPendentes.map((t) => (
                     <div key={t.id} className="border p-3 rounded-lg bg-muted mb-2 opacity-80">
                       <div className="flex items-center justify-between gap-2">
-                        <p className="font-bold text-sm">{t.nome}</p>
+                        <p className="font-bold text-sm">
+                          {t.nome}
+                          <span className="ml-2 text-[10px] font-normal text-muted-foreground">
+                            {t.categoria === 'MARKETING' ? 'Marketing' : 'Utility'}
+                          </span>
+                        </p>
                         <span
                           className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
                             t.status === 'PENDING'
