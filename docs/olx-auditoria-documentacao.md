@@ -199,11 +199,35 @@ Verificado lendo o código em 09/12/2026 (`supabase/functions/olx-auth`, `olx-sy
 
 1. ~~Prazo de processamento~~ respondido pela prática: ~28 min entre o envio e a publicação (09/12/2026). Não precisa perguntar.
 2. Qual escopo cria o webhook de status: `autoupload` ou `autoservice`?
+   **Resposta da OLX (11/12/2026, colada pela Adriana): PARCIAL.** Só repetiu as definições: `autoservice` = configuração de
+   recebimento de leads e envio de webhooks (de leads/chat); `autoupload` = integração de anúncios; a página "Configuração de
+   Notificações" trata de status de anúncios importados. **Leitura minha (inferida): o webhook de STATUS do anúncio cai em
+   `autoupload`**, que é o escopo que já pedimos. Não foi dito com todas as letras.
 3. O chat tem resposta pela API (`/chat/send`), ou só notificação, como diz a página de leads?
+   **Resposta da OLX (11/12/2026): PARCIAL.** Confirmou que `POST https://apps.olx.com.br/autoservice/v1/chat/send` está
+   documentado ("Respondendo a um chat, CRM → OLX") com `Authorization: Bearer`, e que o escopo `chat` dá acesso à configuração
+   e ao recebimento das mensagens. **Não explicou** a contradição com a página de leads nem as regras de liberação dos escopos
+   para o envio. Continua NÃO testado: só dá para saber enviando uma resposta real com as credenciais.
+   As perguntas 4 a 7 **provavelmente nunca foram enviadas**: as notas de 10/12 dizem que o e-mail cobria a 2 e a 3 (não
+   conferi o texto enviado). Corrigido em 11/12: antes esta linha dizia "não foram respondidas", o que sugeria descaso da OLX.
 4. Em quantos dias um anúncio de carro expira?
+   **Pesquisado no portal em 11/12/2026 (lido pelo Chrome, `/renewals/home.html` e `/anuncio/api/ads.html`): NÃO consta.** Só
+   há o prazo do token de importação (7 dias; depois a consulta dá 404; a consulta de status do anúncio não expira).
+   Só se descobre observando o anúncio do Corolla (publicado em 09/12) ou perguntando.
 5. `regdate` é o ano do modelo ou o de fabricação?
+   **Pesquisado em 11/12/2026 (`/anuncio/api/autos/sub_auto.html`): a documentação diz só "Ano do veículo"** (faixas antigas
+   por década, exemplos "1988" e "2001"). Não distingue fabricação de modelo. Hoje enviamos o ano do MODELO (`montar.ts`).
+   **FECHADO em 11/12/2026: a Adriana confirmou que é o ano do MODELO** (informado por ela no chat, vindo da OLX; não vi o
+   e-mail). O que enviamos já está certo. Obs.: o aviso "Perguntar à OLX antes de publicar" em `olx-sync/montar.ts`
+   (`AVISOS_GERAIS`) ficou desatualizado; remover na próxima mexida em `supabase/functions/olx-sync` (mexer lá redeploya só ela).
 6. Existe ambiente de testes ou homologação para o `autoupload` e para os leads?
+   **Respondido pelo portal em 11/12/2026 (`/lead/support.html`):** para LEADS não precisa abrir chamado: a URL se configura por
+   API. Para homologação a OLX pede: endpoint de homologação pronto, um anunciante que use o sistema (ele recebe leads de teste
+   na conta dele; **o anunciante somos nós**) e o CNPJ dele. Para `autoupload` o portal não cita ambiente de testes (o Corolla
+   foi testado direto em produção, 09/12).
 7. "Destaque Ouro" do painel é o mesmo `bump` da API?
+   **Interpretação já registrada na seção 2.6** (painel "6 de 6" = saldo de 6 bumps da API). Pode ser confirmado na prática
+   aplicando 1 destaque; a OLX não precisa responder.
 
 ## 7. Limites desta auditoria
 
