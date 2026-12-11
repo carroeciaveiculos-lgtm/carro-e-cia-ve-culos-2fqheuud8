@@ -94,6 +94,17 @@ Gerenciador de Negócios > Cobrança. Erro 131042 (pagamento do WhatsApp): 17 oc
 Google Ads: Windsor.ai só tem Meta e Search Console; 0 leads com origem Google em 9 semanas, 1 com `gclid` (semana de 07/12); não consigo ver a
 conta, só ela no painel do Google Ads.
 
+**Falhas de envio de 10 e 11/12 (investigado e fechado em 11/12):** eram 11 falhas de só 4 leads (finais …9176 ML, …3951 OLX, …4351 NaPista
+com erro 131026; …0883 OLX com 130472), nenhum com mensagem entregue/lida/resposta; 10 de 11 foram tentativas de atendentes pelo painel
+(a Clara falhou 1). Nenhuma foi 131042. Feito: aviso vermelho + confirmação "Enviar mesmo assim?" antes de texto/template/imagem
+(`numeroSemEntrega` em `src/lib/whatsapp-status.ts`, branch `feat/aviso-numero-sem-entrega`). Testado no navegador logado (localhost:8080,
+`/admin/crm?lead_id=`): aviso correto nos 4 leads e ausente no lead de controle; confirmação disparou com o texto certo e nada foi enviado
+(0 linhas novas em `conversation_history`). NÃO testado: clique em enviar em lead saudável (barrado por segurança) e o painel publicado.
+
+**Google Ads (auditado em 11/12):** função `google-ads-leads` publicada e acessível (chave inválida = 401, GET = 405, `verify_jwt=false`
+no `config.toml`); 0 chamadas nos logs de ~16 h e 0 registros do Google em `logs_integracao`. Não dá para provar se o segredo
+`GOOGLE_ADS_LEAD_WEBHOOK_KEY` existe (401 igual para segredo ausente ou chave errada) nem se há campanha: só o painel do Google Ads mostra.
+
 **Bloco A (autorizado por ela em 11/12):** abertura/reengajamento só com o primeiro nome (mesma regra de `abertura-portal.ts`), não insistir em
 número sem WhatsApp (erro 131026, `_shared/numero-sem-whatsapp.ts`), texto do erro 130472 na tela. Mexe em `_shared/` → o merge redeploya TODAS
 as funções. Aviso do `regdate` da `olx-sync` e comentário do topo de `fipe-atualizar-estoque` também atualizados no mesmo PR.

@@ -41,6 +41,54 @@ export function explicarFalhaWhatsApp(codigo?: string | null, textoOriginal?: st
   return textoOriginal ? `Falha no envio: ${textoOriginal}` : 'Falha no envio.'
 }
 
+// 11/12/2026 (investigação das falhas de 10 e 11/12): 10 de 11 falhas vieram de atendentes tentando
+// de novo, pelo painel, números que a Meta já tinha recusado e que nunca receberam nada.
+// Estes dois erros dizem que o NÚMERO não recebe; insistir não resolve e piora a qualidade do número.
+const ERROS_NUMERO_SEM_ENTREGA = new Set(['131026', '130472'])
+
+export interface AvisoSemEntrega {
+  falhas: number
+  codigo: string
+  titulo: string
+  detalhe: string
+}
+
+/**
+ * Olha o histórico (em ordem cronológica) e diz se o número está "queimado": vale o ÚLTIMO sinal.
+ * Uma resposta do cliente ou uma entrega/leitura prova que o número recebe (zera a contagem);
+ * 131026 ou 130472 somam uma falha. Outros erros (pagamento, janela de 24 h...) são ignorados.
+ */
+export function numeroSemEntrega(linhas: Array<Record<string, any>>): AvisoSemEntrega | null {
+  let falhas = 0
+  let codigo = ''
+  for (const m of linhas) {
+    if (m.sender === 'client' || m.status_envio === 'entregue' || m.status_envio === 'lido') {
+      falhas = 0
+      codigo = ''
+    } else if (m.status_envio === 'falhou' && ERROS_NUMERO_SEM_ENTREGA.has(m.erro_codigo)) {
+      falhas += 1
+      codigo = m.erro_codigo
+    }
+  }
+  if (falhas === 0) return null
+  const vezes = falhas === 1 ? '1 vez' : `${falhas} vezes`
+  return codigo === '130472'
+    ? {
+        falhas,
+        codigo,
+        titulo: `A Meta não entregou a este número (${vezes})`,
+        detalhe:
+          'Ela não envia mensagens de divulgação a este número (experimento dela). Tentar de novo não adianta: fale por ligação ou pelo chat do portal.',
+      }
+    : {
+        falhas,
+        codigo,
+        titulo: `Este número falhou ${vezes} e nunca confirmou recebimento`,
+        detalhe:
+          'Pode não ter WhatsApp, ou o app do cliente está desatualizado. Prefira ligação ou o chat do portal; insistir piora a qualidade do número da loja.',
+      }
+}
+
 /** Assinatura usada para só redesenhar o chat quando algo mudou de verdade. */
 export function assinaturaConversa(linhas: Array<Record<string, any>>) {
   return linhas.map((m) => `${m.id}:${m.status_envio ?? ''}:${m.reacao ?? ''}`).join('|')

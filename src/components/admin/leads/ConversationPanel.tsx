@@ -42,6 +42,7 @@ import {
   ExternalLink,
   Trash2,
   Clock,
+  AlertTriangle,
 } from 'lucide-react'
 import { useToast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
@@ -67,7 +68,7 @@ import {
   IconeStatusMensagem,
   ReacaoMensagem,
 } from '@/components/admin/leads/StatusMensagem'
-import { assinaturaConversa } from '@/lib/whatsapp-status'
+import { assinaturaConversa, numeroSemEntrega } from '@/lib/whatsapp-status'
 
 interface ConversationPanelProps {
   lead: any
@@ -395,6 +396,7 @@ export function ConversationPanel({ lead, onBack, onLeadUpdated }: ConversationP
       toast({ title: 'Número inválido', variant: 'destructive' })
       return
     }
+    if (!confirmarEnvioSemEntrega()) return
 
     const variaveisOrdenadas = [...(t.variaveis || [])].sort((a, b) => a - b)
     const components =
@@ -498,6 +500,7 @@ export function ConversationPanel({ lead, onBack, onLeadUpdated }: ConversationP
           toast({ title: 'Número inválido', variant: 'destructive' })
           return
         }
+        if (!confirmarEnvioSemEntrega()) return
         const { data, error } = await supabase.functions.invoke('send-whatsapp', {
           body: {
             action: 'text',
@@ -544,6 +547,7 @@ export function ConversationPanel({ lead, onBack, onLeadUpdated }: ConversationP
       toast({ title: 'Número inválido', variant: 'destructive' })
       return
     }
+    if (!confirmarEnvioSemEntrega()) return
     setEnviandoImagem(true)
     try {
       const ext = file.name.split('.').pop() || 'jpg'
@@ -596,6 +600,12 @@ export function ConversationPanel({ lead, onBack, onLeadUpdated }: ConversationP
     !!ultimaDoCliente &&
     Date.now() - new Date(ultimaDoCliente.created_at).getTime() < 24 * 60 * 60 * 1000
   const janelaFechada = carregouConversa && !!lead.telefone && !janelaAberta && !isInternalNote
+  // 11/12/2026: número que a Meta já recusou (131026/130472) e nunca recebeu nada.
+  const avisoEntrega = lead.telefone ? numeroSemEntrega(conversation) : null
+  // Não bloqueia: o cliente pode ter trocado de aparelho. Só pede confirmação antes de insistir.
+  const confirmarEnvioSemEntrega = () =>
+    !avisoEntrega ||
+    window.confirm(`${avisoEntrega.titulo}.\n\n${avisoEntrega.detalhe}\n\nEnviar mesmo assim?`)
 
   return (
     <div className="flex-1 min-w-[400px] flex flex-col bg-card h-full relative">
@@ -959,6 +969,17 @@ export function ConversationPanel({ lead, onBack, onLeadUpdated }: ConversationP
             }}
           />
         </div>
+        {avisoEntrega && !isInternalNote && (
+          <div
+            role="alert"
+            className="rounded-lg border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/30 p-3 text-xs space-y-1"
+          >
+            <p className="flex items-center gap-1.5 font-semibold text-red-900 dark:text-red-300">
+              <AlertTriangle className="w-3.5 h-3.5" /> {avisoEntrega.titulo}
+            </p>
+            <p className="text-red-900/80 dark:text-red-200/80">{avisoEntrega.detalhe}</p>
+          </div>
+        )}
         {janelaFechada && (
           <div className="rounded-lg border border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/30 p-3 text-xs space-y-2">
             <p className="flex items-center gap-1.5 font-semibold text-amber-900 dark:text-amber-300">
