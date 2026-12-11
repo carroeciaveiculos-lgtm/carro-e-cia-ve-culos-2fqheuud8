@@ -58,7 +58,7 @@ export type Resultado = {
 
 // Avisos que valem para TODOS os anúncios (aparecem uma vez na resposta, não em cada carro).
 export const AVISOS_GERAIS = [
-  'regdate (ano): usei o ano do MODELO; a documentação da OLX diz só "ano do automóvel". Perguntar à OLX antes de publicar.',
+  'regdate (ano): usamos o ano do MODELO (confirmado pela OLX, via Adriana, em 11/12/2026; a documentação diz só "Ano do veículo").',
   'subject (título): a documentação marca como obrigatório, mas diz que para carros a OLX preenche sozinha. Enviamos um título de até 90 caracteres; conferir se ela mantém ou troca.',
   'Confirmado na documentação (09/12/2026): lote = {access_token, ad_list:[...]}; phone e mileage são NÚMEROS; price inteiro; params é objeto; cor 1=preto … 9=laranja, 10=outra.',
   'Fotos: o ensaio só confere tipo e tamanho se "checar_fotos" for pedido. Limites da OLX: JPG/PNG/GIF, até 5 MB, de 50x50 a 2160x3840 px.',

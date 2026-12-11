@@ -8,7 +8,10 @@ import { isInternalRequestAuthorized, unauthorizedResponse } from '../_shared/in
 //   3) se nao ha nenhum, termina sem gravar nada;
 //   4) senao busca o valor do mes atual e do anterior na API gratuita (v2),
 //      grava em `fipe_valores_veiculo` e avisa a Adriana por WhatsApp.
-// NAO altera `veiculos` (ver docs/tabela-fipe.md: Mercado Livre/Webmotors leem valor_fipe).
+// Atualizado em 11/12/2026: o robo TAMBEM copia o valor para `veiculos.valor_fipe`/`fipe_ref`
+// (so veiculos 'disponivel', via fipe_aplicar_valores_estoque). Decisao da Adriana (11/12/2026):
+// ele NAO mexe em `preco_revenda` (o "De") nem reenvia nada a portais/anuncios; para eles vale o
+// preco de venda. Ver docs/tabela-fipe.md.
 // Variacao acima de 15% contra o mes anterior, ano ambiguo ou codigo nao encontrado
 // vira situacao 'revisar' -- nunca chuta valor.
 

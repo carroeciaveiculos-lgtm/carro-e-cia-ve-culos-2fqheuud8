@@ -2,6 +2,8 @@ import 'jsr:@supabase/functions-js/edge-runtime.d.ts'
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 import { isInternalRequestAuthorized, unauthorizedResponse } from '../_shared/internal-auth.ts'
 import { isEquipePhone } from '../_shared/whatsapp-commands.ts'
+import { primeiroNome } from '../_shared/abertura-portal.ts'
+import { buscarLeadsSemWhatsapp } from '../_shared/numero-sem-whatsapp.ts'
 
 // Leads que nunca recebem o reengajamento automático (07/12/2026):
 // - skalo_import: leads importados do Skalo;
@@ -144,7 +146,19 @@ Deno.serve(async (req) => {
 
     let sentCount = 0
 
+    // 10/12/2026: não insiste em número que a Meta já recusou com 131026 (sem WhatsApp).
+    const semWhatsapp = await buscarLeadsSemWhatsapp(
+      supabase,
+      (leads || []).map((l) => l.id),
+    )
+
     for (const lead of leads || []) {
+      if (semWhatsapp.has(lead.id)) {
+        console.log(
+          `Lead ${lead.id}: número sem WhatsApp (erro 131026 anterior), reengajamento pulado`,
+        )
+        continue
+      }
       // Achado 29/10/2026 (PR #1, trazido em 24/11/2026): o número da Adriana
       // caiu como lead e recebeu o template de reengajamento em 27/10. Número
       // interno (Adriana/Fernando, lista de whatsapp-commands.ts) nunca entra.
@@ -179,7 +193,7 @@ Deno.serve(async (req) => {
                 name: 'reengajamento_frio',
                 language: { code: 'pt_BR' },
                 components: [
-                  { type: 'body', parameters: [{ type: 'text', text: lead.nome || 'Cliente' }] },
+                  { type: 'body', parameters: [{ type: 'text', text: primeiroNome(lead.nome) }] },
                 ],
               },
             }),

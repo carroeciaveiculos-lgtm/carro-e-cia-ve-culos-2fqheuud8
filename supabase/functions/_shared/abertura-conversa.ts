@@ -2,6 +2,8 @@
 // Sem imports externos de propósito: dá para testar com `bun` sem Supabase nem Gemini.
 // A function clara-sugerir-abertura só junta os dados do lead e chama estas funções.
 
+import { primeiroNome, SAUDACAO_SEM_NOME } from './abertura-portal.ts'
+
 export type CasoAbertura = 'simulacao' | 'retomada' | 'veiculo' | 'sem_veiculo'
 
 // A janela do WhatsApp para texto livre é 24 h desde a última mensagem do CLIENTE.
@@ -26,11 +28,9 @@ export interface Fatos {
   ultimasMensagens?: Array<{ quem: 'cliente' | 'clara' | 'atendente'; texto: string }>
 }
 
-export function primeiroNome(nome?: string | null): string {
-  const n = (nome || '').trim().split(/\s+/)[0] || ''
-  if (!n) return 'tudo bem'
-  return n.charAt(0).toUpperCase() + n.slice(1).toLowerCase()
-}
+// 10/12/2026: uma regra só para o primeiro nome (a mesma da abertura de portal). Sem nome de
+// verdade devolve "seja bem-vindo" (antes: "tudo bem" e o nome completo em alguns envios).
+export { primeiroNome }
 
 // Ordem de prioridade: simulação feita > já houve conversa > veículo conhecido > nada conhecido.
 export function escolherCaso(f: Fatos): CasoAbertura {
@@ -72,7 +72,7 @@ export function limparTexto(bruto: string, max = 700): string {
 // Texto de reserva se a IA falhar ou devolver preço: simples e seguro, sem afirmar estoque.
 export function mensagemReserva(f: Fatos): string {
   const nome = primeiroNome(f.nome)
-  const saudacao = nome === 'tudo bem' ? 'Oi!' : `Oi, ${nome}!`
+  const saudacao = nome === SAUDACAO_SEM_NOME ? 'Oi!' : `Oi, ${nome}!`
   if (f.veiculo) {
     return `${saudacao} Aqui é a Clara, da Carro e Cia Veículos, de Uberaba 😊 Vi que você se interessou pelo ${f.veiculo}. Posso te ajudar com mais informações?`
   }
@@ -102,7 +102,7 @@ export function montarInstrucao(f: Fatos): { instrucao: string; usados: string[]
     }
   }
 
-  add('Nome', primeiroNome(f.nome) === 'tudo bem' ? '' : primeiroNome(f.nome), 'nome')
+  add('Nome', primeiroNome(f.nome) === SAUDACAO_SEM_NOME ? '' : primeiroNome(f.nome), 'nome')
   add('Veículo de interesse', f.veiculo, 'veículo de interesse')
   if (f.veiculo && f.veiculoDisponivel === true)
     add('Disponibilidade', 'confirmado disponível no estoque', 'estoque')

@@ -53,6 +53,7 @@ import { getOriginIcon } from '@/lib/lead-origin'
 import { uploadToR2 } from '@/lib/r2-upload'
 import { LeadFormModal } from '@/components/admin/leads/LeadFormModal'
 import { rotuloVariavel } from '@/lib/whatsapp-templates-labels'
+import { primeiroNome } from '@/lib/primeiro-nome'
 import {
   Select,
   SelectContent,
@@ -376,7 +377,7 @@ export function ConversationPanel({ lead, onBack, onLeadUpdated }: ConversationP
     setTemplateSelecionado(t)
     const iniciais: Record<number, string> = {}
     t.variaveis.forEach((v: number) => {
-      iniciais[v] = rotuloVariavel(t.nome, v) === 'Nome do cliente' ? lead?.nome || '' : ''
+      iniciais[v] = rotuloVariavel(t.nome, v) === 'Nome do cliente' ? primeiroNome(lead?.nome) : ''
     })
     setValoresVariaveis(iniciais)
   }

@@ -2,6 +2,7 @@ import 'jsr:@supabase/functions-js/edge-runtime.d.ts'
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 import { isInternalRequestAuthorized, unauthorizedResponse } from '../_shared/internal-auth.ts'
 import { isEquipePhone } from '../_shared/whatsapp-commands.ts'
+import { primeiroNome as primeiroNomeLead } from '../_shared/abertura-portal.ts'
 
 // 29/11/2026 (autorizado pela Adriana): quem simula financiamento no site vira lead na hora
 // (origem site_simulador). Se o cliente NÃO escrever no WhatsApp em 5 minutos, a Clara manda o
@@ -114,7 +115,7 @@ Deno.serve(async (req) => {
         continue
       }
 
-      const primeiroNome = limpar((lead.nome || '').split(' ')[0] || '') || 'tudo bem'
+      const primeiroNome = primeiroNomeLead(lead.nome)
       const veiculo = limpar(lead.veiculo_interesse || '') || 'veículo que você escolheu'
       const texto =
         `Olá, ${primeiroNome}! Aqui é a Clara, da Carro e Cia Veículos. Recebemos a simulação de ` +
