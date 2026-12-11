@@ -92,8 +92,11 @@ export default function AdminEstoque() {
       let query = supabase.from('veiculos').select('*', { count: 'exact' })
       query = query.eq('status', STATUS_MAP[activeTab])
       if (debouncedSearch) {
+        // Vírgula e parênteses quebram o filtro .or(); a versão entra porque o nome
+        // completo da FIPE (ex.: "Hilux SW4 SRX...") fica nela, não no modelo.
+        const termo = debouncedSearch.replace(/[,()]/g, ' ').trim()
         query = query.or(
-          `marca.ilike.%${debouncedSearch}%,modelo.ilike.%${debouncedSearch}%,placa.ilike.%${debouncedSearch}%`,
+          `marca.ilike.%${termo}%,modelo.ilike.%${termo}%,versao.ilike.%${termo}%,placa.ilike.%${termo}%`,
         )
       }
       if (combustivelFilter !== 'todos') {
@@ -401,7 +404,6 @@ export default function AdminEstoque() {
 
   const formatCurrency = (val: number) =>
     val ? new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(val) : '-'
-
 
   // Conta só dias úteis (seg-sex) entre a venda e agora -- não desconta
   // feriado nacional, só fim de semana. Prazo legal do CDC é 7 dias úteis.
