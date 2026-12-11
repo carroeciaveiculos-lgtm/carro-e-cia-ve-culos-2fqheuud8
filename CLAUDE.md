@@ -154,7 +154,8 @@ falhou; ao descobrir algo novo, acrescente lá com data e fonte.
   (plano Empresa, registro do aplicativo) e rascunho do e-mail à OLX. **Só plano: nada construído** (08/12/2026)
 - `docs/olx-auditoria-documentacao.md` — auditoria (09/12/2026) da documentação oficial da OLX contra o CRM:
   estoque, leads e chat, o que falta e as perguntas para a OLX
-- `docs/atribuicao-de-leads.md` — plano (10/12/2026, nada construído) da atribuição de leads por cargo:
+- `docs/atribuicao-de-leads.md` — plano (10/12/2026; tela no PR #125 e Passo 2 de banco APLICADO em 11/12/2026, migrações
+  `20261211145210`/`…37`/`…51`) da atribuição de leads por cargo:
   admin/gerente veem tudo e atribuem; operador só vê os dele; achados de segurança das políticas de `leads`
 - `docs/edge-functions-rules.md` — classificação de `verify_jwt` por função
 - `docs/R2_CORS_CONFIGURATION.md` — CORS do bucket de imagens
@@ -340,9 +341,13 @@ específico aqui, menos eu erro:
     cadastra o veículo em `src/pages/admin/VehicleFormModal.tsx`, e usado em todo
     o resto (site, card, página do veículo, documentos, Mercado Livre).
   - `preco_revenda` é o **"De"** — o preço riscado de vitrine, só referência.
-    **Campo órfão:** nenhuma tela, função ou migration escreve nele; só o
-    `_shared/wm-soap.ts` o lê, para mandar como `<PrecoReal>` à Webmotors. Os
-    valores que existem hoje foram postos direto no banco.
+    **CORRIGIDO em 11/12/2026 (a nota de 10/08 de que era "campo órfão" ficou
+    desatualizada):** desde a regra de 12/08/2026 o `VehicleFormModal.tsx` e a
+    `nina-estoque` gravam `preco_revenda = valor_fipe` ao salvar um veículo; o
+    `_shared/wm-soap.ts` o lê para mandar como `<PrecoReal>` à Webmotors e o
+    gatilho da Webmotors reage a mudança nele. O robô diário da FIPE NÃO o
+    atualiza (decisão da Adriana em 11/12: portais usam o preço de venda), então
+    ele pode divergir de `valor_fipe`. Ver `docs/tabela-fipe.md`.
 
   A Webmotors exige `PrecoReal` **estritamente maior** que `PrecoVenda`; iguais
   dão `22|78` e **bloqueiam** a publicação (`CodigoAnuncio` volta 0). Ela também

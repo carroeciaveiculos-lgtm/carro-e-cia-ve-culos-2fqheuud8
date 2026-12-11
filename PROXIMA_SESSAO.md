@@ -1,8 +1,101 @@
 # Próxima sessão — Carro e Cia Veículos
 
-Atualizado em: 10/12/2026
-Substitui: 09/12/2026
-Referência do `main` em 10/12: `e17e212` (PR #123) + commit desta Central de Ajuda. Conferir contra `git log --oneline -1` antes de confiar.
+Atualizado em: 11/12/2026
+Substitui: 10/12/2026
+Referência do `main` em 11/12: `dba070f` (merge do PR #128). Conferir contra `git log --oneline -1` antes de confiar.
+
+## PROMPT PARA COLAR NA PRÓXIMA SESSÃO
+
+> Leia `CLAUDE.md`, `PROXIMA_SESSAO.md` (seção "ATUALIZAÇÃO 11/12/2026") e as 60 primeiras linhas do `MEMORY_WORK.MD`.
+> Confira `git log --oneline -1`, `git status` e `git stash list` antes de confiar. Depois me diga o que está commitado,
+> o que não está, e comece pela lista "O que precisa da Adriana" da seção de 11/12.
+
+## ATUALIZAÇÃO 11/12/2026 — Passo 2 da atribuição de leads APLICADO; FIPE; Pedro → Frederico; leads de anúncio
+
+**No ar e verificado (deploys verdes, `/`, `/estoque`, `/admin/login` = 200):** PR #125 (tela de atribuição de leads), #126 (busca FIPE
+manual no cadastro), #127 (busca do estoque também procura na versão — a Adriana testou "sw4" no painel publicado: ok) e #128 (botão
+"Atualizar tabela FIPE" + registro no repositório das migrações do Pedro). Botão: testado por ela no localhost; **no painel
+publicado NÃO verificado por mim**.
+
+**Passo 2 aplicado no banco em 11/12 (~14:52 UTC), com "autorizo" dela, depois de ensaio completo por cargo (transação desfeita):**
+- 2a `20261211145210` (backup `leads_responsavel_backup_20261210` com 196 leads fechados/perdidos sem dono → Roberto Junior; tabela
+  `lead_atribuicoes`; gatilhos `trg_leads_guarda_responsavel_ins/_upd`: só gerente/admin trocam o responsável, operador que cria lead
+  vira dono, atribuição avisa o novo responsável em `notificacoes`); 2b `20261211145237` (RLS por cargo em `leads` e nas tabelas
+  ligadas); 2c `20261211145251` (removeu `allow_anon_update_leads`); `20261211145253` (4 leads quentes → Frederico).
+  **Os arquivos estão em `supabase/migrations/` (rollback no rodapé de cada um); AINDA SEM COMMIT.**
+- **Verificado depois de aplicar:** políticas de `leads` (anon só INSERT; authenticated por cargo), 2 gatilhos, 4 leads com o Frederico
+  (+4 avisos), 0 lead de teste sobrando. **NÃO testado:** o painel logado por cargo na tela real (só simulação por JWT no banco):
+  pedir a um gerente e a um operador para abrir `/admin/crm` e conferir o que veem.
+- **Efeitos:** operador vê só os dele; Pedro (bloqueado) perde acesso; lead sem dono só gerente/admin veem: **68 leads ativos
+  sem dono** (decidir quem atribui); Kathyuça tem 41 (todos fechados/perdidos); Gabriel 0. Os rascunhos antigos 2a/2b/2c que estão no
+  stash (`stash@{0}^3`) ficaram SUPERADOS pelas migrações acima — não commitá-los.
+- Vencidas por isto: "atribuição nada construído", "decidir os 260 leads sem dono" e "auditoria de `allow_anon_update_leads`" da seção
+  de 10/12 abaixo.
+
+**Pedro → Frederico (autorizado por ela):** 160 leads passaram a ter o Frederico como responsável (`20261211135257`) e as 160 notas
+do Skalo trocaram "vendedor: Pedro Cardoso" por "Frederico Tibery" (`20261211141001`). Backups: `leads_responsavel_backup_20261211`
+e `leads_notas_backup_20261211`. Verificado: 0 com o Pedro, 161 → 165 com o Frederico depois dos quentes.
+
+**Leads quentes dos anúncios da Meta (decisão dela: Frederico assume):** finais …3264, …6181, …1210 (perdido) e …5911 (perdido).
+Os 2 quentes sem dono (finais …9758 e …6099, WhatsApp) também foram para o Frederico no mesmo dia (ver abaixo).
+
+**FIPE — decisões dela e fatos:** o robô diário (07h Brasília) atualiza `valor_fipe`/`fipe_ref` SÓ no estoque interno; NÃO mexe em
+`preco_revenda` nem em portais/anúncios (para eles vale o preço de venda). `preco_revenda` já diverge de `valor_fipe` em 21 de 22
+veículos (−2,5% a +12,1%). Atenção: o formulário de cadastro e a `nina-estoque` gravam `preco_revenda = valor_fipe` ao salvar e o
+gatilho da Webmotors reage a `preco_revenda` (salvar um veículo pode reenviar o anúncio dele). Não verificado: tolerância da
+Webmotors a um "De" distante da FIPE. A busca manual guarda cópia no navegador (lista de meses 6 h; marcas/modelos/anos/preço 30 dias,
+por mês de referência); o botão "Atualizar tabela FIPE" apaga essa cópia. Auditoria modelo/versão: dia 15, 12:00 UTC — a 1ª rodada é
+15/12/2026 (ainda não rodou). Documento: `docs/tabela-fipe.md` (seção "Decisão da Adriana (11/12/2026)").
+
+**Leads de anúncio — investigado em 11/12 (últimos 30 dias, 117 leads da Meta/Google):**
+- *Resumo da IA vazio:* **não é falha.** `leads.ai_summary` só é escrito pela função `resumir-lead`, chamada pelo botão "Resumo com IA"
+  do Conversador (decisão de 08/12: gera só no clique, por custo). Ninguém clicou: 117 de 117 sem resumo. Opção (precisa da decisão
+  dela): gerar resumo automático para lead com conversa (custa tokens do Gemini; função exige login, então precisaria de ajuste).
+- *40 leads sem carro:* **todos são `skalo_import` de 07/12** (Skalo não trazia veículo; notas sem carro). Não há o que recuperar nos
+  dados. Dos leads ao vivo (não importados) só 1 de 15 está sem carro. Opção (precisa da decisão dela): inferir o carro pela
+  1ª mensagem do cliente (só 13 dos 40 têm mensagem); eu não inventaria sem ela autorizar.
+
+**O que precisa da Adriana (ordem sugerida):**
+1. ~~Decidir quem atribui os 68 leads ativos sem dono~~ **DECIDIDO por ela em 11/12/2026: só gerente e administradores atribuem
+   leads** (já é o que o gatilho `leads_guarda_responsavel` do Passo 2 garante; nada a mudar no banco). Os 68 seguem sem dono até
+   um gerente/admin atribuir pela tela. Falta: testar o painel logado por cargo (gerente e operador).
+2. Autorizar commit/push/merge do PR com: 4 migrações do Passo 2 + este arquivo + `MEMORY_WORK.MD` + `CLAUDE.md`/docs ajustados.
+3. Autorizar (ou não) o Bloco A (stash `bloco-a-primeiro-nome-e-falhas`: abertura da Clara só com o primeiro nome, falhas de WhatsApp
+   — mexe em `_shared/`, redeploya TODAS as funções).
+4. Escolher: resumo automático da IA? inferir o carro dos 40 leads?
+5. Verificar a cobrança da Meta (Gerenciador de Negócios > Cobrança; erro 131042) e a conta do Google Ads (1 lead em 30 dias,
+   sem `source_google_ads`/`google_ads_customer_id`).
+
+**Resposta da OLX (colada por ela em 11/12):** parcial. Confirma que `POST /autoservice/v1/chat/send` está documentado (Bearer) e
+que `chat` = receber mensagens; webhook de status provavelmente em `autoupload` (inferido). Não resolveu a contradição da página de
+leads. As perguntas 4–7 provavelmente nunca foram enviadas (o e-mail cobria a 2 e a 3; conferir o que ela mandou). Detalhe: `docs/olx-auditoria-documentacao.md` seção 6. **CORREÇÃO (11/12):** as credenciais da OLX JÁ existem
+(conexão OAuth feita em 09/12 18:22 UTC; Corolla publicado). O que falta são os escopos `autoservice` e `chat` (a conexão atual foi
+pedida só com `autoupload`: `OLX_SCOPE` padrão em `olx-auth`). O banco não guarda o escopo concedido; só dá para saber refazendo
+a conexão.
+
+**Leads sem dono → Frederico (11/12, autorizado por ela, "até o Roberto voltar de férias"):** 2 leads quentes (`20261211164916`,
+backup `leads_responsavel_backup_20261211b`) + 67 ativos (`20261211180556`, backup `leads_responsavel_backup_20261211c`). Agora 0 leads
+sem dono; Frederico tem 234. Quando o Roberto voltar, gerente/admin redistribui pela tela de atribuição (rollback no rodapé dos
+arquivos). Decisão dela: só gerente e administradores atribuem leads (já garantido pelo gatilho).
+
+**OLX (11/12, perguntas 4–7 resolvidas pelo portal, lido no Chrome):** (6) leads têm homologação por API, sem chamado; (5) `regdate`
+= ano do MODELO, confirmado por ela (a página só diz "Ano do veículo"); (4) expiração do anúncio NÃO consta na documentação, observar
+o Corolla (list_id 1559784106, publicado 09/12); (7) destaque = bump (saldo 6). Falta pedir à OLX os escopos `autoservice` e `chat`
+do aplicativo e construir `olx-lead-webhook` / receptor de chat (decisões dela: manter e-mail como reserva? Clara atende lead da
+OLX com telefone?). Detalhe em `docs/olx-auditoria-documentacao.md` seções 4–6.
+
+**O que é andamento meu (sem depender dela):** artigos da Central de Ajuda (botão "Atualizar tabela FIPE", busca FIPE no
+cadastro, "Atribuir leads a um colaborador", ajuste de "Definir o vendedor responsável de um lead" — a autorização permanente de
+09/11 cobre artigos + commit/push, mas NÃO foram escritos nesta sessão); comentário desatualizado no topo de
+`fipe-atualizar-estoque/index.ts` ("NAO altera veiculos" — o código grava; mexer em `supabase/functions/` redeploya função);
+verificar se o ML aceita mudança de versão em anúncio ativo antes de qualquer reenvio automático; apagar branches antigas já
+mescladas; apagar scratchpad.
+
+**Becos sem saída novos (11/12):** `git stash` só guarda arquivos novos (não rastreados) em `stash@{0}^3` — `git show stash@{0}^3:caminho`;
+`execute_sql` com DDL pede confirmação interativa que vence em ~10 min (por isso o ensaio exige a Adriana na tela); ensaio de RLS =
+DO block com `set_config('request.jwt.claims', ...)` + `set local role` e um `raise exception` no fim; comentário de código e
+`CLAUDE.md` envelhecem (o "campo órfão" `preco_revenda` e o "NAO altera veiculos" estavam errados) — conferir o código e o banco;
+`tsc` tem erros antigos em `usuarios.ts`, `wm-sync.ts` e `getFipeHistoricoVeiculo` (tabela `fipe_valores_veiculo` fora de `types.ts`).
 
 ## ATUALIZAÇÃO 10/12 (tarde) — abertura da Clara LIGADA e regra do nome (PR #123)
 

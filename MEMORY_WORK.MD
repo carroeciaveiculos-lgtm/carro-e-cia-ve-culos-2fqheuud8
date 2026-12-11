@@ -1,7 +1,7 @@
 # ÍNDICE — MEMORY_WORK Carro e Cia
 
 > ESTADO ATUAL: leia `PROXIMA_SESSAO.md` primeiro. Este arquivo é histórico.
-> Última sessão registrada: 10/12/2026.
+> Última sessão registrada: 11/12/2026.
 
 | Bloco | Conteúdo |
 |---|---|
@@ -16,6 +16,18 @@ REGRA: não leia este arquivo inteiro. Leia o índice, escolha o bloco, use offs
 ---
 
 # Memória de trabalho — Carro e Cia
+
+## [11/12/2026] Passo 2 da atribuição de leads aplicado; busca FIPE manual; Pedro → Frederico (PRs #125–#128)
+
+- No ar e verificado: tela de atribuição (#125), busca FIPE manual no cadastro (#126), busca do estoque também na versão (#127),
+  botão "Atualizar tabela FIPE" (#128). Banco (autorizado, com ensaio por cargo e backups): RLS por cargo em `leads` e tabelas ligadas,
+  gatilhos que travam a troca de responsável (só gerente/admin), `lead_atribuicoes`, update anônimo fechado; 160 leads + notas do Pedro
+  → Frederico; 4 leads quentes da Meta → Frederico. Migrações `20261211135257`, `…141001`, `…145210`, `…145237`, `…145251`, `…145253`.
+- FIPE: robô atualiza só o estoque interno (decisão dela), não reenvia a portais; `preco_revenda` diverge de `valor_fipe`.
+- Leads de anúncio: resumo da IA vazio é por desenho (só o botão gera); 40 "sem carro" são todos importados do Skalo.
+- Leads sem dono (2 quentes + 67 ativos) passaram ao Frederico até o Roberto voltar de férias (`20261211164916`, `20261211180556`).
+- OLX: perguntas 4–7 resolvidas pelo portal (homologação de leads por API; `regdate` = ano do modelo; expiração não documentada).
+- Detalhe, pendências e becos sem saída: `PROXIMA_SESSAO.md` (seção 11/12/2026).
 
 ## [10/12/2026] Leitor de e-mail dos portais, leads e chat da OLX (PRs #117–#121)
 
