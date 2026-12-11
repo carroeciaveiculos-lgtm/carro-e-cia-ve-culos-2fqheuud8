@@ -71,6 +71,21 @@ const gravarCache = (chave: string, valor: unknown) => {
   }
 }
 
+// Apaga só a cópia das consultas FIPE guardada neste navegador (chaves "fipe-v2:..."). Não mexe em
+// nada do sistema: a próxima busca consulta a API da FIPE de novo.
+export const limparCacheFipe = () => {
+  try {
+    const chaves: string[] = []
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i)
+      if (k && k.startsWith(CACHE_PREFIX)) chaves.push(k)
+    }
+    chaves.forEach((k) => localStorage.removeItem(k))
+  } catch {
+    // navegador sem armazenamento: não há cópia para apagar
+  }
+}
+
 // Códigos da FIPE são numéricos (marca/modelo) ou "2014-3" (ano). Qualquer
 // outra coisa nunca vira parte da URL.
 const idValido = (valor: string) => /^[0-9]{1,8}(-[0-9])?$/.test(valor)
