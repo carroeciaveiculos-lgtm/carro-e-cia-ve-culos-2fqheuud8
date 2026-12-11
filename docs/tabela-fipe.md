@@ -96,6 +96,16 @@ Mecanismo que guarda o valor FIPE de cada veículo **disponível**, mês a mês.
 - Desfazer: `fipe_estoque_execucoes.detalhes->'aplicados'` (2 linhas: teste de 1 veículo e lote de 31) tem `valor_fipe_antigo` e
   `fipe_ref_antigo` por veículo.
 
+### Decisão da Adriana (11/12/2026): o robô da FIPE NÃO mexe em portais nem anúncios
+- O robô atualiza a FIPE só no estoque interno (`valor_fipe`/`fipe_ref`). Ele **não** deve atualizar `preco_revenda` (o "De"
+  da Webmotors) nem reenviar anúncios: para portais e anúncios o que vale é o **preço de venda**.
+- Efeito conhecido e aceito: `preco_revenda` pode ficar diferente de `valor_fipe` (21 de 22 veículos em 11/12/2026, de −2,5% a
+  +12,1%). O formulário de cadastro (`VehicleFormModal.tsx`) e a `nina-estoque` ainda gravam `preco_revenda = valor_fipe` ao
+  salvar, e o gatilho da Webmotors reage a `preco_revenda` (função `trigger_wm_sync_on_veiculo_change`), então salvar um veículo
+  no formulário pode reenviar o anúncio dele com o "De" novo. ML e NaPista não reagem a esse campo.
+- O `CLAUDE.md` chama `preco_revenda` de "campo órfão" (10/08/2026); isso ficou desatualizado pela regra de 12/08/2026.
+- Não verificado: a tolerância da Webmotors a um "De" distante da FIPE (código 105).
+
 ### 0 km (10/10/2026) — linha própria "ano 32000", não é percentual
 - A FIPE v2 lista o 0 km como ano-código `32000-X` (nome cru `"32000 Flex"`, `modelYear: 32000`) com preço próprio.
   Medido em 09/10/2026, Fiat Argo Drive 1.0 (marca 21, modelo 7965): 0 km R$ 91.910 × 2026 R$ 76.367 (+20,4%) × 2025 R$ 70.311.

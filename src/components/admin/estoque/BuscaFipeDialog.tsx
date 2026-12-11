@@ -24,6 +24,7 @@ import {
   getFipeModelos,
   getFipePreco,
   getFipeReferencias,
+  limparCacheFipe,
   precoParaNumero,
   type FipeItem,
   type FipePreco,
@@ -63,6 +64,14 @@ export function BuscaFipeDialog({ open, onOpenChange, codigoFipeAtual, onConfirm
   const [erro, setErro] = useState<string | null>(null)
   const [preco, setPreco] = useState<FipePreco | null>(null)
   const [modeloCadastro, setModeloCadastro] = useState('')
+  // Sobe a cada clique em "Atualizar tabela FIPE" para recarregar tudo da API.
+  const [recarregar, setRecarregar] = useState(0)
+
+  const atualizarTabela = () => {
+    limparCacheFipe()
+    setMarcas([])
+    setRecarregar((n) => n + 1)
+  }
 
   // Abre limpo e carrega as marcas do mês de referência mais recente.
   useEffect(() => {
@@ -90,7 +99,7 @@ export function BuscaFipeDialog({ open, onOpenChange, codigoFipeAtual, onConfirm
       else setMarcas(m.data)
       setCarregando(null)
     })()
-  }, [open])
+  }, [open, recarregar])
 
   const escolherMarca = async (valor: string) => {
     setMarca(valor)
@@ -299,6 +308,19 @@ export function BuscaFipeDialog({ open, onOpenChange, codigoFipeAtual, onConfirm
               )}
             </div>
           )}
+        </div>
+
+        <div className="text-xs text-muted-foreground">
+          Não achou um modelo novo?{' '}
+          <button
+            type="button"
+            onClick={atualizarTabela}
+            disabled={carregando !== null}
+            className="underline underline-offset-2 hover:text-foreground disabled:opacity-50"
+          >
+            Atualizar tabela FIPE
+          </button>{' '}
+          (apaga a cópia guardada neste navegador e consulta a FIPE de novo; não altera o estoque).
         </div>
 
         <DialogFooter className="gap-2 sm:gap-0">
