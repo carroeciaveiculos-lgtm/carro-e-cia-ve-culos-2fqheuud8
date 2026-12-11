@@ -84,6 +84,20 @@ o Corolla (list_id 1559784106, publicado 09/12); (7) destaque = bump (saldo 6). 
 do aplicativo e construir `olx-lead-webhook` / receptor de chat (decisões dela: manter e-mail como reserva? Clara atende lead da
 OLX com telefone?). Detalhe em `docs/olx-auditoria-documentacao.md` seções 4–6.
 
+**PR #129 MESCLADO em 11/12 (`49094f5`, deploy verde, `/`, `/estoque`, `/admin/login` = 200).**
+
+**Meta e Google Ads (conferido em 11/12, ela autorizou; conta usada: `carroecia_bot_claude` 4333456556917039):** conta ACTIVE com forma de
+pagamento; R$ 118,10 gastos em 30 dias (1 campanha de tráfego WhatsApp ativa, R$ 27/dia). A API não mostra fatura/vencimento: ela confere em
+Gerenciador de Negócios > Cobrança. Erro 131042 (pagamento do WhatsApp): 17 ocorrências 05–09/12, ÚLTIMA 09/12 16:42 UTC, nenhuma em 10 e
+11/12; envios seguem entregues. Seguem 11 falhas de envio (10 e 11/12) por outro motivo, NÃO investigadas. O gasto da conta não explica os
+~113 leads da Meta em 30 dias; a nota de 07/12 põe os anúncios [CLARA] em `515820120462587`, que NÃO foi consultada (regra dela: só a pedido).
+Google Ads: Windsor.ai só tem Meta e Search Console; 0 leads com origem Google em 9 semanas, 1 com `gclid` (semana de 07/12); não consigo ver a
+conta, só ela no painel do Google Ads.
+
+**Bloco A (autorizado por ela em 11/12):** abertura/reengajamento só com o primeiro nome (mesma regra de `abertura-portal.ts`), não insistir em
+número sem WhatsApp (erro 131026, `_shared/numero-sem-whatsapp.ts`), texto do erro 130472 na tela. Mexe em `_shared/` → o merge redeploya TODAS
+as funções. Aviso do `regdate` da `olx-sync` e comentário do topo de `fipe-atualizar-estoque` também atualizados no mesmo PR.
+
 **O que é andamento meu (sem depender dela):** artigos da Central de Ajuda (botão "Atualizar tabela FIPE", busca FIPE no
 cadastro, "Atribuir leads a um colaborador", ajuste de "Definir o vendedor responsável de um lead" — a autorização permanente de
 09/11 cobre artigos + commit/push, mas NÃO foram escritos nesta sessão); comentário desatualizado no topo de

@@ -2,6 +2,8 @@ import 'jsr:@supabase/functions-js/edge-runtime.d.ts'
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 import { isInternalRequestAuthorized, unauthorizedResponse } from '../_shared/internal-auth.ts'
 import { isEquipePhone } from '../_shared/whatsapp-commands.ts'
+import { primeiroNome } from '../_shared/abertura-portal.ts'
+import { buscarLeadsSemWhatsapp } from '../_shared/numero-sem-whatsapp.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -87,7 +89,14 @@ Deno.serve(async (req) => {
     let enviados = 0
     let avaliados = 0
 
+    // 10/12/2026: não insiste em número que a Meta já recusou com 131026 (sem WhatsApp).
+    const semWhatsapp = await buscarLeadsSemWhatsapp(
+      supabase,
+      (candidatos || []).map((l) => l.id),
+    )
+
     for (const lead of candidatos || []) {
+      if (semWhatsapp.has(lead.id)) continue
       // Número interno (Adriana/Fernando) nunca recebe retorno automático.
       if (isEquipePhone(lead.telefone || '')) continue
       try {
@@ -141,7 +150,8 @@ Deno.serve(async (req) => {
         const lista = marcadores || []
         const jaEnviouTemplate = lista.some((m) => m.message_text === `${MARCADOR_PREFIXO}template`)
         const textosEnviados = lista.filter((m) => m.message_text !== `${MARCADOR_PREFIXO}template`)
-        const nome = lead.nome || 'Cliente'
+        // Só o primeiro nome; sem nome de verdade vira "seja bem-vindo" (regra de 10/12/2026).
+        const nome = primeiroNome(lead.nome)
         const veiculo = lead.veiculo_interesse || null
         const agora = Date.now()
 
