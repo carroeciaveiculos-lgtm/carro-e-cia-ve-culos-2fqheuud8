@@ -4,6 +4,13 @@ Atualizado em: 12/12/2026
 Substitui: 11/12/2026
 Referência do `main` ao fechar a sessão de 12/12: `d5b0d18` (merge do PR #133; o PR de memória desta sessão vem depois). Conferir contra `git log --oneline -1` antes de confiar.
 
+## FECHAMENTO 12/12/2026 (tarde) — verificado
+- PR #135 mesclado (`93c62ab`): ação `registrar_chat` na `olx-auth` + botão em Portais > OLX. Cadastro do webhook do chat feito: **HTTP 201** às 15:11 UTC (prova o escopo `chat`). Falta só uma mensagem real de chat para provar a entrega ponta a ponta.
+- PR #136 mesclado: `/contato` agora usa `createLead` (aciona aviso, boas-vindas/Brevo e Clara). Artigo "De onde vêm os leads…" aplicado no banco (versão `20261212170044`). CLAUDE.md corrigido: 5534997150409 = aparelho da equipe de vendas.
+- Webmotors: webhook de API (`wm-webhook-leads`) NUNCA foi chamado (sync_log sem registros); leads chegam só por e-mail. Opcional: perguntar à Webmotors se o webhook está cadastrado.
+- Lead de teste do formulário já apagado (verificado: 0 restantes).
+- Pedido novo da Adriana (12/12, NÃO construído): cliente enviar documentos (pdf, jpg, jpeg, doc, docx, png) pelo chat — aguarda definição de qual chat.
+
 ## ATUALIZAÇÃO 12/12/2026 — Clara ligada ao Google Ads; regras novas aguardando decisões (LEIA PRIMEIRO)
 
 **No ar e verificado:** PR #133 (`d5b0d18`): `google-ads-leads` chama a Clara (`abertura_portal`, template `boas_vindas_portal_adriana`, `{{3}}` =
