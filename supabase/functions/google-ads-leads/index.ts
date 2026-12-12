@@ -25,6 +25,28 @@ const chaveConfere = (recebida: unknown): boolean => {
   return diff === 0
 }
 
+// 12/12/2026 (decisão da Adriana): a Clara abre a conversa com o lead novo do Google Ads, por
+// template aprovado (a mesma ação `abertura_portal` dos portais). Fica em ENSAIO enquanto o segredo
+// CLARA_ABERTURA_PORTAL não for "ativa". `await` de propósito: o projeto não usa EdgeRuntime.waitUntil
+// sem teste isolado (ver receive-leads). O limite de tempo evita segurar a resposta ao Google; se o
+// Google reenviar, a trava por `lead_id` acima devolve `duplicado` e nada é enviado duas vezes.
+async function abrirConversaClara(leadId: string): Promise<void> {
+  try {
+    const url = Deno.env.get('SUPABASE_URL')
+    const chave = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
+    if (!url || !chave) return
+    const res = await fetch(`${url}/functions/v1/ai-sdr`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${chave}` },
+      body: JSON.stringify({ action: 'abertura_portal', lead_id: leadId }),
+      signal: AbortSignal.timeout(15_000),
+    })
+    if (!res.ok) console.error('[google-ads-leads] abertura_portal falhou:', res.status)
+  } catch (e) {
+    console.error('[google-ads-leads] abertura_portal erro:', e instanceof Error ? e.message : e)
+  }
+}
+
 const coluna = (cols: any[], id: string): string =>
   (cols.find((c) => c?.column_id === id)?.string_value ?? '').toString().trim()
 
@@ -111,19 +133,26 @@ Deno.serve(async (req) => {
       return json({ success: true, reaproveitado: true })
     }
 
-    const { error } = await supabase.from('leads').insert({
-      nome,
-      email,
-      telefone,
-      origem: 'google_ads',
-      tipo: 'comprador',
-      status: 'novo',
-      temperatura: 'quente',
-      campanha: body.campaign_id ? `google_${body.campaign_id}` : 'google_ads',
-      gclid,
-      observacoes: detalhes || null,
-    })
+    const { data: novo, error } = await supabase
+      .from('leads')
+      .insert({
+        nome,
+        email,
+        telefone,
+        origem: 'google_ads',
+        tipo: 'comprador',
+        status: 'novo',
+        temperatura: 'quente',
+        campanha: body.campaign_id ? `google_${body.campaign_id}` : 'google_ads',
+        gclid,
+        observacoes: detalhes || null,
+      })
+      .select('id')
+      .single()
     if (error) throw error
+
+    // Só depois de o lead estar salvo: um erro aqui nunca pode virar 500 (o Google reenviaria).
+    if (novo?.id) await abrirConversaClara(novo.id)
 
     return json({ success: true })
   } catch (err: any) {

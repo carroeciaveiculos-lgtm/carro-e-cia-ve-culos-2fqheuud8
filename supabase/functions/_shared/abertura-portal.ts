@@ -12,6 +12,9 @@ const ROTULO_PORTAL: Record<string, string> = {
   webmotors: 'Webmotors',
   olx: 'OLX',
   mercadolivre: 'Mercado Livre',
+  // 12/12/2026, decisão da Adriana: lead do formulário do Google Ads também recebe a abertura, com o
+  // mesmo template. O {{3}} vira "internet" ("…que anunciamos na internet"), pois "na Google" soaria errado.
+  google_ads: 'internet',
 }
 
 export interface LeadAbertura {
