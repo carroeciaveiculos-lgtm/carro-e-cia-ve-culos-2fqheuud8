@@ -207,6 +207,70 @@ Deno.serve(async (req: Request) => {
       return json({ auth_url: `${OLX_AUTH}?${params.toString()}` })
     }
 
+    // 12/12/2026: cadastra na OLX o webhook que entrega as mensagens do CHAT (nome, e-mail e telefone do
+    // comprador) à função olx-chat-webhook. Fonte: developers.olx.com.br/chat/receive_message.html.
+    // MUDA O ESTADO NA OLX, por isso exige `confirmar: true`. A URL leva o segredo (?k=); o corpo
+    // aceito pela OLX é { webhook } com no máximo 100 caracteres. Segredo e token nunca voltam ao
+    // navegador nem entram no log.
+    if (body?.action === 'registrar_chat') {
+      if (body?.confirmar !== true) {
+        return json({ error: 'Confirmação obrigatória: envie confirmar:true.' }, 400)
+      }
+      const segredo = Deno.env.get('OLX_CHAT_WEBHOOK_SECRET')
+      if (!segredo) {
+        return json(
+          { error: 'O segredo OLX_CHAT_WEBHOOK_SECRET não está cadastrado no Supabase.' },
+          409,
+        )
+      }
+      const webhook = `${supabaseUrl}/functions/v1/olx-chat-webhook?k=${encodeURIComponent(segredo)}`
+      if (webhook.length > 100) {
+        return json(
+          {
+            error: `A URL do webhook tem ${webhook.length} caracteres; a OLX aceita no máximo 100.`,
+          },
+          409,
+        )
+      }
+      const { data: cred } = await admin
+        .from('olx_credenciais')
+        .select('access_token')
+        .eq('id', 1)
+        .maybeSingle()
+      if (!cred?.access_token) return json({ error: 'A conta OLX ainda não está conectada.' }, 409)
+
+      const res = await fetch('https://apps.olx.com.br/autoservice/v1/chat', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${cred.access_token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ webhook }),
+        signal: AbortSignal.timeout(15_000),
+      })
+      // 201 = cadastro novo; 200 = atualizado; 401 = token sem o escopo `chat` (ou inválido).
+      const ok = res.status === 200 || res.status === 201
+      await admin.from('logs_integracao').insert({
+        portal: 'olx_auth',
+        status: ok ? 'success' : 'error',
+        payload_erro: { acao: 'registrar_chat', http: res.status },
+      })
+      return json(
+        {
+          ok,
+          http: res.status,
+          mensagem: ok
+            ? res.status === 201
+              ? 'Webhook de chat cadastrado na OLX.'
+              : 'Webhook de chat atualizado na OLX.'
+            : res.status === 401
+              ? 'A OLX recusou o token (401). Provavelmente falta o escopo chat: reconecte a OLX.'
+              : `A OLX respondeu ${res.status}.`,
+        },
+        ok ? 200 : 502,
+      )
+    }
+
     return json({ error: 'Ação inválida' }, 400)
   } catch (err) {
     await admin.from('logs_integracao').insert({
