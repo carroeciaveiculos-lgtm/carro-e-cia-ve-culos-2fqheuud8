@@ -2,6 +2,22 @@ import 'jsr:@supabase/functions-js/edge-runtime.d.ts'
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 import { corsHeaders } from '../_shared/cors.ts'
 import { GeminiClient, CRM_FUNCTIONS } from '../_shared/gemini-client.ts'
+import { nomeDigitadoValido, nomeAtualPareceReal } from './nome-lead.ts'
+
+// 12/12/2026: declarada aqui (e não em _shared/gemini-client.ts) para o deploy afetar só o ai-sdr.
+const SALVAR_NOME_LEAD = {
+  name: 'salvar_nome_lead',
+  description:
+    'Gravar no cadastro o nome que o cliente disse como dele (ex: "meu nome é Paulo Prado"), quando o nome atual do cadastro parecer apelido, emoji, nome de perfil ou de empresa',
+  parameters: {
+    type: 'OBJECT',
+    properties: {
+      nome: { type: 'STRING', description: 'Nome do cliente exatamente como ele disse' },
+    },
+    required: ['nome'],
+  },
+}
+const FERRAMENTAS_DA_CLARA = [...CRM_FUNCTIONS, SALVAR_NOME_LEAD]
 import { COLUNAS_VEICULO_SEGURAS } from '../_shared/veiculo-safe-fields.ts'
 import { enviarContatoBrevo } from '../_shared/brevo.ts'
 import { recalcularAiScore } from '../_shared/lead-score.ts'
@@ -183,7 +199,7 @@ O cliente chegou por um anúncio da Meta. Título: "${anuncio.anuncio_titulo ?? 
       const { data: fichaLead } = await supabase
         .from('leads')
         .select(
-          'telefone, forma_pagamento, trade_in_car, carro_marca, carro_modelo, carro_ano, carro_km, ai_summary, observacoes, temperatura',
+          'telefone, nome, email, forma_pagamento, trade_in_car, carro_marca, carro_modelo, carro_ano, carro_km, ai_summary, observacoes, temperatura',
         )
         .eq('id', leadId)
         .maybeSingle()
@@ -219,7 +235,7 @@ O cliente chegou por um anúncio da Meta. Título: "${anuncio.anuncio_titulo ?? 
   return `${basePrompt}${memoryContext}
 Data e hora atuais (horário de Brasília): ${agoraBR}. Use isso pra calcular datas relativas como "amanhã", "sexta-feira" etc — nunca invente uma data sem se basear nisso. Ao chamar agendar_visita, sempre mande data_hora em ISO 8601 com o fuso de Brasília (-03:00).
 ${waNumber ? `O número oficial de WhatsApp da loja é: ${waNumber}. Se for necessário enviar um link direto, use https://wa.me/${waNumber}` : ''}
-Ferramentas disponíveis: use consultar_estoque pra verificar veículos disponíveis antes de falar sobre eles; use agendar_visita quando o cliente confirmar dia e horário de visita/avaliação; use salvar_email_lead assim que o cliente informar um e-mail em qualquer momento da conversa, mesmo que já tenha lead criado; use enviar_midia_veiculo quando fizer sentido mandar foto ou vídeo de um veículo específico já consultado (chame no máximo 1 vez por veículo por resposta — nunca repita se o cliente só reforçar o mesmo pedido em seguida); use enviar_opcoes_rapidas quando fizer sentido oferecer 2-3 escolhas curtas pro cliente tocar em vez de digitar (ex: "manhã ou tarde?"), só quando cada opção couber em até 20 caracteres; use enviar_localizacao_loja quando o cliente perguntar o endereço ou como chegar até a loja; use solicitar_atendimento_humano quando o lead estiver qualificado e pronto pra avançar, ou pedir explicitamente para falar com uma pessoa; use atualizar_estagio_lead pra refletir o andamento da conversa no funil, reavaliar a temperatura (frio/morno/quente) sempre que o interesse do lead mudar, e SEMPRE que identificar qual veículo (marca/modelo/ano) o cliente quer — mesmo que ele já tenha mencionado isso logo na primeira mensagem (ex: veio de um anúncio de um carro específico) — chame com veiculo_interesse assim que confirmar qual é, e de novo se o cliente trocar de interesse no meio da conversa. Depois que o cliente já demonstrou interesse num veículo específico, chame atualizar_estagio_lead de novo com forma_pagamento (à vista, financiamento, ou troca — com carro de valor menor ou maior que o veículo de interesse) assim que ele mencionar como pretende pagar, e veiculo_troca_descricao se ele descrever o carro que vai dar de entrada. Ao chamar criar_lead_crm, escolha o tipo com cuidado — se o cliente disser que quer seguro do carro, consórcio, financiamento ou consignação, use tipo seguro_auto/consorcio/financiamento/consignacao: isso encaminha automaticamente o lead pro responsável (Gabriel pra seguro, equipe de consórcio, Roberto Junior pra financiamento e consignação), então avise o cliente que alguém vai entrar em contato em breve. Se o lead já existir (a conversa já está rolando, não é um cadastro novo) e o cliente pedir um desses assuntos, use atualizar_estagio_lead com tipo_interesse_especial em vez de criar_lead_crm — dispara o mesmo aviso automático e encerra sua participação nesse atendimento.
+Ferramentas disponíveis: use consultar_estoque pra verificar veículos disponíveis antes de falar sobre eles; use agendar_visita quando o cliente confirmar dia e horário de visita/avaliação; use salvar_email_lead assim que o cliente informar um e-mail em qualquer momento da conversa, mesmo que já tenha lead criado; se a ficha disser que o e-mail AINDA NÃO foi informado e o cliente demonstrar interesse real (pediu proposta, simulação, financiamento, marcou visita ou enviou um documento), peça o e-mail UMA vez, de forma natural, explicando que é para enviar a proposta ou a confirmação — se ele não quiser dar, não insista nem peça de novo; use salvar_nome_lead quando o cliente disser como se chama (ex: "meu nome é Paulo Prado") e o nome atual no cadastro (veja a ficha) parecer apelido, emoji, nome de perfil ou de empresa — passe o nome como ele falou, nunca invente e nunca use o nome do perfil; use enviar_midia_veiculo quando fizer sentido mandar foto ou vídeo de um veículo específico já consultado (chame no máximo 1 vez por veículo por resposta — nunca repita se o cliente só reforçar o mesmo pedido em seguida); use enviar_opcoes_rapidas quando fizer sentido oferecer 2-3 escolhas curtas pro cliente tocar em vez de digitar (ex: "manhã ou tarde?"), só quando cada opção couber em até 20 caracteres; use enviar_localizacao_loja quando o cliente perguntar o endereço ou como chegar até a loja; use solicitar_atendimento_humano quando o lead estiver qualificado e pronto pra avançar, ou pedir explicitamente para falar com uma pessoa; use atualizar_estagio_lead pra refletir o andamento da conversa no funil, reavaliar a temperatura (frio/morno/quente) sempre que o interesse do lead mudar, e SEMPRE que identificar qual veículo (marca/modelo/ano) o cliente quer — mesmo que ele já tenha mencionado isso logo na primeira mensagem (ex: veio de um anúncio de um carro específico) — chame com veiculo_interesse assim que confirmar qual é, e de novo se o cliente trocar de interesse no meio da conversa. Depois que o cliente já demonstrou interesse num veículo específico, chame atualizar_estagio_lead de novo com forma_pagamento (à vista, financiamento, ou troca — com carro de valor menor ou maior que o veículo de interesse) assim que ele mencionar como pretende pagar, e veiculo_troca_descricao se ele descrever o carro que vai dar de entrada. Ao chamar criar_lead_crm, escolha o tipo com cuidado — se o cliente disser que quer seguro do carro, consórcio, financiamento ou consignação, use tipo seguro_auto/consorcio/financiamento/consignacao: isso encaminha automaticamente o lead pro responsável (Gabriel pra seguro, equipe de consórcio, Roberto Junior pra financiamento e consignação), então avise o cliente que alguém vai entrar em contato em breve. Se o lead já existir (a conversa já está rolando, não é um cadastro novo) e o cliente pedir um desses assuntos, use atualizar_estagio_lead com tipo_interesse_especial em vez de criar_lead_crm — dispara o mesmo aviso automático e encerra sua participação nesse atendimento.
 REGRA CRÍTICA: nunca diga "agendado", "confirmado" ou "marcado" sem ANTES ter chamado a função correspondente (ex: agendar_visita) na mesma resposta — se a data/horário ainda não estiver 100% definida, pergunte de novo em vez de dar a confirmação por feita.${avisoConvite}${notaVeiculoAnuncio}${notaTextoAnuncio}${notaFicha}${avisoFrustracao}`
 }
 
@@ -759,6 +775,34 @@ async function executeFunction(name: string, args: any, leadId: string): Promise
   // Bloco 1 (13/08/2026, pedido da Adriana): antes a Clara era instruída no
   // prompt a pedir o e-mail do cliente, mas não tinha nenhuma ferramenta pra
   // salvar a resposta em lugar nenhum — só 3 de 97 leads tinham e-mail.
+  // 12/12/2026 (pedido da Adriana): grava o nome que o cliente disse. Nunca troca um nome completo
+  // que já está no cadastro; quando troca, deixa nota interna com o nome antigo.
+  if (name === 'salvar_nome_lead') {
+    const novo = nomeDigitadoValido(args.nome)
+    if (!novo) return { error: 'nome inválido' }
+    const { data: lead, error } = await supabase
+      .from('leads')
+      .select('nome')
+      .eq('id', leadId)
+      .maybeSingle()
+    if (error) return { error: error.message }
+    const atual = String(lead?.nome ?? '').trim()
+    if (nomeAtualPareceReal(atual) || atual.toLowerCase() === novo.toLowerCase()) {
+      return { ok: true, mantido: true }
+    }
+    const { error: upErr } = await supabase.from('leads').update({ nome: novo }).eq('id', leadId)
+    if (upErr) return { error: upErr.message }
+    await supabase
+      .from('conversation_history')
+      .insert({
+        lead_id: leadId,
+        sender: 'internal_note',
+        message_text: `Nome atualizado pela Clara: "${atual.slice(0, 60)}" → "${novo}" (o cliente informou na conversa)`,
+      })
+      .catch(() => {})
+    return { ok: true, nome: novo }
+  }
+
   if (name === 'salvar_email_lead') {
     const email = (args.email || '').trim()
     if (!email || !email.includes('@')) return { error: 'email inválido' }
@@ -1130,7 +1174,7 @@ async function runGemini(
     const result = await gemini.generate(contextoAtual, {
       systemPrompt,
       thinkingLevel: 'medium',
-      functions: CRM_FUNCTIONS,
+      functions: FERRAMENTAS_DA_CLARA,
       history: historicoAtual,
     })
 
