@@ -19,7 +19,7 @@ import { Phone, Mail, MessageCircle, MapPin, Clock, Instagram, Facebook } from '
 import { useState } from 'react'
 import { useToast } from '@/hooks/use-toast'
 import { trackCTAClick, trackFormSubmission } from '@/lib/tracking'
-import { supabase } from '@/lib/supabase/client'
+import { createLead } from '@/services/leads'
 
 export default function Contato() {
   const { toast } = useToast()
@@ -37,7 +37,9 @@ export default function Contato() {
     e.preventDefault()
     setLoading(true)
     try {
-      const { error } = await supabase.from('leads').insert({
+      // 12/12/2026: usa o mesmo caminho do formulário da home (createLead) — assim o lead também
+      // aciona o aviso interno, as boas-vindas/Brevo e a Clara, e reaproveita lead ativo do mesmo contato.
+      const { error } = await createLead({
         nome: formData.nome,
         email: formData.email,
         telefone: formData.telefone.replace(/\D/g, ''),

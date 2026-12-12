@@ -401,10 +401,15 @@ específico aqui, menos eu erro:
     `EQUIPE_PHONES` em `_shared/whatsapp-commands.ts`, checados por
     `isEquipePhone()` (que inclui também `AUTHORIZED_PHONES`). Hoje:
     `5534992893615` (Roberto Junior / celular da loja — em 23/11 mandou 22
-    fotos e virou 2 leads) e `5534997150409` (Pedro Cardoso, vendedor do
-    pré-atendimento). Eles **não** dão comandos à Clara. O Pedro também
-    recebe no WhatsApp o aviso de agendamento novo
-    (`WHATSAPP_VENDEDORES_AVISO` em `ai-sdr/index.ts`). Briefing do agente `web-designer-senior.md`
+    fotos e virou 2 leads) e `5534997150409`. **Correção de 12/12/2026
+    (Adriana): o 5534997150409 NÃO é mais do Pedro — é o aparelho da equipe
+    de vendas**, usado para a Clara interagir com a equipe. Eles **não** dão
+    comandos à Clara. Esse aparelho recebe o aviso de agendamento novo
+    (`WHATSAPP_VENDEDORES_AVISO` em `ai-sdr/index.ts`) e o aviso de lead novo
+    (`aviso-lead-novo`, template `aviso_novo_lead`). Aviso de atendimento humano
+    e de lead quente dependem dos templates `aviso_atendimento_humano` e
+    `aviso_lead_quente` (criados em 12/12, aguardando aprovação da Meta;
+    uso pela Clara ainda NÃO construído). Briefing do agente `web-designer-senior.md`
   mantido em sincronia com o número da Clara.
 
 - **Leads**: o que nunca pode faltar num lead? Qual o SLA/fluxo depois que entra?
