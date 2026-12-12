@@ -2,13 +2,62 @@
 
 Atualizado em: 11/12/2026
 Substitui: 10/12/2026
-Referência do `main` em 11/12: `dba070f` (merge do PR #128). Conferir contra `git log --oneline -1` antes de confiar.
+Referência do `main` ao fechar a sessão de 11/12: `a5346e6` (merge do PR #131). Conferir contra `git log --oneline -1` antes de confiar.
 
 ## PROMPT PARA COLAR NA PRÓXIMA SESSÃO
 
-> Leia `CLAUDE.md`, `PROXIMA_SESSAO.md` (seção "ATUALIZAÇÃO 11/12/2026") e as 60 primeiras linhas do `MEMORY_WORK.MD`.
+> Leia `CLAUDE.md`, `PROXIMA_SESSAO.md` (seção "FECHAMENTO 11/12/2026") e as 60 primeiras linhas do `MEMORY_WORK.MD`.
 > Confira `git log --oneline -1`, `git status` e `git stash list` antes de confiar. Depois me diga o que está commitado,
-> o que não está, e comece pela lista "O que precisa da Adriana" da seção de 11/12.
+> o que não está. REGRA dela (11/12): nada por suposição; auditar, ler e testar sozinho sem pedir "autorizo"; relatório com
+> testes reais. Comece pela lista "O que precisa da Adriana" do FECHAMENTO 11/12. Antes de usar Gmail, reconectar (`/mcp`).
+
+## FECHAMENTO 11/12/2026 — estado final da sessão (LEIA ESTA SEÇÃO PRIMEIRO)
+
+**Tudo mesclado e no ar (verificado):** #129 (Passo 2 + leads sem dono → Frederico + pesquisa OLX, `49094f5`), #130 (Bloco A: abertura só com
+primeiro nome, não insistir em número sem WhatsApp, textos 131026/130472, aviso do `regdate`, comentário do robô FIPE; `7b8b5c8`; redeployou
+TODAS as funções, deploys verdes, 34×200 nos logs) e #131 (aviso + confirmação no Conversador, `a5346e6`; só site, "Deploy producao" verde,
+`/`, `/estoque`, `/admin/login` = 200, texto novo conferido no JS publicado). **Nada de código pendente de commit.** As anotações abaixo desta
+seção que dizem "SEM COMMIT"/"NÃO investigadas"/"Autorizar o Bloco A" estão FECHADAS por este bloco.
+
+**Meta, conta "Ca - Carro e Cia" `515820120462587` (consultada em 11/12 SÓ LEITURA, ela autorizou por escrito nesta sessão):** R$ 2.111,94
+gastos em 30 dias, todos em campanhas hoje PAUSADAS (`[SKALO][AEG][OUTUBRO][ENGAJAMENTO]` R$ 1.190,62; `[…][VENDAS]` R$ 743,75;
+`[AEG][ENGAJAMENTO] - Consignação` R$ 177,57). Vistas só as 25 primeiras campanhas (há mais páginas). Somando a `carroecia_bot_claude`
+(R$ 118,10) fica ~R$ 2.230: explica melhor os ~113 leads da Meta do que a conta do bot sozinha (inferência: não cruzei dia a dia). A permissão
+foi para esta consulta; a regra "nunca consultar sem pedir" segue valendo para as próximas.
+
+**Gmail desconectado nesta sessão** (pede login: `/mcp`): por isso o e-mail à OLX NÃO foi criado nem enviado. Texto pronto (para
+`suporteintegrador@olxbr.com`, endereço confirmado em 08/12): assunto "Confirmação dos escopos autoservice e chat no aplicativo 'Carro e Cia -
+Sincronizacao de Estoque'"; pede (1) confirmar se `autoservice` e `chat` estão habilitados e se é preciso refazer a autorização com os três
+escopos, (2) requisitos da homologação de leads além do endereço e do CNPJ (10.196.974/0001-46), (3) IP e limite de 100 caracteres do webhook
+do chat e se a resposta é `POST /autoservice/v1/chat/send`. Assina "Carro e Cia Veículos". Ver também o rascunho da seção 11 de `docs/olx-integracao.md`.
+
+**O que precisa da Adriana (ordem sugerida; nada disso eu consigo fazer sozinho):**
+1. Reconectar o Gmail (`/mcp`) para eu enviar o e-mail à OLX, ou colar o texto acima.
+2. Decidir os 2 pontos da integração de leads da OLX: (a) manter a leitura de leads por e-mail como reserva? (b) a Clara abre conversa no
+   WhatsApp para lead da OLX com telefone? Sem isso eu não construo `olx-lead-webhook` nem o receptor de chat.
+3. Painel do Google Ads: há campanha com formulário? Qual URL e chave de webhook (`google_key`) estão configuradas? (Função
+   `google-ads-leads` publicada: chave inválida = 401, GET = 405, 0 chamadas nos logs de ~16 h; não consigo provar se o segredo
+   `GOOGLE_ADS_LEAD_WEBHOOK_KEY` existe nem ver a campanha.)
+4. Cobrança: Gerenciador de Negócios > Cobrança (conta `carroecia_bot_claude`) e pagamento do WhatsApp no WhatsApp Manager (a API não mostra fatura).
+5. Testar o painel logado por cargo: Frederico confere os 234 leads; um gerente e um operador abrem `/admin/crm` com Ctrl+Shift+R. Abrir o
+   lead de final …9176 no painel PUBLICADO para ver o aviso vermelho (só testei no localhost).
+6. Os 4 leads de número recusado (finais …9176 ML, …3951 OLX, …4351 NaPista, …0883 OLX/130472): falar por ligação ou chat do portal.
+7. Escolher: resumo automático da IA para leads com conversa? inferir o carro dos 40 leads importados do Skalo (só 13 têm mensagem)?
+8. Apagar (ou não) o stash `bloco-a-primeiro-nome-e-falhas`: está 100% mesclado (#130), é só cópia de segurança.
+
+**Andamento meu (sem depender dela):** artigos da Central de Ajuda ainda NÃO escritos (botão "Atualizar tabela FIPE", busca FIPE no
+cadastro, "Atribuir leads a um colaborador", ajuste de "Definir o vendedor responsável de um lead", regra do primeiro nome, aviso de
+número sem entrega no Conversador) — autorização permanente de 09/11 cobre artigos + commit/push, ler o código real antes de escrever;
+conferir no próximo reengajamento/follow-up REAL que a saudação só traz o primeiro nome (Bloco A não foi testado com envio real; Deno não
+está instalado, testei a regra pura com bun); observar o anúncio da OLX list_id 1559784106 (expiração não documentada) e testar o bump;
+verificar o ML antes de reenvio automático de versão; tolerância da Webmotors a um "De" distante da FIPE; 4 templates das atendentes +
+`atendimento_fred_adriana`; apagar branches já mescladas (~25 locais) e scratchpad.
+
+**Becos sem saída novos (11/12, fim):** (1) bloquear `send-whatsapp` por troca de `window.fetch` + `window.confirm` na página é um jeito seguro
+de testar o aviso sem enviar nada (conferir depois `conversation_history` = 0 linhas novas); o classificador barrou a 2ª tentativa de clicar
+em enviar num lead saudável, não contornar. (2) 401 do `google-ads-leads` é igual para segredo ausente e chave errada: não prova nada. (3) `query_logs`
+do Supabase limita a janela a 24 h. (4) `bun run dev` na porta 8080: já havia um Vite deste projeto rodando (PID 42808, desde 12/09); ele
+recarrega sozinho, não subir outro. (5) Gmail MCP e Brevo/n8n/GitHub-plugin aparecem desconectados: não são necessários para o fluxo normal.
 
 ## ATUALIZAÇÃO 11/12/2026 — Passo 2 da atribuição de leads APLICADO; FIPE; Pedro → Frederico; leads de anúncio
 
@@ -22,7 +71,7 @@ publicado NÃO verificado por mim**.
   `lead_atribuicoes`; gatilhos `trg_leads_guarda_responsavel_ins/_upd`: só gerente/admin trocam o responsável, operador que cria lead
   vira dono, atribuição avisa o novo responsável em `notificacoes`); 2b `20261211145237` (RLS por cargo em `leads` e nas tabelas
   ligadas); 2c `20261211145251` (removeu `allow_anon_update_leads`); `20261211145253` (4 leads quentes → Frederico).
-  **Os arquivos estão em `supabase/migrations/` (rollback no rodapé de cada um); AINDA SEM COMMIT.**
+  **Os arquivos estão em `supabase/migrations/` (rollback no rodapé de cada um); commitados e mesclados no PR #129 (`49094f5`, 11/12).**
 - **Verificado depois de aplicar:** políticas de `leads` (anon só INSERT; authenticated por cargo), 2 gatilhos, 4 leads com o Frederico
   (+4 avisos), 0 lead de teste sobrando. **NÃO testado:** o painel logado por cargo na tela real (só simulação por JWT no banco):
   pedir a um gerente e a um operador para abrir `/admin/crm` e conferir o que veem.
@@ -59,12 +108,10 @@ por mês de referência); o botão "Atualizar tabela FIPE" apaga essa cópia. Au
 1. ~~Decidir quem atribui os 68 leads ativos sem dono~~ **DECIDIDO por ela em 11/12/2026: só gerente e administradores atribuem
    leads** (já é o que o gatilho `leads_guarda_responsavel` do Passo 2 garante; nada a mudar no banco). Os 68 seguem sem dono até
    um gerente/admin atribuir pela tela. Falta: testar o painel logado por cargo (gerente e operador).
-2. Autorizar commit/push/merge do PR com: 4 migrações do Passo 2 + este arquivo + `MEMORY_WORK.MD` + `CLAUDE.md`/docs ajustados.
-3. Autorizar (ou não) o Bloco A (stash `bloco-a-primeiro-nome-e-falhas`: abertura da Clara só com o primeiro nome, falhas de WhatsApp
-   — mexe em `_shared/`, redeploya TODAS as funções).
+2. ~~Autorizar commit/push/merge do PR do Passo 2~~ FEITO: #129 mesclado em 11/12 (`49094f5`).
+3. ~~Autorizar o Bloco A~~ FEITO: autorizado e mesclado no #130 (`7b8b5c8`); o stash é só cópia de segurança.
 4. Escolher: resumo automático da IA? inferir o carro dos 40 leads?
-5. Verificar a cobrança da Meta (Gerenciador de Negócios > Cobrança; erro 131042) e a conta do Google Ads (1 lead em 30 dias,
-   sem `source_google_ads`/`google_ads_customer_id`).
+5. Cobrança da Meta e Google Ads: seguem no FECHAMENTO 11/12 (itens 3 e 4).
 
 **Resposta da OLX (colada por ela em 11/12):** parcial. Confirma que `POST /autoservice/v1/chat/send` está documentado (Bearer) e
 que `chat` = receber mensagens; webhook de status provavelmente em `autoupload` (inferido). Não resolveu a contradição da página de
@@ -89,15 +136,15 @@ OLX com telefone?). Detalhe em `docs/olx-auditoria-documentacao.md` seções 4�
 **Meta e Google Ads (conferido em 11/12, ela autorizou; conta usada: `carroecia_bot_claude` 4333456556917039):** conta ACTIVE com forma de
 pagamento; R$ 118,10 gastos em 30 dias (1 campanha de tráfego WhatsApp ativa, R$ 27/dia). A API não mostra fatura/vencimento: ela confere em
 Gerenciador de Negócios > Cobrança. Erro 131042 (pagamento do WhatsApp): 17 ocorrências 05–09/12, ÚLTIMA 09/12 16:42 UTC, nenhuma em 10 e
-11/12; envios seguem entregues. Seguem 11 falhas de envio (10 e 11/12) por outro motivo, NÃO investigadas. O gasto da conta não explica os
-~113 leads da Meta em 30 dias; a nota de 07/12 põe os anúncios [CLARA] em `515820120462587`, que NÃO foi consultada (regra dela: só a pedido).
+11/12; envios seguem entregues. As 11 falhas de envio (10 e 11/12) foram investigadas e fechadas (ver abaixo; nenhuma era 131042). O gasto da conta não explica os
+~113 leads da Meta em 30 dias; a nota de 07/12 põe os anúncios [CLARA] em `515820120462587`, consultada depois a pedido (ver FECHAMENTO).
 Google Ads: Windsor.ai só tem Meta e Search Console; 0 leads com origem Google em 9 semanas, 1 com `gclid` (semana de 07/12); não consigo ver a
 conta, só ela no painel do Google Ads.
 
 **Falhas de envio de 10 e 11/12 (investigado e fechado em 11/12):** eram 11 falhas de só 4 leads (finais …9176 ML, …3951 OLX, …4351 NaPista
 com erro 131026; …0883 OLX com 130472), nenhum com mensagem entregue/lida/resposta; 10 de 11 foram tentativas de atendentes pelo painel
 (a Clara falhou 1). Nenhuma foi 131042. Feito: aviso vermelho + confirmação "Enviar mesmo assim?" antes de texto/template/imagem
-(`numeroSemEntrega` em `src/lib/whatsapp-status.ts`, branch `feat/aviso-numero-sem-entrega`). Testado no navegador logado (localhost:8080,
+(`numeroSemEntrega` em `src/lib/whatsapp-status.ts`, PR #131 mesclado em 11/12, `a5346e6`). Testado no navegador logado (localhost:8080,
 `/admin/crm?lead_id=`): aviso correto nos 4 leads e ausente no lead de controle; confirmação disparou com o texto certo e nada foi enviado
 (0 linhas novas em `conversation_history`). NÃO testado: clique em enviar em lead saudável (barrado por segurança) e o painel publicado.
 
@@ -105,11 +152,11 @@ com erro 131026; …0883 OLX com 130472), nenhum com mensagem entregue/lida/resp
 no `config.toml`); 0 chamadas nos logs de ~16 h e 0 registros do Google em `logs_integracao`. Não dá para provar se o segredo
 `GOOGLE_ADS_LEAD_WEBHOOK_KEY` existe (401 igual para segredo ausente ou chave errada) nem se há campanha: só o painel do Google Ads mostra.
 
-**Bloco A (autorizado por ela em 11/12):** abertura/reengajamento só com o primeiro nome (mesma regra de `abertura-portal.ts`), não insistir em
+**Bloco A (autorizado por ela em 11/12; MESCLADO no PR #130, `7b8b5c8`):** abertura/reengajamento só com o primeiro nome (mesma regra de `abertura-portal.ts`), não insistir em
 número sem WhatsApp (erro 131026, `_shared/numero-sem-whatsapp.ts`), texto do erro 130472 na tela. Mexe em `_shared/` → o merge redeploya TODAS
 as funções. Aviso do `regdate` da `olx-sync` e comentário do topo de `fipe-atualizar-estoque` também atualizados no mesmo PR.
 
-**O que é andamento meu (sem depender dela):** artigos da Central de Ajuda (botão "Atualizar tabela FIPE", busca FIPE no
+**[SUPERADO pelo FECHAMENTO 11/12] O que é andamento meu (sem depender dela):** artigos da Central de Ajuda (botão "Atualizar tabela FIPE", busca FIPE no
 cadastro, "Atribuir leads a um colaborador", ajuste de "Definir o vendedor responsável de um lead" — a autorização permanente de
 09/11 cobre artigos + commit/push, mas NÃO foram escritos nesta sessão); comentário desatualizado no topo de
 `fipe-atualizar-estoque/index.ts` ("NAO altera veiculos" — o código grava; mexer em `supabase/functions/` redeploya função);
