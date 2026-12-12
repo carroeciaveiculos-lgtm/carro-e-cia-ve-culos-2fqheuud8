@@ -69,6 +69,8 @@ import {
   ReacaoMensagem,
 } from '@/components/admin/leads/StatusMensagem'
 import { assinaturaConversa, numeroSemEntrega } from '@/lib/whatsapp-status'
+import { lerMarcadorArquivo } from '@/lib/lead-arquivo'
+import { ArquivoDoLead } from '@/components/admin/leads/ArquivoDoLead'
 
 interface ConversationPanelProps {
   lead: any
@@ -802,6 +804,8 @@ export function ConversationPanel({ lead, onBack, onLeadUpdated }: ConversationP
               // Imagem recebida do cliente (achado 23/08/2026 — antes sumia
               // em silêncio, corrigido em receive-leads). Formato:
               // "[IMAGEM]<url>" + legenda opcional numa linha depois.
+              // 12/12/2026: foto/documento do cliente no bucket privado ("[ARQUIVO]...").
+              const arquivoDoCliente = lerMarcadorArquivo(msg.message_text)
               const isImage = msg.message_text.startsWith('[IMAGEM]')
               const imageUrl = isImage
                 ? msg.message_text.slice('[IMAGEM]'.length).split('\n')[0]
@@ -839,6 +843,8 @@ export function ConversationPanel({ lead, onBack, onLeadUpdated }: ConversationP
                         Transcrição (IA): {textClean || 'Áudio processado.'}
                       </p>
                     </div>
+                  ) : arquivoDoCliente ? (
+                    <ArquivoDoLead arquivo={arquivoDoCliente} />
                   ) : isImage ? (
                     <div className="flex flex-col gap-2">
                       <a href={imageUrl} target="_blank" rel="noopener noreferrer">

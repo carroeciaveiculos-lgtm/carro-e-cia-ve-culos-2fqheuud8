@@ -21,6 +21,7 @@ import { registrarMensagemSocial } from '../_shared/social-inbox.ts'
 import { assinaturaMetaValidaComVarios } from '../_shared/meta-assinatura.ts'
 import { baixarETranscreverAudioWhatsApp } from '../_shared/audio-transcricao.ts'
 import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3'
+import { salvarMidiaPrivada, tipoAceito } from './lead-midia.ts'
 
 const supabaseUrl = Deno.env.get('SUPABASE_URL') || ''
 const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || ''
@@ -83,54 +84,6 @@ async function rehospedarThumbnail(thumbnailUrl: string): Promise<string | null>
     return `${R2_PUBLIC_BASE}/${key}`
   } catch (e) {
     console.error('Falha ao re-hospedar thumbnail do anúncio:', e)
-    return null
-  }
-}
-
-// Achado 23/08/2026 (a pedido da Adriana, "problemas com envio e recepção
-// de imagens no chat da Clara"): mensagem de imagem do WhatsApp não tem
-// campo `.text` — o código só lia `msg.text?.body`, então toda foto que um
-// cliente mandava virava `message_text: ''` (52 mensagens vazias
-// confirmadas no banco, a mais recente do dia anterior) e nunca acionava a
-// Clara (`if (messageText)` abaixo). A mídia em si não vem no payload do
-// webhook, só um `id` — precisa buscar a URL de download (expira rápido) e
-// os bytes via Graph API, depois re-hospedar no R2 (mesmo motivo do
-// rehospedarThumbnail: link da Meta não é permanente).
-async function rehospedarMidiaWhatsApp(mediaId: string): Promise<string | null> {
-  try {
-    const waToken = Deno.env.get('WHATSAPP_TOKEN')
-    const R2_ACCESS_KEY_ID = Deno.env.get('R2_ACCESS_KEY_ID')
-    const R2_SECRET_ACCESS_KEY = Deno.env.get('R2_SECRET_ACCESS_KEY')
-    const R2_ENDPOINT = Deno.env.get('R2_ENDPOINT')
-    const R2_BUCKET = Deno.env.get('R2_BUCKET') || 'carroeciamotors-imagens'
-    if (!waToken || !R2_ACCESS_KEY_ID || !R2_SECRET_ACCESS_KEY || !R2_ENDPOINT) return null
-
-    const metaRes = await fetch(`https://graph.facebook.com/v20.0/${mediaId}`, {
-      headers: { Authorization: `Bearer ${waToken}` },
-    })
-    if (!metaRes.ok) return null
-    const metaData = await metaRes.json()
-    if (!metaData.url) return null
-
-    const imgRes = await fetch(metaData.url, { headers: { Authorization: `Bearer ${waToken}` } })
-    if (!imgRes.ok) return null
-    const bytes = new Uint8Array(await imgRes.arrayBuffer())
-    const contentType = metaData.mime_type || imgRes.headers.get('content-type') || 'image/jpeg'
-    const ext = contentType.includes('png') ? 'png' : contentType.includes('webp') ? 'webp' : 'jpg'
-
-    const s3Client = new S3Client({
-      region: 'auto',
-      endpoint: R2_ENDPOINT,
-      credentials: { accessKeyId: R2_ACCESS_KEY_ID, secretAccessKey: R2_SECRET_ACCESS_KEY },
-      forcePathStyle: true,
-    })
-    const key = `leads-midia/${Date.now()}_${crypto.randomUUID().slice(0, 8)}.${ext}`
-    await s3Client.send(
-      new PutObjectCommand({ Bucket: R2_BUCKET, Key: key, Body: bytes, ContentType: contentType }),
-    )
-    return `${R2_PUBLIC_BASE}/${key}`
-  } catch (e) {
-    console.error('Falha ao re-hospedar imagem recebida do WhatsApp:', e)
     return null
   }
 }
@@ -630,16 +583,40 @@ Deno.serve(async (req: Request) => {
                 let messageTextBruto = ''
                 let mensagemParaClara = ''
                 const foiAudio = msg.type === 'audio'
+                // 12/12/2026 (pedido da Adriana): foto e documento do cliente (CNH, comprovante de
+                // renda, documento do veículo...) vão para o bucket PRIVADO `leads-documentos`.
+                // O arquivo só é baixado depois que o lead é identificado (precisa do lead_id no
+                // caminho); aqui só guardamos o id da mídia.
+                let midiaPendente: {
+                  id: string
+                  nome: string | null
+                  legenda: string
+                  documento: boolean
+                } | null = null
                 if (msg.type === 'image' && msg.image?.id) {
-                  const midiaUrl = await rehospedarMidiaWhatsApp(msg.image.id)
                   const legenda = (msg.image.caption || '').trim()
-                  messageTextBruto = midiaUrl
-                    ? `[IMAGEM]${midiaUrl}${legenda ? '\n' + legenda : ''}`
-                    : legenda ||
-                      '[Cliente enviou uma imagem — falha ao baixar do WhatsApp, confira direto no app]'
+                  midiaPendente = { id: msg.image.id, nome: null, legenda, documento: false }
+                  messageTextBruto = legenda || '[Cliente enviou uma imagem]'
                   mensagemParaClara = legenda
                     ? `[o cliente enviou uma foto com a legenda: "${legenda}"]`
                     : '[o cliente enviou uma foto/imagem nesta mensagem]'
+                } else if (msg.type === 'document' && msg.document?.id) {
+                  const legenda = (msg.document.caption || '').trim()
+                  const nomeArq = String(msg.document.filename || 'sem nome')
+                  if (tipoAceito(msg.document.mime_type)) {
+                    midiaPendente = {
+                      id: msg.document.id,
+                      nome: msg.document.filename || null,
+                      legenda,
+                      documento: true,
+                    }
+                    messageTextBruto = `[Cliente enviou o documento "${nomeArq}"]`
+                    mensagemParaClara = `[o cliente enviou o documento "${nomeArq}"; ele ficou salvo para a equipe analisar. Agradeça e diga que a equipe vai conferir. Não diga que leu o conteúdo.]`
+                  } else {
+                    messageTextBruto = `[Cliente enviou o arquivo "${nomeArq}" — tipo não aceito (aceitamos PDF, JPG, PNG, DOC e DOCX)]`
+                    mensagemParaClara =
+                      '[o cliente enviou um arquivo de tipo não aceito; peça para reenviar em PDF, foto JPG/PNG ou Word]'
+                  }
                 } else if (msg.type === 'audio' && msg.audio?.id) {
                   // Transcrição real de áudio (26/08/2026, pedido da Adriana):
                   // antes só avisava "recebi um áudio, não consigo abrir".
@@ -830,6 +807,28 @@ Deno.serve(async (req: Request) => {
                 }
 
                 if (leadId) {
+                  // Foto/documento: baixa agora e grava no bucket privado. Se falhar, a conversa
+                  // mostra o aviso e a equipe confere no WhatsApp (nunca perde a mensagem).
+                  let textoHistorico = messageText
+                  if (midiaPendente) {
+                    const r = await salvarMidiaPrivada(
+                      supabase,
+                      leadId,
+                      midiaPendente.id,
+                      midiaPendente.nome,
+                      midiaPendente.legenda,
+                    )
+                    if (r.ok) {
+                      textoHistorico = r.marcador
+                    } else {
+                      console.error(`Mídia do cliente não salva (lead ${leadId}): ${r.motivo}`)
+                      textoHistorico = `${messageText} — não consegui salvar o arquivo (${r.motivo}), confira direto no WhatsApp`
+                      if (midiaPendente.documento) {
+                        mensagemParaClara =
+                          '[o cliente enviou um arquivo, mas não consegui salvar; peça para reenviar em PDF ou foto]'
+                      }
+                    }
+                  }
                   // Achado em auditoria (13/08/2026): conversation_history.sender
                   // tem uma trava que só aceita 'bot'/'client'/'human' — mandar o
                   // nome da pessoa aqui (ex: "Adriana Araújo") violava a trava e
@@ -839,7 +838,7 @@ Deno.serve(async (req: Request) => {
                   const { error: chError } = await supabase.from('conversation_history').insert({
                     lead_id: leadId,
                     sender: 'client',
-                    message_text: messageText,
+                    message_text: textoHistorico,
                   })
                   if (chError) {
                     console.error('Erro ao salvar mensagem do cliente:', chError)
