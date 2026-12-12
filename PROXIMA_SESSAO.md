@@ -9,7 +9,7 @@ Referência do `main` ao fechar a sessão de 12/12: `d5b0d18` (merge do PR #133;
 - PR #136 mesclado: `/contato` agora usa `createLead` (aciona aviso, boas-vindas/Brevo e Clara). Artigo "De onde vêm os leads…" aplicado no banco (versão `20261212170044`). CLAUDE.md corrigido: 5534997150409 = aparelho da equipe de vendas.
 - Webmotors: webhook de API (`wm-webhook-leads`) NUNCA foi chamado (sync_log sem registros); leads chegam só por e-mail. Opcional: perguntar à Webmotors se o webhook está cadastrado.
 - Lead de teste do formulário já apagado (verificado: 0 restantes).
-- Pedido novo da Adriana (12/12, NÃO construído): cliente enviar documentos (pdf, jpg, jpeg, doc, docx, png) pelo chat — aguarda definição de qual chat.
+- **Documentos do cliente pelo WhatsApp (PR #138 mesclado e no ar em 12/12; fechado em 12/12):** pdf, jpg, jpeg, png, doc, docx (até 20 MB) vão para o bucket PRIVADO `leads-documentos` (`<lead_id>/<arquivo>`), conferidos pelos primeiros bytes; o painel mostra um cartão com link temporário de 5 min; só quem enxerga o lead abre (policy `leads_documentos_leitura_por_lead`, só SELECT; gravação só pela `receive-leads`). Fotos novas de cliente também vão para o bucket privado (as antigas seguem no R2 público, NÃO migradas). Migrações `20261212171232` (bucket) e `20261212172004` (artigo). **NÃO testado com cliente real nem no Deno** (só 30 checagens da lógica pura + sintaxe): a prova é o primeiro arquivo de um cliente de verdade (de um número que NÃO seja da equipe). Pendente: prazo de retenção/LGPD (advogado) e migrar fotos antigas do R2 público.
 
 ## ATUALIZAÇÃO 12/12/2026 — Clara ligada ao Google Ads; regras novas aguardando decisões (LEIA PRIMEIRO)
 
