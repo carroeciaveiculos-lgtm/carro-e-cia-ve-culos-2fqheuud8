@@ -57,6 +57,7 @@ Isso quebra sincronizações de estoque, automações de leads, disparos de What
 | `webhook-autentique`            | Webhook                 | Webhook do Autentique (assinaturas)                                        |
 | `ml-auth`                       | Server-to-Server        | Autenticação OAuth com Mercado Livre                                       |
 | `olx-auth`                      | Webhook (OAuth)         | OAuth OLX (08/12/2026): GET = retorno do login (confere `state`); POST = painel, valida sessão `admin_master`/`gerente` dentro da função |
+| `olx-chat-webhook`              | Webhook externo (OLX)   | Chat da OLX → lead com nome/e-mail/telefone (12/12/2026, NÃO ativado). `verify_jwt=false`; valida o segredo `?k=` (`OLX_CHAT_WEBHOOK_SECRET`) dentro da função e responde 503 sem ele |
 | `olx-sync`                      | Painel / interna        | Estoque na OLX (09/12/2026). Ações: `ensaio`, `saldo`, `status` (só leitura) e `publicar`, `remover` (mudam a OLX; exigem `confirmar:true` + IDs). Valida `x-internal-secret` OU sessão `admin_master`/`gerente` dentro da função |
 | `ml-sync`                       | Server-to-Server / Cron | Sincronização de anúncios com ML                                           |
 | `on-lead-created`               | Server-to-Server        | Trigger disparada ao criar lead (database webhook)                         |

@@ -1,8 +1,47 @@
 # Próxima sessão — Carro e Cia Veículos
 
-Atualizado em: 11/12/2026
-Substitui: 10/12/2026
-Referência do `main` ao fechar a sessão de 11/12: `a5346e6` (merge do PR #131). Conferir contra `git log --oneline -1` antes de confiar.
+Atualizado em: 12/12/2026
+Substitui: 11/12/2026
+Referência do `main` ao fechar a sessão de 12/12: `d5b0d18` (merge do PR #133; o PR de memória desta sessão vem depois). Conferir contra `git log --oneline -1` antes de confiar.
+
+## ATUALIZAÇÃO 12/12/2026 — Clara ligada ao Google Ads; regras novas aguardando decisões (LEIA PRIMEIRO)
+
+**No ar e verificado:** PR #133 (`d5b0d18`): `google-ads-leads` chama a Clara (`abertura_portal`, template `boas_vindas_portal_adriana`, `{{3}}` =
+"internet") depois de gravar lead NOVO. Deploys verdes, 3 endereços do site = 200, função v16 publicada com o código novo. Detalhe e
+diagnóstico em `MEMORY_WORK.MD` (bloco 12/12). Volume da Clara NÃO caiu (base antiga tinha conversas importadas do Skalo).
+
+**Pendente de ação:** (1) lead do Google de 12/12 segue SEM contato (nenhum envio real foi feito; ela pediu só ensaio): decidir se a Clara abre
+esse lead agora ou a equipe liga; (2) conferir no PRÓXIMO lead real do Google que a mensagem saiu (`conversation_history` + status) e que o Google
+recebeu 200; (3) consentimento WhatsApp do formulário do Google: advogado/política da Meta (não verificado); (4) ela ainda não mandou um exemplo
+concreto da queixa "não atende como antes".
+
+**Regras que ela pediu em 12/12 e NÃO estão construídas (precisam de resposta dela antes):**
+1. Campo de envio sempre aberto ao operador (hoje some com a janela de 24 h fechada, `ConversationPanel.tsx` linha ~1023): (a) campo visível e, ao
+   enviar, aviso "janela fechada" + abre a lista de templates (recomendado), ou (b) leva direto ao template `retomar_conversa`.
+2. Lead sem telefone: DECIDIDO por ela em 12/12 ("autorizo atender sem telefone" = classificar + nota sugerindo resposta pelo app do portal).
+   CONSTRUÍDO na branch `feat/clara-sugere-resposta-sem-telefone` (`_shared/lead-sem-telefone.ts`, ligado em `lead-portal.ts` e `google-ads-leads`;
+   reaproveita `clara-sugerir-abertura`; 15 casos com bun ok, lint/build ok). SEM commit/push/merge até ela autorizar; NÃO testado no Deno nem com lead real.
+   A classificação já existia: os 4 leads sem telefone dos últimos 14 dias já estão `frio` (nota 5 a 10) pelo `score-leads-cron`.
+   **RETIFICAÇÃO 12/12/2026 (verificada nas páginas oficiais, lidas pelo Chrome; o leitor automático leva 403):** "ML e OLX não trazem contato" estava ERRADO.
+   OLX: o webhook de chat (`developers.olx.com.br/chat/receive_message.html`, atualizada 07/12/2026) envia `name`, `email`, `phone`; nós só lemos o e-mail de aviso (sem contato).
+   ML: `/vis/users/{id}/leads/buyers` devolve name/email/phone inclusive para `question` ("visível só se acesso por usuário logado"); nosso `ml-webhook` grava pergunta com `telefone:null` por suposição sem prova.
+   No banco (30 dias): ML via `vis_leads` 4/4 com telefone; via `questions` 0/2. Pendente confirmar com OLX/ML se `phone` vem sempre preenchido.
+   Templates enviados à Meta em 12/12 13:21 (UTILITY, PENDING): `aviso_atendimento_humano`, `aviso_lead_quente`. Campo de envio do `ConversationPanel` agora sempre visível (faixa de aviso após 24 h).
+   `portais-email-leads` passou a gravar o assunto (nome mascarado) ao descartar e-mail: 31 e-mails da OLX descartados em 10 e 12/12 sem dar para saber se eram leads.
+   AJUSTES 12/12 (commitados localmente, SEM push/merge): (a) `ml-webhook`: pergunta usa `from` e, se faltar contato, consulta `/vis/users/{id}/leads/buyers` (8 casos simulados ok; CPF segue não gravado, LGPD);
+   (b) função NOVA `olx-chat-webhook` (webhook de chat da OLX → lead com nome/e-mail/telefone; declarada no config.toml e em edge-functions-rules.md; nasce DESLIGADA: 503 sem o segredo `OLX_CHAT_WEBHOOK_SECRET`; NÃO testada no Deno).
+   PARA ATIVAR A OLX (ações da Adriana/OLX): incluir `chat` em `OLX_SCOPE` e refazer a autorização OAuth; criar o segredo; cadastrar `POST https://apps.olx.com.br/autoservice/v1/chat` com `{webhook: <url da função>?k=<segredo>}` (máx. 100 caracteres); perguntar à OLX se `phone` vem sempre preenchido.
+   O 5534997150409 NÃO é mais o aparelho do Pedro: é o da equipe de vendas (Clara interage com a equipe por ele).
+3. Classificação quente/morno/frio: existe (`atualizar_estagio_lead`, só com conversa); falta para lead que nunca conversa.
+4. Atendimento humano → 5534997150409: `solicitar_atendimento_humano` hoje NÃO inclui esse número (verificado no código: só o agendamento passa
+   `incluirVendedores`); precisa de template novo aprovado pela Meta (texto livre falha fora de 24 h). Aviso de lead quente: não existe, também
+   precisa de template. Decidir destinatário (o número é do Pedro/aparelho da loja; os leads quentes agora são do Frederico).
+5. Aviso de agendamento ao 5534997150409: já existe (`aviso_novo_agendamento`, aprovado); entrega real não verificada.
+Submeter templates à Meta é ação externa: pedido separado, com os textos revisados por ela antes.
+
+**Artigo da Central de Ajuda "A Clara abre a conversa sozinha com o lead de portal":** ainda NÃO atualizado para incluir o Google Ads.
+
+---
 
 ## PROMPT PARA COLAR NA PRÓXIMA SESSÃO
 

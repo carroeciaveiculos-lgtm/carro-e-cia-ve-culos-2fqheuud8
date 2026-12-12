@@ -1,7 +1,7 @@
 # ÍNDICE — MEMORY_WORK Carro e Cia
 
 > ESTADO ATUAL: leia `PROXIMA_SESSAO.md` primeiro. Este arquivo é histórico.
-> Última sessão registrada: 11/12/2026 (fechamento: PRs #129–#131).
+> Última sessão registrada: 12/12/2026 (PR #133: Clara abre conversa com lead do Google Ads).
 
 | Bloco | Conteúdo |
 |---|---|
@@ -16,6 +16,29 @@ REGRA: não leia este arquivo inteiro. Leia o índice, escolha o bloco, use offs
 ---
 
 # Memória de trabalho — Carro e Cia
+
+## [12/12/2026] Queixa "a Clara não atende como antes" investigada; Clara ligada ao Google Ads (PR #133)
+
+- **Diagnóstico (só leitura, verificado no banco/código):** a Clara responde bem a quem escreve (WhatsApp 28/28 em 14 dias; 1 cliente sem
+  resposta em 3 dias, com IA desligada) e abre os leads de portal com telefone desde 10/12 (5/5). O volume de mensagens NÃO caiu: o "55–62 por
+  dia" do início de dezembro eram conversas importadas do Skalo (53 só em 06/12); nos leads normais fica entre 16 e 30/dia.
+- **Buraco real achado:** `google-ads-leads` só gravava o lead e nunca chamava a Clara (2 leads do Google, 09/12 e 12/12). Corrigido no
+  PR #133 (`d5b0d18`): chama `ai-sdr` `abertura_portal` depois de gravar lead NOVO; template `boas_vindas_portal_adriana` com `{{3}}` =
+  "internet"; `_shared/abertura-portal.ts` aceita `google_ads`. Deploys verdes (site e funções), `/`, `/estoque`, `/admin/login` = 200,
+  `google-ads-leads` v16 publicada com o código novo. 9 casos da regra testados com bun; NÃO testado: execução no Deno nem webhook real.
+- **Ensaio (a pedido dela, só ensaio):** com os dados reais, o lead de 12/12 seria aberto ("Olá, <Nome>! … nosso estoque que anunciamos na
+  internet"); o de 09/12 seria pulado (um humano já falou com ele em 10/12). A função publicada NÃO foi chamada (o conector do Supabase é só
+  leitura). Nenhum envio real foi feito aos 2 leads; o de 12/12 segue sem contato.
+- **Efeito:** o interruptor `CLARA_ABERTURA_PORTAL=ativa` é global, então o PRÓXIMO lead novo do Google com telefone recebe mensagem real.
+  Risco de consentimento (formulário do Google → WhatsApp) NÃO verificado em fonte oficial; decisão dela, confirmar com advogado/política da Meta.
+- **Lead sem telefone (autorizado por ela em 12/12):** a Clara deixa nota interna com a resposta sugerida (reaproveita `clara-sugerir-abertura`;
+  classificação já vem do `score-leads-cron`). Código na branch `feat/clara-sugere-resposta-sem-telefone`, testado só com simulações (bun); sem merge.
+- **Regras novas pedidas por ela (12/12), AINDA NÃO construídas (exceto a linha acima):** campo de envio aberto ao operador; Clara atende todo lead (com/sem telefone);
+  classifica quente/morno/frio; chama humano e avisa o 5534997150409 (a ferramenta `solicitar_atendimento_humano` hoje NÃO o inclui: só
+  `incluirVendedores` do agendamento inclui); avisa agendamento (já existe) e lead quente (não existe). Dependem de 2 templates novos da Meta
+  e de decisões dela (ver `PROXIMA_SESSAO.md`).
+- **Becos sem saída:** filtro de cron por nome ("reeng") não achou `re-engagement-cron-job` (existe, 1x/dia 10:00 UTC); `oxfmt --check` reclama
+  de final de linha (Git LF × Windows CRLF), não reformatar; `created_at` de `leads` é `timestamp` sem fuso (não rotular como BRT).
 
 ## [11/12/2026, fim] Bloco A, 11 falhas de envio e aviso no Conversador (PRs #129–#131)
 

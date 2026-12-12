@@ -500,6 +500,17 @@ export function ConversationPanel({ lead, onBack, onLeadUpdated }: ConversationP
           toast({ title: 'Número inválido', variant: 'destructive' })
           return
         }
+        // Passadas 24 h da última mensagem do cliente a Meta recusa texto livre (erro 131047): em vez de
+        // tentar e falhar, leva o atendente ao template. O texto digitado fica no campo.
+        if (janelaFechada) {
+          toast({
+            title: 'Janela de 24 h encerrada',
+            description: 'O WhatsApp só aceita template agora. Escolha um para retomar a conversa.',
+          })
+          preSelecionarTemplate.current = 'retomar_conversa'
+          setIsTemplateModalOpen(true)
+          return
+        }
         if (!confirmarEnvioSemEntrega()) return
         const { data, error } = await supabase.functions.invoke('send-whatsapp', {
           body: {
@@ -980,54 +991,49 @@ export function ConversationPanel({ lead, onBack, onLeadUpdated }: ConversationP
             <p className="text-red-900/80 dark:text-red-200/80">{avisoEntrega.detalhe}</p>
           </div>
         )}
-        {janelaFechada && (
-          <div className="rounded-lg border border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/30 p-3 text-xs space-y-2">
-            <p className="flex items-center gap-1.5 font-semibold text-amber-900 dark:text-amber-300">
-              <Clock className="w-3.5 h-3.5" /> Janela de 24 h encerrada
-            </p>
-            <p className="text-amber-900/80 dark:text-amber-200/80">
-              O WhatsApp só aceita mensagem livre até 24 h depois da última mensagem do cliente.
-              Envie um template aprovado ou registre uma nota interna.
-            </p>
-            <div className="flex gap-2">
-              <Button
-                size="sm"
-                className="h-7 text-xs"
-                onClick={() => setIsTemplateModalOpen(true)}
-              >
-                <FilePlus className="w-3.5 h-3.5 mr-1.5" /> Enviar Template
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                className="h-7 text-xs"
-                title="Abre o template aprovado de retomada já com o nome do cliente; você confere e clica em Enviar"
-                onClick={() => {
-                  preSelecionarTemplate.current = 'retomar_conversa'
-                  setIsTemplateModalOpen(true)
-                }}
-              >
-                Retomar conversa
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                className="h-7 text-xs"
-                onClick={() => setIsInternalNote(true)}
-              >
-                Nota interna
-              </Button>
-            </div>
+        {/* 12/12/2026 (pedido da Adriana): o campo de envio fica SEMPRE visível. Passadas 24 h da última
+            mensagem do cliente, só um aviso discreto + o caminho do template (a Meta recusa texto livre). */}
+        {janelaFechada && !isInternalNote && (
+          <div
+            role="status"
+            className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md bg-amber-50/70 dark:bg-amber-950/20 px-2.5 py-1.5 text-xs text-amber-900/90 dark:text-amber-200/90"
+          >
+            <Clock className="w-3.5 h-3.5 shrink-0" />
+            <span>Passou de 24 h sem resposta: o WhatsApp só aceita template para retomar.</span>
+            <Button
+              size="sm"
+              variant="link"
+              className="h-auto p-0 text-xs"
+              title="Abre o template aprovado de retomada já com o nome do cliente; você confere e clica em Enviar"
+              onClick={() => {
+                preSelecionarTemplate.current = 'retomar_conversa'
+                setIsTemplateModalOpen(true)
+              }}
+            >
+              Retomar conversa
+            </Button>
+            <Button
+              size="sm"
+              variant="link"
+              className="h-auto p-0 text-xs"
+              onClick={() => setIsTemplateModalOpen(true)}
+            >
+              Ver templates
+            </Button>
           </div>
         )}
-        <div className={cn('flex gap-2 items-center', janelaFechada && 'hidden')}>
+        <div className="flex gap-2 items-center">
           <Input
             value={message}
             onChange={(e) => setMessage(e.target.value)}
             placeholder={
               isInternalNote
                 ? 'Digite uma nota invisível para o cliente...'
-                : 'Digite uma mensagem...'
+                : !lead.telefone
+                  ? 'Sem telefone: o texto fica só no histórico. Responda pelo app do portal.'
+                  : janelaFechada
+                    ? 'Janela de 24 h encerrada: use um template para retomar...'
+                    : 'Digite uma mensagem...'
             }
             className={cn(
               'flex-1',
