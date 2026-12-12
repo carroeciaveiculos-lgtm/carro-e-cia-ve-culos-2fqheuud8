@@ -30,6 +30,7 @@ import {
   Sparkles,
 } from 'lucide-react'
 import { LeadHistorico } from './LeadHistorico'
+import { FichaDadosCliente } from './FichaDadosCliente'
 import { IniciarComIaDialog } from './IniciarComIaDialog'
 import {
   FichaAgenda,
@@ -344,6 +345,7 @@ export function LeadManagementPanel({
 
         <div className="space-y-4">
           <FichaNotaDetalhe lead={lead} />
+          <FichaDadosCliente lead={lead} />
           <FichaAgenda leadId={lead.id} />
           <div className="bg-card p-4 rounded-xl border shadow-sm space-y-3">
             <div className="flex justify-between items-center border-b pb-2">
