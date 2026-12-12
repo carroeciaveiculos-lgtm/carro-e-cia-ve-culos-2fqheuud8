@@ -3,6 +3,7 @@ import { createClient } from 'jsr:@supabase/supabase-js@2'
 import { corsHeaders } from '../_shared/cors.ts'
 import { GeminiClient, CRM_FUNCTIONS } from '../_shared/gemini-client.ts'
 import { nomeDigitadoValido, nomeAtualPareceReal } from './nome-lead.ts'
+import { aplicarAvisoLgpd } from './aviso-lgpd.ts'
 
 // 12/12/2026: declarada aqui (e não em _shared/gemini-client.ts) para o deploy afetar só o ai-sdr.
 const SALVAR_NOME_LEAD = {
@@ -1547,6 +1548,27 @@ Deno.serve(async (req) => {
           }))
 
         const aiRes = await runGemini(history, mensagem, lead.id, lead.veiculo_interesse)
+
+        // 12/12/2026 (pedido da Adriana): aviso de LGPD fixo, uma vez por lead, na primeira
+        // resposta que pede CPF/CNH/renda/documento ou agradece um arquivo. Não depende da IA
+        // lembrar. Nunca pode quebrar a resposta ao cliente.
+        try {
+          const { count: jaAvisados } = await supabase
+            .from('conversation_history')
+            .select('id', { count: 'exact', head: true })
+            .eq('lead_id', lead.id)
+            .in('sender', ['bot', 'human'])
+            .ilike('message_text', '%lgpd%')
+          const aviso = aplicarAvisoLgpd({
+            textoClara: aiRes.text,
+            mensagemDoCliente: String(mensagem || ''),
+            historico: historico || [],
+            jaAvisadoNoBanco: (jaAvisados ?? 0) > 0,
+          })
+          if (aviso.acrescentou) aiRes.text = aviso.texto
+        } catch (e) {
+          console.error('Aviso LGPD: falhou, resposta segue sem ele:', e)
+        }
 
         const { data: linhaBot } = await supabase
           .from('conversation_history')
