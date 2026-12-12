@@ -70,6 +70,63 @@ async function resolveVehicle(
   }
 }
 
+type ContatoPergunta = { nome: string | null; telefone: string | null; email: string | null }
+
+/** Telefone do ML vem como { area_code, number } ou como texto ("+55 34 99999-0000"). */
+function telefoneDoMl(p: any): string | null {
+  if (!p) return null
+  const bruto = typeof p === 'string' ? p : `${p.area_code ?? ''}${p.number ?? ''}`
+  return bruto.replace(/\D/g, '').length >= 8 ? bruto : null
+}
+
+/**
+ * Contato de quem fez a pergunta. 1º o `from` da própria pergunta; se faltar telefone e e-mail,
+ * consulta o lead do comprador (documentação "Pessoas interessadas"). Nunca lança erro: qualquer
+ * falha devolve o que já se tem. CPF/identificação não são lidos (LGPD).
+ */
+async function contatoDaPergunta(
+  dado: any,
+  sellerId: string | number | null | undefined,
+  token: string,
+): Promise<ContatoPergunta> {
+  const nomeDe = (o: any) =>
+    [o?.first_name, o?.last_name, o?.name].filter(Boolean).join(' ').trim() || null
+  const contato: ContatoPergunta = {
+    nome: nomeDe(dado.from),
+    telefone: telefoneDoMl(dado.from?.phone),
+    email: dado.from?.email ?? null,
+  }
+  if ((contato.telefone || contato.email) && contato.nome) return contato
+  try {
+    if (!sellerId || !dado.from?.id || !dado.item_id) return contato
+    const dia = (d: Date) => d.toISOString().slice(0, 10)
+    const criada = dado.date_created ? new Date(dado.date_created) : new Date()
+    const de = new Date(criada.getTime() - 86_400_000)
+    const ate = new Date(Math.max(Date.now(), criada.getTime()) + 86_400_000)
+    const url =
+      `https://api.mercadolibre.com/vis/users/${sellerId}/leads/buyers` +
+      `?buyer_ids=${dado.from.id}&item_id=${dado.item_id}&contact_types=question` +
+      `&date_from=${dia(de)}&date_to=${dia(ate)}&limit=5`
+    const res = await fetchWithBackoff(url, { headers: { Authorization: `Bearer ${token}` } })
+    if (!res.ok) {
+      console.error(`[ml-webhook] consulta do lead da pergunta: ML respondeu ${res.status}`)
+      return contato
+    }
+    const corpo = await res.json()
+    const comprador = (corpo?.results ?? []).find((r: any) => String(r.id) === String(dado.from.id))
+    if (!comprador) return contato
+    return {
+      nome:
+        contato.nome ?? (typeof comprador.name === 'string' ? comprador.name.trim() : null) ?? null,
+      telefone: contato.telefone ?? telefoneDoMl(comprador.phone),
+      email: contato.email ?? comprador.email ?? null,
+    }
+  } catch (e) {
+    console.error('[ml-webhook] contato da pergunta:', e instanceof Error ? e.message : e)
+    return contato
+  }
+}
+
 const TIPO_CONTATO: Record<string, string> = {
   whatsapp: 'chamou no WhatsApp',
   call: 'pediu ligação',
@@ -151,17 +208,22 @@ Deno.serve(async (req: Request) => {
       return respostaDoResultado(res.status)
     }
 
-    // Pergunta no anúncio: pública e sem telefone. Vira lead para a equipe responder no ML.
+    // Pergunta no anúncio. 12/12/2026: a documentação oficial do ML mostra que o `from` da pergunta de
+    // automóvel pode trazer nome, telefone e e-mail, e que /vis/users/{id}/leads/buyers devolve esses
+    // dados também para leads do tipo `question` ("visíveis só para usuário logado"). Antes gravávamos
+    // `telefone: null` por suposição. Agora tenta o `from`, depois a consulta do lead; se nada vier,
+    // segue como antes (pergunta sem contato, a equipe responde no painel do ML).
     if (dado.status && dado.status !== 'UNANSWERED')
       return json({ ignorado: 'pergunta já respondida' })
     const { veiculoId, veiculoInteresse } = await resolveVehicle(supabase, dado.item_id)
+    const contato = await contatoDaPergunta(dado, cred?.ml_user_id, token)
     const res = await registrarLeadPortal(supabase, {
       chave: `ml:${resource}`,
       origem: 'mercadolivre',
       externalId: `pergunta:${dado.id}`,
-      nome: `Pergunta ML ${dado.from?.id ?? ''}`.trim(),
-      email: null,
-      telefone: null,
+      nome: contato.nome ?? `Pergunta ML ${dado.from?.id ?? ''}`.trim(),
+      email: contato.email,
+      telefone: contato.telefone,
       veiculoId,
       veiculoInteresse: veiculoInteresse ?? (dado.item_id ? `Anúncio ${dado.item_id}` : null),
       temperatura: 'morno',

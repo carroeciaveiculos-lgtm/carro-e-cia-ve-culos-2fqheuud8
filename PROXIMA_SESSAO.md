@@ -28,6 +28,9 @@ concreto da queixa "não atende como antes".
    No banco (30 dias): ML via `vis_leads` 4/4 com telefone; via `questions` 0/2. Pendente confirmar com OLX/ML se `phone` vem sempre preenchido.
    Templates enviados à Meta em 12/12 13:21 (UTILITY, PENDING): `aviso_atendimento_humano`, `aviso_lead_quente`. Campo de envio do `ConversationPanel` agora sempre visível (faixa de aviso após 24 h).
    `portais-email-leads` passou a gravar o assunto (nome mascarado) ao descartar e-mail: 31 e-mails da OLX descartados em 10 e 12/12 sem dar para saber se eram leads.
+   AJUSTES 12/12 (commitados localmente, SEM push/merge): (a) `ml-webhook`: pergunta usa `from` e, se faltar contato, consulta `/vis/users/{id}/leads/buyers` (8 casos simulados ok; CPF segue não gravado, LGPD);
+   (b) função NOVA `olx-chat-webhook` (webhook de chat da OLX → lead com nome/e-mail/telefone; declarada no config.toml e em edge-functions-rules.md; nasce DESLIGADA: 503 sem o segredo `OLX_CHAT_WEBHOOK_SECRET`; NÃO testada no Deno).
+   PARA ATIVAR A OLX (ações da Adriana/OLX): incluir `chat` em `OLX_SCOPE` e refazer a autorização OAuth; criar o segredo; cadastrar `POST https://apps.olx.com.br/autoservice/v1/chat` com `{webhook: <url da função>?k=<segredo>}` (máx. 100 caracteres); perguntar à OLX se `phone` vem sempre preenchido.
    O 5534997150409 NÃO é mais o aparelho do Pedro: é o da equipe de vendas (Clara interage com a equipe por ele).
 3. Classificação quente/morno/frio: existe (`atualizar_estagio_lead`, só com conversa); falta para lead que nunca conversa.
 4. Atendimento humano → 5534997150409: `solicitar_atendimento_humano` hoje NÃO inclui esse número (verificado no código: só o agendamento passa

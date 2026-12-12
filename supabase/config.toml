@@ -142,6 +142,11 @@ verify_jwt = false
 [functions.olx-sync]
 verify_jwt = false
 
+# OLX: webhook do chat (OLX → CRM). Chamado pela OLX, sem JWT; a função exige o segredo
+# OLX_CHAT_WEBHOOK_SECRET na URL (?k=) e recusa tudo (503) enquanto o segredo não existir.
+[functions.olx-chat-webhook]
+verify_jwt = false
+
 [functions.napista-auth]
 verify_jwt = false
 
