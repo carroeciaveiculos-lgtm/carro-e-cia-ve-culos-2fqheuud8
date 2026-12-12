@@ -1327,7 +1327,7 @@ Deno.serve(async (req) => {
         const { data: leads } = await supabase
           .from('leads')
           .select(colunas)
-          .in('origem', ['napista', 'webmotors', 'olx', 'mercadolivre'])
+          .in('origem', ['napista', 'webmotors', 'olx', 'mercadolivre', 'google_ads'])
           .gte('created_at', desde)
           .order('created_at', { ascending: false })
           .limit(100)
