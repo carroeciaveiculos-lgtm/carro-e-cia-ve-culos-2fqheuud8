@@ -1,7 +1,7 @@
 # ÍNDICE — MEMORY_WORK Carro e Cia
 
 > ESTADO ATUAL: leia `PROXIMA_SESSAO.md` primeiro. Este arquivo é histórico.
-> Última sessão registrada: 11/12/2026.
+> Última sessão registrada: 11/12/2026 (fechamento: PRs #129–#131).
 
 | Bloco | Conteúdo |
 |---|---|
@@ -16,6 +16,19 @@ REGRA: não leia este arquivo inteiro. Leia o índice, escolha o bloco, use offs
 ---
 
 # Memória de trabalho — Carro e Cia
+
+## [11/12/2026, fim] Bloco A, 11 falhas de envio e aviso no Conversador (PRs #129–#131)
+
+- No ar e verificado (deploys verdes; `/`, `/estoque`, `/admin/login` = 200): #129 Passo 2 + leads sem dono → Frederico + pesquisa OLX
+  (`49094f5`); #130 Bloco A: abertura só com primeiro nome, não insistir em número sem WhatsApp (131026), texto do 130472 (`7b8b5c8`, redeployou
+  todas as funções); #131 aviso vermelho + confirmação "Enviar mesmo assim?" no Conversador para número já recusado (`a5346e6`, só site).
+- As 11 falhas de 10 e 11/12 eram de 4 leads (131026 ×3 leads, 130472 ×1), nenhum com entrega; 10 de 11 foram envios manuais repetidos
+  pelo painel. Nenhuma foi 131042 (pagamento). Testado no navegador logado; nada foi enviado a cliente.
+- Meta: conta "Ca - Carro e Cia" consultada só leitura (ela autorizou): R$ 2.111,94 em 30 dias, campanhas hoje pausadas; soma com a conta do bot
+  ~R$ 2.230. Google Ads: função `google-ads-leads` ok e sem uso; só o painel dela mostra a campanha.
+- Pendente: e-mail à OLX pedindo `autoservice` e `chat` (Gmail desconectado), 2 decisões dela sobre leads da OLX, cobrança Meta/WhatsApp,
+  artigos da Central de Ajuda. Detalhe: `PROXIMA_SESSAO.md` (seção FECHAMENTO 11/12/2026).
+- Regra nova dela (11/12): nada por suposição; auditar/testar sozinho sem pedir "autorizo"; relatório com testes reais.
 
 ## [11/12/2026] Passo 2 da atribuição de leads aplicado; busca FIPE manual; Pedro → Frederico (PRs #125–#128)
 
