@@ -18,6 +18,7 @@ import {
   encontrarLeadPorNomeVeiculo,
   normalizarTelefone,
 } from './lead-dedup.ts'
+import { sugerirRespostaSemTelefone } from './lead-sem-telefone.ts'
 
 export type OrigemPortal = 'napista' | 'webmotors' | 'olx' | 'mercadolivre'
 
@@ -150,8 +151,10 @@ export async function registrarLeadPortal(
     if (error) throw new Error(`criar lead: ${error.message}`)
 
     await finalizar({ status: 'novo', lead_id: lead.id })
-    // Sem telefone não há por onde a Clara abrir conversa (ex.: aviso de chat da OLX).
+    // Sem telefone não há por onde a Clara abrir conversa (ex.: aviso de chat da OLX): ela deixa uma
+    // nota interna com a resposta sugerida para a equipe responder pelo app/site do portal.
     if (telefone) await abrirConversaClara(lead.id)
+    else await sugerirRespostaSemTelefone(supabase, lead.id)
     return { status: 'novo', leadId: lead.id }
   } catch (e) {
     const erro = String(e instanceof Error ? e.message : e).slice(0, 300)

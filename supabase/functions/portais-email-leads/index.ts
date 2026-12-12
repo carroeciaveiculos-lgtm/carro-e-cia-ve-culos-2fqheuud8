@@ -196,11 +196,28 @@ function maiores(mapa: Record<string, number>, n: number): Record<string, number
 // O e-mail ignorado também fica registrado, para não ser baixado de novo a cada rodada (a janela é
 // de 48 h). A tabela só aceita os status processando/novo/reaproveitado/erro (check do banco), então
 // ele entra como 'erro' com o texto "ignorado: <motivo>", sem lead, e não é tentado de novo.
-async function registrarIgnorado(supabase: any, chave: string, portal: string, motivo: string) {
+// 12/12/2026: o assunto (com o nome do cliente mascarado) passa a ficar junto do motivo. Antes só ficava
+// "sem telefone nem e-mail do cliente", e 31 e-mails da OLX foram descartados sem dar para saber se
+// eram leads de verdade ou só avisos do portal.
+const assuntoMascarado = (assunto: string) =>
+  assunto.replace(/^.+?(\s+(?:está|esta)\s+interessad)/i, '…$1').slice(0, 70)
+
+async function registrarIgnorado(
+  supabase: any,
+  chave: string,
+  portal: string,
+  motivo: string,
+  assunto: string,
+) {
   const { error } = await supabase
     .from('portal_leads_recebidos')
     .upsert(
-      { chave, origem: portal, status: 'erro', erro: `ignorado: ${motivo}`.slice(0, 300) },
+      {
+        chave,
+        origem: portal,
+        status: 'erro',
+        erro: `ignorado: ${motivo} | assunto: ${assuntoMascarado(assunto)}`.slice(0, 300),
+      },
       { onConflict: 'chave', ignoreDuplicates: true },
     )
   if (error) console.error(`[portais-email-leads] registrar ignorado: ${error.message}`)
@@ -354,7 +371,7 @@ async function lerCaixa(
             },
             ja_processado: jaTem,
             // O assunto do NaPista traz o nome do cliente ("Fulano está interessado..."): mascara.
-            assunto: assunto.replace(/^.+?(\s+(?:está|esta)\s+interessad)/i, '…$1').slice(0, 70),
+            assunto: assuntoMascarado(assunto),
           })
         }
         continue
@@ -363,7 +380,7 @@ async function lerCaixa(
       if (triagem.tipo === 'ignorar') {
         c.ignorados++
         p.ignorados++
-        await registrarIgnorado(supabase, chave, portal, triagem.motivo)
+        await registrarIgnorado(supabase, chave, portal, triagem.motivo, assunto)
         continue
       }
 

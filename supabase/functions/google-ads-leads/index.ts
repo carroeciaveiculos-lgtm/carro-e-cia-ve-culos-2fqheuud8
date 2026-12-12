@@ -1,6 +1,7 @@
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts'
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 import { encontrarLeadAtivo, anexarNotaContato, normalizarTelefone } from '../_shared/lead-dedup.ts'
+import { sugerirRespostaSemTelefone } from '../_shared/lead-sem-telefone.ts'
 
 // Webhook de Lead Form Extension do Google Ads (formulário dentro do anúncio).
 // Configurado no Google Ads: URL desta function + "Chave" (google_key).
@@ -152,7 +153,11 @@ Deno.serve(async (req) => {
     if (error) throw error
 
     // Só depois de o lead estar salvo: um erro aqui nunca pode virar 500 (o Google reenviaria).
-    if (novo?.id) await abrirConversaClara(novo.id)
+    // Com telefone a Clara abre a conversa; só com e-mail ela deixa a resposta sugerida em nota interna.
+    if (novo?.id) {
+      if (telefone) await abrirConversaClara(novo.id)
+      else await sugerirRespostaSemTelefone(supabase, novo.id)
+    }
 
     return json({ success: true })
   } catch (err: any) {
