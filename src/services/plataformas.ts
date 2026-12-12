@@ -427,6 +427,21 @@ export async function getOlxAuthUrl(): Promise<{ url: string | null; error: stri
   return { url: data?.auth_url || null, error: null }
 }
 
+// Cadastra na OLX o webhook do chat (muda o estado na OLX; a função exige confirmar:true).
+export async function registrarChatOlx(): Promise<{
+  mensagem: string | null
+  error: string | null
+}> {
+  const { data, error } = await supabase.functions.invoke('olx-auth', {
+    body: { action: 'registrar_chat', confirmar: true },
+  })
+  if (error) {
+    const corpo = await (error as any).context?.json?.().catch(() => null)
+    return { mensagem: null, error: corpo?.mensagem || corpo?.error || error.message }
+  }
+  return { mensagem: data?.mensagem ?? null, error: null }
+}
+
 export interface NapistaCatalogSyncResult {
   success: boolean
   error?: string

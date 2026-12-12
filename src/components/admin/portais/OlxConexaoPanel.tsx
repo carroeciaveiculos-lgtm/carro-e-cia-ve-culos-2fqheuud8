@@ -2,7 +2,12 @@ import { useCallback, useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Loader2, CheckCircle2, AlertCircle } from 'lucide-react'
 import { useToast } from '@/hooks/use-toast'
-import { getOlxAuthUrl, getOlxStatus, type OlxStatus } from '@/services/plataformas'
+import {
+  getOlxAuthUrl,
+  getOlxStatus,
+  registrarChatOlx,
+  type OlxStatus,
+} from '@/services/plataformas'
 import { mensagemErroAmigavel } from '@/lib/friendly-error'
 
 // Conexão da conta da OLX (OAuth). Só prepara o terreno: o envio de anúncios ainda não
@@ -13,6 +18,7 @@ export function OlxConexaoPanel() {
   const [erro, setErro] = useState<string | null>(null)
   const [carregando, setCarregando] = useState(true)
   const [conectando, setConectando] = useState(false)
+  const [registrando, setRegistrando] = useState(false)
   const { toast } = useToast()
 
   const carregar = useCallback(async () => {
@@ -41,6 +47,21 @@ export function OlxConexaoPanel() {
     }
     // Abre o login da OLX em outra janela; ao terminar, o botão "Atualizar" mostra o estado.
     window.open(url, '_blank', 'noopener,noreferrer')
+  }
+
+  const registrarChat = async () => {
+    setRegistrando(true)
+    const { mensagem, error } = await registrarChatOlx()
+    setRegistrando(false)
+    toast(
+      error
+        ? {
+            title: 'Não foi possível cadastrar o chat na OLX',
+            description: error,
+            variant: 'destructive',
+          }
+        : { title: mensagem || 'Chat cadastrado na OLX.' },
+    )
   }
 
   return (
@@ -88,6 +109,19 @@ export function OlxConexaoPanel() {
           Atualizar
         </Button>
       </div>
+
+      {status?.conectado && (
+        <div className="border-t pt-3 space-y-2">
+          <p className="text-xs text-gray-500">
+            Chat da OLX: cadastra na OLX o endereço que recebe as mensagens dos compradores (com
+            nome, e-mail e telefone). Precisa ter reconectado a OLX com a permissão de chat.
+          </p>
+          <Button size="sm" variant="outline" onClick={registrarChat} disabled={registrando}>
+            {registrando && <Loader2 className="w-3 h-3 mr-2 animate-spin" />}
+            Cadastrar chat na OLX
+          </Button>
+        </div>
+      )}
     </div>
   )
 }
