@@ -11,6 +11,8 @@
 //   A Clara não pode calcular nem prometer parcela (regra do prompt).
 
 export type FichaLead = {
+  nome?: string | null
+  email?: string | null
   forma_pagamento?: string | null
   trade_in_car?: string | null
   carro_marca?: string | null
@@ -41,6 +43,16 @@ export function limparCampo(valor: unknown, max: number): string {
 export function montarNotaFicha(lead: FichaLead | null | undefined, sim: FichaSimulacao): string {
   if (!lead) return ''
   const linhas: string[] = []
+
+  // 12/12/2026: a Clara precisa saber se já há e-mail (para não pedir de novo) e qual é o nome
+  // atual (para saber se vale gravar o nome que o cliente disser). O e-mail em si não vai no texto.
+  const nomeAtual = limparCampo(lead.nome, 60)
+  if (nomeAtual) linhas.push(`- Nome atual no cadastro: ${nomeAtual}`)
+  linhas.push(
+    String(lead.email ?? '').includes('@')
+      ? '- E-mail do cliente: já informado (não peça de novo)'
+      : '- E-mail do cliente: ainda não informado',
+  )
 
   const pagamento = limparCampo(lead.forma_pagamento, 60)
   if (pagamento) linhas.push(`- Forma de pagamento já informada: ${pagamento}`)
