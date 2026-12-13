@@ -4,6 +4,11 @@ Atualizado em: 12/12/2026
 Substitui: 11/12/2026
 Referência do `main` ao fechar a sessão de 12/12: `d5b0d18` (merge do PR #133; o PR de memória desta sessão vem depois). Conferir contra `git log --oneline -1` antes de confiar.
 
+## 13/12/2026 — lead duplicado sem telefone (PR desta branch, AGUARDA MERGE da Adriana)
+- Verificado no banco (só leitura, 90 dias): 699 de 704 leads com telefone. Os 5 sem telefone são ML (2, perguntas) e OLX (3, e-mail de aviso). Causa: o mesmo cliente chega por 2 avisos do mesmo portal (pergunta x pessoa interessada no ML; chat x e-mail na OLX), um com telefone e outro sem, e virava 2 leads. Pares provados: 0fc26f81↔9053cd17, f883e999↔bd0d6cd6, 9c6ff0e2↔5e645dfe (NÃO juntados; dados de produção, pedir autorizo + backup).
+- Correção (`_shared/lead-dedup.ts` + `_shared/lead-portal.ts`): trava 3 "gêmeo recente" (ML 2 h, OLX 48 h; nome real tem de bater, ou o anúncio quando um lado não tem nome); lead existente passa a ganhar telefone/e-mail/nome que faltam e a Clara abre a conversa quando o telefone chega; texto da pergunta não se perde ao juntar. `ml-webhook` vis_leads usa `telefoneDoMl`. 19 casos com bun ok; NÃO testado no Deno nem com lead real. Mexe em `_shared/` → o merge republica TODAS as functions.
+- Pendente: 31 e-mails da OLX descartados "sem telefone nem e-mail" (10–12/12), conteúdo não guardado: conferir na caixa/painel da OLX. Acesso ao Supabase pela nuvem está na conta errada (GuiaLowCarb); leitura só pelo Remote Control no PC.
+
 ## FECHAMENTO 12/12/2026 (tarde) — verificado
 - PR #135 mesclado (`93c62ab`): ação `registrar_chat` na `olx-auth` + botão em Portais > OLX. Cadastro do webhook do chat feito: **HTTP 201** às 15:11 UTC (prova o escopo `chat`). Falta só uma mensagem real de chat para provar a entrega ponta a ponta.
 - PR #136 mesclado: `/contato` agora usa `createLead` (aciona aviso, boas-vindas/Brevo e Clara). Artigo "De onde vêm os leads…" aplicado no banco (versão `20261212170044`). CLAUDE.md corrigido: 5534997150409 = aparelho da equipe de vendas.

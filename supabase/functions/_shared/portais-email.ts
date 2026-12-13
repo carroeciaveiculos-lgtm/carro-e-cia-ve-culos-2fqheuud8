@@ -230,3 +230,34 @@ export function triarEmailPortal(
   }
   return { tipo: 'ignorar', motivo: 'sem telefone nem e-mail do cliente', lead }
 }
+
+/**
+ * Resumo SEM dados pessoais de um e-mail de portal descartado (13/12/2026, autorizado pela Adriana).
+ * Antes, o descarte guardava só o motivo, e 31 e-mails da OLX sumiram sem dar para saber se eram
+ * clientes. Guarda apenas sim/não (tinha rótulo de telefone? algo com cara de telefone? e-mail?
+ * nome? veículo?) e o tamanho do texto: dá para auditar sem guardar nenhum número, nome ou texto.
+ */
+export function resumoDoDescartado(
+  texto: string,
+  lead: { nome?: string | null; veiculo?: string | null },
+  ignorarEmails: string[] = [],
+): string {
+  const t = texto ?? ''
+  const sn = (b: boolean) => (b ? 'sim' : 'nao')
+  const rotuloTelefone = /\b(telefone|celular|whats\s*app|fone|contato)\b\s*:?/i.test(t)
+  const numeroTelefone = /(?:\+?55[\s.-]?)?\(?\d{2}\)?[\s.-]?9?\d{4}[\s.-]?\d{4}\b/.test(t)
+  const ignorar = ignorarEmails.map((e) => e.toLowerCase())
+  const emails = (t.match(/[\w.+-]+@[\w-]+\.[\w.-]+/g) ?? []).filter(
+    (e) =>
+      !ignorar.includes(e.toLowerCase()) &&
+      !/@(olx|napista|webmotors|mercadolivre|mercadolibre)\./i.test(e),
+  )
+  return [
+    `rotulo_tel=${sn(rotuloTelefone)}`,
+    `numero_tel=${sn(numeroTelefone)}`,
+    `email=${sn(emails.length > 0)}`,
+    `nome=${sn(!!lead.nome)}`,
+    `veiculo=${sn(!!lead.veiculo)}`,
+    `chars=${t.length}`,
+  ].join(' ')
+}

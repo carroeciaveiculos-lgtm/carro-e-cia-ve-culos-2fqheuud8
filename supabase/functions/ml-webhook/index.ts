@@ -199,7 +199,7 @@ Deno.serve(async (req: Request) => {
         origem: 'mercadolivre',
         externalId: String(dado.id ?? resource.split('/').pop()),
         nome: dado.name,
-        telefone: dado.phone,
+        telefone: telefoneDoMl(dado.phone),
         email: dado.email,
         veiculoId,
         veiculoInteresse: veiculoInteresse ?? (dado.item_id ? `Anúncio ${dado.item_id}` : null),
