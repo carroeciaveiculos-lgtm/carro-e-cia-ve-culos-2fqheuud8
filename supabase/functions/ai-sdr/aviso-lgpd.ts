@@ -5,7 +5,8 @@
 // na primeira resposta em que a Clara pede um dado/documento sensível ou agradece um arquivo.
 // Funções puras: sem banco e sem rede, para poder testar com bun.
 
-export const FRASE_LGPD = 'Fique tranquilo(a), seus dados são 100% protegidos pela LGPD.'
+export const FRASE_LGPD =
+  'Fique tranquilo(a), seus dados são tratados conforme a LGPD e usados só para analisar sua proposta.'
 
 // Dados sensíveis que a Clara pode pedir.
 const DADO_SENSIVEL =
