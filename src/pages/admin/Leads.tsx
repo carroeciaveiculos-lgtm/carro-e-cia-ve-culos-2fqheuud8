@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
+import { pushAtivoNesteAparelho } from '@/services/push-avisos'
 import { useSearchParams } from 'react-router-dom'
 import { supabase } from '@/lib/supabase/client'
 import { Input } from '@/components/ui/input'
@@ -181,14 +182,22 @@ export default function AdminLeads() {
         if (payload.eventType === 'INSERT') {
           playNotificationSound()
           toast({ title: 'Novo lead recebido!', description: payload.new.nome, variant: 'default' })
+          // Aviso do sistema (fica guardado na central de notificações do Windows/Mac): sem nome
+          // nem veículo do cliente (LGPD, 13/12/2026). Se o push já está ligado neste aparelho, ele
+          // é quem avisa — não repete aqui.
           if (
             typeof window !== 'undefined' &&
             'Notification' in window &&
-            Notification.permission === 'granted'
+            Notification.permission === 'granted' &&
+            !pushAtivoNesteAparelho()
           ) {
-            new Notification('Novo Lead Recebido!', {
-              body: `${payload.new.nome} - ${payload.new.carro_modelo || 'Contato'}`,
-            })
+            try {
+              new Notification('Novo lead recebido', {
+                body: 'Abra a tela de Leads para ver os detalhes.',
+              })
+            } catch {
+              // iPhone e alguns navegadores não aceitam aviso direto da página: o toast acima já avisa
+            }
           }
           setLeads((prev) => [payload.new, ...prev])
         } else if (payload.eventType === 'UPDATE') {

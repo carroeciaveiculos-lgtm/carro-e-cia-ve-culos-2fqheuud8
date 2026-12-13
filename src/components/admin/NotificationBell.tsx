@@ -9,6 +9,8 @@ import {
   markAllNotificationsAsRead,
   type Notificacao,
 } from '@/services/notificacoes'
+import { pushSuportado } from '@/services/push-avisos'
+import { AvisosPushAparelho } from '@/components/admin/AvisosPushAparelho'
 
 const ICON_MAP: Record<string, string> = {
   quota_baixa: '⚠️',
@@ -137,7 +139,9 @@ export function NotificationBell() {
             </Button>
           )}
         </div>
-        {permissao === 'default' && (
+        <AvisosPushAparelho />
+        {/* Aviso só com a aba aberta: fica para navegador sem push (o push cobre o resto). */}
+        {!pushSuportado() && permissao === 'default' && (
           <div className="px-4 py-2 border-b bg-amber-50 text-xs text-amber-800 flex items-center justify-between gap-2">
             <span>Receba os avisos também no canto da tela do computador.</span>
             <Button
@@ -150,7 +154,7 @@ export function NotificationBell() {
             </Button>
           </div>
         )}
-        {permissao === 'denied' && (
+        {!pushSuportado() && permissao === 'denied' && (
           <div className="px-4 py-2 border-b bg-slate-50 text-[11px] text-slate-500">
             Avisos no computador bloqueados neste navegador. Para ativar, libere as notificações
             deste site nas configurações do navegador.

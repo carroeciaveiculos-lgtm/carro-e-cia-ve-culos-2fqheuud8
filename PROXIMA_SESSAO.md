@@ -4,6 +4,11 @@ Atualizado em: 12/12/2026
 Substitui: 11/12/2026
 Referência do `main` ao fechar a sessão de 12/12: `d5b0d18` (merge do PR #133; o PR de memória desta sessão vem depois). Conferir contra `git log --oneline -1` antes de confiar.
 
+## 13/12/2026 — avisos de lead novo por push no celular e no computador (branch `claude/project-thread-dlitt2`, DESLIGADO)
+- Código pronto: `public/admin-sw.js` (push + clique), botão Ativar/Teste/Desligar no sino, função `push-avisos`, migrations `20261213150000` (tabela) → `20261213150200` (artigo) → `20261213150100` (gatilho, POR ÚLTIMO). Passo a passo e fontes em `docs/avisos-push.md`.
+- Aviso só com origem + horário + link `/admin/leads`. Chave VAPID pública vem da função, sem `VITE_*` novo.
+- Falta, com autorizo da Adriana: merge, migrations, criar segredos VAPID, ensaio, teste no iPhone dela. NÃO testado no Deno nem em aparelho real (criptografia testada em Node; service worker testado com simulação).
+
 ## 13/12/2026 — lead duplicado sem telefone (PR desta branch, AGUARDA MERGE da Adriana)
 - Verificado no banco (só leitura, 90 dias): 699 de 704 leads com telefone. Os 5 sem telefone são ML (2, perguntas) e OLX (3, e-mail de aviso). Causa: o mesmo cliente chega por 2 avisos do mesmo portal (pergunta x pessoa interessada no ML; chat x e-mail na OLX), um com telefone e outro sem, e virava 2 leads. Pares provados: 0fc26f81↔9053cd17, f883e999↔bd0d6cd6, 9c6ff0e2↔5e645dfe (NÃO juntados; dados de produção, pedir autorizo + backup).
 - Correção (`_shared/lead-dedup.ts` + `_shared/lead-portal.ts`): trava 3 "gêmeo recente" (ML 2 h, OLX 48 h; nome real tem de bater, ou o anúncio quando um lado não tem nome); lead existente passa a ganhar telefone/e-mail/nome que faltam e a Clara abre a conversa quando o telefone chega; texto da pergunta não se perde ao juntar. `ml-webhook` vis_leads usa `telefoneDoMl`. 19 casos com bun ok; NÃO testado no Deno nem com lead real. Mexe em `_shared/` → o merge republica TODAS as functions.
