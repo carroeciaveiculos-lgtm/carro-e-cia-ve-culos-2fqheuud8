@@ -1,7 +1,7 @@
 # ÍNDICE — MEMORY_WORK Carro e Cia
 
 > ESTADO ATUAL: leia `PROXIMA_SESSAO.md` primeiro. Este arquivo é histórico.
-> Última sessão registrada: 12/12/2026 (PRs #133 a #138: Clara no Google Ads; chat da OLX cadastrado, HTTP 201; /contato aciona a Clara; documentos do cliente pelo WhatsApp em bucket privado `leads-documentos`, detalhes em `PROXIMA_SESSAO.md`).
+> Última sessão registrada: 12/12/2026 (PRs #133 a #138: Clara no Google Ads; chat da OLX cadastrado, HTTP 201; /contato aciona a Clara; documentos do cliente pelo WhatsApp em bucket privado `leads-documentos`, detalhes em `PROXIMA_SESSAO.md`). Em 12–13/12: aviso fixo de LGPD da Clara (PR #142; frase sem "100% protegidos").
 
 | Bloco | Conteúdo |
 |---|---|
