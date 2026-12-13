@@ -6,7 +6,9 @@
 // 1. `portal_leads_recebidos.chave` é única: o mesmo aviso (e-mail, lead do NaPista, aviso do
 //    Mercado Livre) nunca é processado duas vezes, mesmo que chegue de novo.
 // 2. A trava por telefone/e-mail de `lead-dedup.ts`: se o cliente já tem lead ativo (de qualquer
-//    origem, inclusive o mesmo cliente vindo pelo e-mail E pela API), reaproveita e só anota.
+//    origem, inclusive o mesmo cliente vindo pelo e-mail E pela API), reaproveita e anota.
+// 3. O lead "gêmeo" do mesmo portal (13/12/2026): um aviso com telefone e outro sem, do mesmo
+//    cliente, viram UM lead, e o telefone/e-mail/nome que faltavam são completados.
 //
 // A primeira mensagem ao cliente é pedida à Clara (ai-sdr `abertura_portal`, template aprovado),
 // em ensaio até o segredo CLARA_ABERTURA_PORTAL ser "ativa". O lead novo dispara o aviso à equipe pela regra do banco
@@ -14,6 +16,8 @@
 
 import {
   anexarNotaContato,
+  camposParaCompletar,
+  encontrarGemeoRecente,
   encontrarLeadAtivo,
   encontrarLeadPorNomeVeiculo,
   normalizarTelefone,
@@ -38,6 +42,16 @@ export interface LeadPortalEntrada {
   temperatura?: 'frio' | 'morno' | 'quente'
   /** Pergunta pública do Mercado Livre: vira lead mesmo sem telefone e sem e-mail. */
   permitirSemContato?: boolean
+}
+
+// Janela para achar o lead "gêmeo" do mesmo cliente no mesmo portal (ver lead-dedup.ts). No ML os
+// dois avisos chegam no mesmo minuto; na OLX o e-mail pode vir horas depois do chat. NaPista e
+// Webmotors sempre trazem telefone: a trava por telefone já basta.
+const JANELA_GEMEO_HORAS: Record<OrigemPortal, number> = {
+  mercadolivre: 2,
+  olx: 48,
+  napista: 0,
+  webmotors: 0,
 }
 
 export type ResultadoLeadPortal =
@@ -109,24 +123,52 @@ export async function registrarLeadPortal(
     }
 
     // Trava 2: cliente que já tem lead ativo (só dá para saber com telefone ou e-mail).
+    // Trava 3 (13/12/2026): o lead "gêmeo" do mesmo cliente no mesmo portal, em que um dos avisos
+    // trouxe o telefone e o outro não (pergunta x pessoa interessada no ML; chat x e-mail na OLX).
+    const criterioGemeo = {
+      nome: entrada.nome,
+      veiculoId: entrada.veiculoId,
+      veiculo: entrada.veiculoInteresse,
+    }
+    const janela = JANELA_GEMEO_HORAS[entrada.origem] ?? 0
     const existente =
       telefone || email
-        ? await acharLeadAtivo(supabase, telefone, email)
-        : await encontrarLeadPorNomeVeiculo(supabase, {
+        ? ((await acharLeadAtivo(supabase, telefone, email)) ??
+          (await encontrarGemeoRecente(supabase, entrada.origem, janela, {
+            ...criterioGemeo,
+            gemeoComContato: false,
+          })))
+        : ((await encontrarLeadPorNomeVeiculo(supabase, {
             nome: entrada.nome,
             veiculo: entrada.veiculoInteresse,
-          })
+          })) ??
+          (await encontrarGemeoRecente(supabase, entrada.origem, janela, {
+            ...criterioGemeo,
+            gemeoComContato: true,
+          })))
     if (existente) {
       const nota = anexarNotaContato(
         existente.observacoes,
         `${entrada.origem}${telefone || email ? '' : ' chat (mensagem nova, responder no app da OLX)'}${entrada.veiculoInteresse ? ` (${entrada.veiculoInteresse})` : ''}`,
       )
+      // O texto do aviso (ex.: a pergunta feita no anúncio do ML) não se perde ao juntar.
+      const notaComTexto = entrada.observacao ? `${nota}\n${entrada.observacao}` : nota
+      // Completa o que falta no lead (telefone, e-mail, nome real) sem trocar o que já existe.
+      // Antes só anotava, e o lead ficava sem telefone mesmo com o número chegando depois.
+      const completar = camposParaCompletar(existente, {
+        nome: entrada.nome,
+        telefone: telefone || null,
+        email,
+      })
       const { error } = await supabase
         .from('leads')
-        .update({ observacoes: nota, updated_at: new Date().toISOString() })
+        .update({ ...completar, observacoes: notaComTexto, updated_at: new Date().toISOString() })
         .eq('id', existente.id)
       if (error) throw new Error(`atualizar lead: ${error.message}`)
       await finalizar({ status: 'reaproveitado', lead_id: existente.id })
+      // O lead não tinha telefone e agora tem: a Clara pode abrir a conversa. Ela mesma pula quem já
+      // tem conversa, IA desligada ou número da equipe, então chamar aqui não manda nada em dobro.
+      if (completar.telefone) await abrirConversaClara(existente.id)
       return { status: 'reaproveitado', leadId: existente.id }
     }
 

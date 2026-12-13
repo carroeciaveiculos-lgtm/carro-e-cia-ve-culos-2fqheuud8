@@ -10,10 +10,22 @@
 // novo (é um ciclo de venda diferente).
 
 export function normalizarTelefone(telefone: string | null | undefined): string {
-  return (telefone || '').replace(/\D/g, '')
+  // String(): um portal pode mandar o telefone como número ou objeto; antes isso derrubava o aviso.
+  return typeof telefone === 'string' || typeof telefone === 'number'
+    ? String(telefone).replace(/\D/g, '')
+    : ''
 }
 
 const STATUS_TERMINAIS = ['fechado', 'perdido']
+
+export interface LeadEncontrado {
+  id: string
+  status: string | null
+  observacoes: string | null
+  nome?: string | null
+  telefone?: string | null
+  email?: string | null
+}
 
 /**
  * Para avisos sem telefone nem e-mail (chat da OLX): acha o lead ativo do mesmo cliente pelo nome
@@ -23,7 +35,7 @@ const STATUS_TERMINAIS = ['fechado', 'perdido']
 export async function encontrarLeadPorNomeVeiculo(
   supabase: any,
   { nome, veiculo }: { nome?: string | null; veiculo?: string | null },
-): Promise<{ id: string; status: string | null; observacoes: string | null } | null> {
+): Promise<LeadEncontrado | null> {
   const n = nome?.trim()
   const v = veiculo?.trim()
   if (!v && !n) return null
@@ -31,7 +43,7 @@ export async function encontrarLeadPorNomeVeiculo(
   const escapa = (s: string) => s.replace(/[\\%_]/g, '\\$&')
   let q = supabase
     .from('leads')
-    .select('id, status, observacoes')
+    .select('id, status, observacoes, nome, telefone, email')
     .order('created_at', { ascending: false })
     .limit(5)
   if (n) q = q.ilike('nome', escapa(n))
@@ -44,13 +56,13 @@ export async function encontrarLeadPorNomeVeiculo(
 export async function encontrarLeadAtivo(
   supabase: any,
   { telefone, email }: { telefone?: string | null; email?: string | null },
-): Promise<{ id: string; status: string | null; observacoes: string | null } | null> {
+): Promise<LeadEncontrado | null> {
   const telefoneNormalizado = normalizarTelefone(telefone)
 
   if (telefoneNormalizado) {
     const { data } = await supabase
       .from('leads')
-      .select('id, status, observacoes')
+      .select('id, status, observacoes, nome, telefone, email')
       .eq('telefone', telefoneNormalizado)
       .order('created_at', { ascending: false })
       .limit(1)
@@ -61,7 +73,7 @@ export async function encontrarLeadAtivo(
   if (email) {
     const { data } = await supabase
       .from('leads')
-      .select('id, status, observacoes')
+      .select('id, status, observacoes, nome, telefone, email')
       .eq('email', email)
       .order('created_at', { ascending: false })
       .limit(1)
@@ -70,6 +82,130 @@ export async function encontrarLeadAtivo(
   }
 
   return null
+}
+
+// ---------------------------------------------------------------------------------------------
+// Lead "gêmeo" do mesmo portal (13/12/2026, achado no banco): o mesmo cliente chega por DOIS avisos
+// do mesmo portal, um com telefone e outro sem, e virava dois leads.
+//   - Mercado Livre: a pergunta no anúncio (sem contato) e o aviso de "pessoa interessada" (com
+//     telefone) chegam no mesmo minuto.
+//   - OLX: o chat traz o telefone; o e-mail de aviso do mesmo chat não traz.
+// As travas por telefone/e-mail não pegam esse caso (um dos lados não tem contato). Aqui se procura,
+// entre os leads ATIVOS do mesmo portal criados há pouco, o do mesmo cliente.
+// Regra conservadora (melhor um lead a mais do que colar o aviso no lead de outra pessoa):
+//   - os dois lados com nome de verdade → o nome tem de bater;
+//   - um dos lados sem nome de verdade (ex.: "Pergunta ML 123") → o anúncio/veículo tem de bater.
+// ---------------------------------------------------------------------------------------------
+
+export interface CandidatoGemeo {
+  id: string
+  status: string | null
+  observacoes: string | null
+  nome: string | null
+  telefone: string | null
+  email: string | null
+  veiculo_id: string | null
+  veiculo_interesse: string | null
+  created_at: string
+}
+
+export interface CriterioGemeo {
+  nome?: string | null
+  veiculoId?: string | null
+  veiculo?: string | null
+  /** true: procura o gêmeo QUE TEM telefone/e-mail; false: o gêmeo SEM nenhum contato. */
+  gemeoComContato: boolean
+}
+
+/** Nome genérico que o sistema põe quando o aviso não traz o nome do cliente. */
+export function ehNomeGenerico(nome: string | null | undefined): boolean {
+  const n = (nome ?? '').trim()
+  return !n || /^(lead\b|pergunta ml\b|cliente\b|sem nome\b)/i.test(n)
+}
+
+export function normalizarNome(nome: string | null | undefined): string {
+  return (nome ?? '')
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9 ]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+/** Mesmo nome; ou o mesmo primeiro nome quando um dos lados só tem o primeiro nome. */
+export function nomesBatem(a: string | null | undefined, b: string | null | undefined): boolean {
+  const x = normalizarNome(a)
+  const y = normalizarNome(b)
+  if (!x || !y) return false
+  if (x === y) return true
+  const px = x.split(' ')
+  const py = y.split(' ')
+  return (px.length === 1 || py.length === 1) && px[0] === py[0]
+}
+
+/** Escolhe o gêmeo mais recente que obedece à regra acima. Lógica pura (testável sem banco). */
+export function escolherGemeo(
+  candidatos: CandidatoGemeo[],
+  criterio: CriterioGemeo,
+): CandidatoGemeo | null {
+  const veiculo = criterio.veiculo?.trim().toLowerCase() || null
+  const ordenados = [...candidatos].sort((a, b) => b.created_at.localeCompare(a.created_at))
+  for (const c of ordenados) {
+    if (STATUS_TERMINAIS.includes(c.status ?? '')) continue
+    const temContato = !!(normalizarTelefone(c.telefone) || c.email?.trim())
+    if (criterio.gemeoComContato !== temContato) continue
+    const nomesReais = !ehNomeGenerico(criterio.nome) && !ehNomeGenerico(c.nome)
+    if (nomesReais) {
+      if (nomesBatem(criterio.nome, c.nome)) return c
+      continue
+    }
+    const mesmoVeiculo =
+      (!!criterio.veiculoId && c.veiculo_id === criterio.veiculoId) ||
+      (!!veiculo && (c.veiculo_interesse ?? '').trim().toLowerCase() === veiculo)
+    if (mesmoVeiculo) return c
+  }
+  return null
+}
+
+export async function encontrarGemeoRecente(
+  supabase: any,
+  origem: string,
+  janelaHoras: number,
+  criterio: CriterioGemeo,
+): Promise<CandidatoGemeo | null> {
+  if (janelaHoras <= 0) return null
+  const desde = new Date(Date.now() - janelaHoras * 3_600_000).toISOString()
+  const { data, error } = await supabase
+    .from('leads')
+    .select(
+      'id, status, observacoes, nome, telefone, email, veiculo_id, veiculo_interesse, created_at',
+    )
+    .eq('origem', origem)
+    .gte('created_at', desde)
+    .order('created_at', { ascending: false })
+    .limit(30)
+  if (error) {
+    console.error('[lead-dedup] gêmeo recente:', error.message)
+    return null
+  }
+  return escolherGemeo(data ?? [], criterio)
+}
+
+/**
+ * Campos que faltam no lead existente e que o aviso novo traz (nunca troca um dado que já existe).
+ * O nome só é trocado quando o atual é genérico ("Lead olx", "Pergunta ML 123").
+ */
+export function camposParaCompletar(
+  existente: { nome?: string | null; telefone?: string | null; email?: string | null },
+  novo: { nome?: string | null; telefone?: string | null; email?: string | null },
+): Record<string, string> {
+  const campos: Record<string, string> = {}
+  if (!normalizarTelefone(existente.telefone) && normalizarTelefone(novo.telefone))
+    campos.telefone = novo.telefone as string
+  if (!existente.email?.trim() && novo.email?.trim()) campos.email = novo.email.trim().toLowerCase()
+  if (ehNomeGenerico(existente.nome) && !ehNomeGenerico(novo.nome)) campos.nome = novo.nome!.trim()
+  return campos
 }
 
 // Anexa uma nota de "novo contato" às observações existentes, sem apagar
