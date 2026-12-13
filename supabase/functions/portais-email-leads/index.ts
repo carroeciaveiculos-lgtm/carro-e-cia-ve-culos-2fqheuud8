@@ -6,6 +6,7 @@ import {
   dominioDoRemetente,
   htmlParaTexto,
   portalDoRemetente,
+  resumoDoDescartado,
   triarEmailPortal,
 } from '../_shared/portais-email.ts'
 import { registrarLeadPortal } from '../_shared/lead-portal.ts'
@@ -208,18 +209,21 @@ async function registrarIgnorado(
   portal: string,
   motivo: string,
   assunto: string,
+  resumo = '',
 ) {
-  const { error } = await supabase
-    .from('portal_leads_recebidos')
-    .upsert(
-      {
-        chave,
-        origem: portal,
-        status: 'erro',
-        erro: `ignorado: ${motivo} | assunto: ${assuntoMascarado(assunto)}`.slice(0, 300),
-      },
-      { onConflict: 'chave', ignoreDuplicates: true },
-    )
+  const { error } = await supabase.from('portal_leads_recebidos').upsert(
+    {
+      chave,
+      origem: portal,
+      status: 'erro',
+      // O resumo vem antes do assunto para não ser cortado pelo limite de 300 caracteres.
+      erro: `ignorado: ${motivo}${resumo ? ` | resumo: ${resumo}` : ''} | assunto: ${assuntoMascarado(assunto)}`.slice(
+        0,
+        300,
+      ),
+    },
+    { onConflict: 'chave', ignoreDuplicates: true },
+  )
   if (error) console.error(`[portais-email-leads] registrar ignorado: ${error.message}`)
 }
 
@@ -380,7 +384,14 @@ async function lerCaixa(
       if (triagem.tipo === 'ignorar') {
         c.ignorados++
         p.ignorados++
-        await registrarIgnorado(supabase, chave, portal, triagem.motivo, assunto)
+        await registrarIgnorado(
+          supabase,
+          chave,
+          portal,
+          triagem.motivo,
+          assunto,
+          resumoDoDescartado(textoPlano || textoHtml, triagem.lead, [caixa.email]),
+        )
         continue
       }
 
