@@ -20,7 +20,7 @@ Quem recebe: colaboradores ativos com nível `admin_master` ou `gerente`, mais o
 | Manifesto (já existia, `display: standalone`)                   | `public/admin-manifest.json`, colocado por `src/hooks/use-painel-pwa.ts`                    |
 | Botões Ativar / Enviar teste / Desligar                         | `src/components/admin/AvisosPushAparelho.tsx` (dentro do sino)                              |
 | Chamadas do navegador                                           | `src/services/push-avisos.ts`                                                               |
-| Aparelhos inscritos (RLS: cada um vê só os seus; grava via RPC) | migration `20261213150000_push_inscricoes.sql`                                              |
+| Aparelhos inscritos (RLS: cada um vê só os seus; grava via RPC) | migration `20261214145341_push_inscricoes.sql`                                              |
 | Gatilho "lead novo → push"                                      | migration `20261213150100_push_lead_novo_gatilho.sql` (**aplicar por último**)              |
 | Envio                                                           | Edge Function `push-avisos` (`npm:web-push@3.6.7`), `verify_jwt = false` + checagem interna |
 
@@ -29,7 +29,7 @@ para não mexer no `deploy.yml` (incidente da tela branca de 04/10/2026).
 
 ## Para ligar (ordem)
 
-1. Aplicar `20261213150000_push_inscricoes.sql`.
+1. Aplicar `20261214145341_push_inscricoes.sql`.
 2. Gerar o par VAPID **uma vez** e gravar como segredos `VAPID_PUBLIC_KEY` e `VAPID_PRIVATE_KEY` (opcional
    `VAPID_SUBJECT`, padrão `https://www.carroeciamotors.com.br`). A chave privada nunca vai para o código, chat ou e-mail.
    Trocar a chave depois invalida todas as inscrições (cada pessoa precisa tocar "Ativar" de novo).
