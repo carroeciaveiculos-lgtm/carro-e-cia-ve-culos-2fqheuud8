@@ -1,5 +1,5 @@
 -- 13/12/2026 (autorizado pela Adriana: "autorizo 4"): cron da varredura de leads sem a Clara.
--- Aplicar SÓ DEPOIS de: (1) a migration 20261213124500 (função leads_sem_clara_verificar) estar
+-- Aplicar SÓ DEPOIS de: (1) a migration 20261214153310 (função leads_sem_clara_verificar) estar
 -- aplicada; (2) a function vigia-leads-clara estar publicada e testada em ensaio.
 -- Mesmo com este cron ligado, a function NÃO envia e-mail até existir o segredo
 -- VIGIA_LEADS_CLARA=ativo (sem ele, cada rodada é só ensaio e não grava nada).
