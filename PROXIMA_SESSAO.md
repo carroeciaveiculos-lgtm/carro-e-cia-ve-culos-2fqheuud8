@@ -5,7 +5,7 @@ Substitui: 11/12/2026
 Referência do `main` ao fechar a sessão de 12/12: `d5b0d18` (merge do PR #133; o PR de memória desta sessão vem depois). Conferir contra `git log --oneline -1` antes de confiar.
 
 ## 13/12/2026 — avisos de lead novo por push no celular e no computador (branch `claude/project-thread-dlitt2`, DESLIGADO)
-- Código pronto: `public/admin-sw.js` (push + clique), botão Ativar/Teste/Desligar no sino, função `push-avisos`, migrations `20261213150000` (tabela) → `20261213150200` (artigo) → `20261213150100` (gatilho, POR ÚLTIMO). Passo a passo e fontes em `docs/avisos-push.md`.
+- Código pronto: `public/admin-sw.js` (push + clique), botão Ativar/Teste/Desligar no sino, função `push-avisos`, migrations `20261214145341` (tabela) → `20261214145356` (artigo) → `20261213150100` (gatilho, POR ÚLTIMO). Passo a passo e fontes em `docs/avisos-push.md`.
 - Aviso só com origem + horário + link `/admin/leads`. Chave VAPID pública vem da função, sem `VITE_*` novo.
 - Falta, com autorizo da Adriana: merge, migrations, criar segredos VAPID, ensaio, teste no iPhone dela. NÃO testado no Deno nem em aparelho real (criptografia testada em Node; service worker testado com simulação).
 
