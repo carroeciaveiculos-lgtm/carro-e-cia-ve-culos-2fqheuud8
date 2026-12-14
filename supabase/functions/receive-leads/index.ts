@@ -378,6 +378,8 @@ Deno.serve(async (req: Request) => {
                     .from('leads')
                     .select('id')
                     .in('telefone', [...new Set([cleanTelefone, ...variantesLeadAds])])
+                    // Lead marcado como duplicado (já juntado a outro) nunca recebe mensagem nova.
+                    .or('motivo_perda.is.null,motivo_perda.neq.duplicado')
                     .order('created_at', { ascending: false })
                     .limit(1)
 
@@ -690,6 +692,8 @@ Deno.serve(async (req: Request) => {
                   .from('leads')
                   .select('id')
                   .in('telefone', [...new Set([senderPhone, ...variantesRemetente])])
+                  // Lead marcado como duplicado (já juntado a outro) nunca recebe mensagem nova.
+                  .or('motivo_perda.is.null,motivo_perda.neq.duplicado')
                   .order('created_at', { ascending: false })
                   .limit(1)
 
