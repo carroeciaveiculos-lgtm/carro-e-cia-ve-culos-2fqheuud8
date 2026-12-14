@@ -102,6 +102,12 @@ export function montarEmail(todos: LeadSemClara[], novos: LeadSemClara[], agora 
     const doGrupo = todos.filter((l) => l.categoria === cat)
     if (doGrupo.length === 0) continue
     const info = CATEGORIAS[cat]
+    // "Cliente sem resposta": o que importa é a última mensagem do cliente, não o dia em que o lead
+    // chegou (um lead de semanas atrás pode ter escrito há 1 h).
+    const porMensagem = cat === 'cliente_sem_resposta'
+    const quandoDe = (l: LeadSemClara) => formatarHora(porMensagem ? l.desde : l.chegou_em)
+    const rotuloQuando = porMensagem ? 'Última mensagem do cliente' : 'Chegou'
+    const rotuloEspera = porMensagem ? 'Sem resposta há' : 'Sem atendimento há'
     const linhas = doGrupo
       .map((l) => {
         const novo = idsNovos.has(chaveDoLead(l))
@@ -111,7 +117,7 @@ export function montarEmail(todos: LeadSemClara[], novos: LeadSemClara[], agora 
         return `<tr>
           <td style="padding:6px 8px;border-bottom:1px solid #ddd;font-family:monospace">${escaparHtml(l.codigo)}${novo}</td>
           <td style="padding:6px 8px;border-bottom:1px solid #ddd">${escaparHtml(l.origem)}</td>
-          <td style="padding:6px 8px;border-bottom:1px solid #ddd">${escaparHtml(formatarHora(l.chegou_em))}</td>
+          <td style="padding:6px 8px;border-bottom:1px solid #ddd">${escaparHtml(quandoDe(l))}</td>
           <td style="padding:6px 8px;border-bottom:1px solid #ddd">${escaparHtml(formatarEspera(l.minutos_sem_atendimento))}</td>
           <td style="padding:6px 8px;border-bottom:1px solid #ddd"><a href="${escaparHtml(link)}">abrir</a></td>
         </tr>`
@@ -120,7 +126,7 @@ export function montarEmail(todos: LeadSemClara[], novos: LeadSemClara[], agora 
     blocosHtml.push(`<h3 style="margin:20px 0 4px">${escaparHtml(info.titulo)} (${doGrupo.length})</h3>
       <p style="margin:0 0 8px;color:#555;font-size:13px">O que fazer: ${escaparHtml(info.oQueFazer)}</p>
       <table style="border-collapse:collapse;width:100%;font-size:13px;background:#fff">
-        <tr style="background:#eee"><th align="left" style="padding:6px 8px">Código</th><th align="left" style="padding:6px 8px">Origem</th><th align="left" style="padding:6px 8px">Chegou</th><th align="left" style="padding:6px 8px">Sem atendimento há</th><th></th></tr>
+        <tr style="background:#eee"><th align="left" style="padding:6px 8px">Código</th><th align="left" style="padding:6px 8px">Origem</th><th align="left" style="padding:6px 8px">${rotuloQuando}</th><th align="left" style="padding:6px 8px">${rotuloEspera}</th><th></th></tr>
         ${linhas}
       </table>`)
     blocosTexto.push(
@@ -128,7 +134,7 @@ export function montarEmail(todos: LeadSemClara[], novos: LeadSemClara[], agora 
         doGrupo
           .map(
             (l) =>
-              `- ${l.codigo}${idsNovos.has(chaveDoLead(l)) ? ' [NOVO]' : ''} | ${l.origem} | chegou ${formatarHora(l.chegou_em)} | há ${formatarEspera(l.minutos_sem_atendimento)}`,
+              `- ${l.codigo}${idsNovos.has(chaveDoLead(l)) ? ' [NOVO]' : ''} | ${l.origem} | ${porMensagem ? 'última mensagem' : 'chegou'} ${quandoDe(l)} | há ${formatarEspera(l.minutos_sem_atendimento)}`,
           )
           .join('\n'),
     )
