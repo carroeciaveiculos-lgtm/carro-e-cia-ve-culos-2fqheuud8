@@ -18,6 +18,27 @@ export function normalizarTelefone(telefone: string | null | undefined): string 
 
 const STATUS_TERMINAIS = ['fechado', 'perdido']
 
+/**
+ * Todas as formas em que o MESMO número brasileiro pode estar gravado num lead (14/12/2026).
+ * A Meta costuma mandar o wa_id sem o 9º dígito (553491234567), os portais e formulários mandam
+ * com o 9 (5534991234567) e formulário antigo pode ter ficado sem o 55. A busca exata por um só
+ * formato criava lead duplicado e a conversa do cliente sumia do card do portal.
+ * Número estrangeiro ou fora do padrão volta só com os próprios dígitos.
+ */
+export function variantesTelefoneBR(telefone: string | null | undefined): string[] {
+  const bruto = normalizarTelefone(telefone)
+  if (!bruto) return []
+  let d = bruto
+  if (d.length === 10 || d.length === 11) d = `55${d}`
+  if (!d.startsWith('55') || (d.length !== 12 && d.length !== 13)) return [bruto]
+  const formas = [d]
+  if (d.length === 13 && d[4] === '9') formas.push(`${d.slice(0, 4)}${d.slice(5)}`)
+  if (d.length === 12 && /[6-9]/.test(d[4])) formas.push(`${d.slice(0, 4)}9${d.slice(4)}`)
+  // As mesmas formas sem o 55 (formulário do site antigo).
+  for (const f of [...formas]) formas.push(f.slice(2))
+  return [...new Set([bruto, ...formas])]
+}
+
 export interface LeadEncontrado {
   id: string
   status: string | null
@@ -57,13 +78,15 @@ export async function encontrarLeadAtivo(
   supabase: any,
   { telefone, email }: { telefone?: string | null; email?: string | null },
 ): Promise<LeadEncontrado | null> {
-  const telefoneNormalizado = normalizarTelefone(telefone)
+  const variantes = variantesTelefoneBR(telefone)
 
-  if (telefoneNormalizado) {
+  if (variantes.length) {
+    // Com e sem o 9 / o 55; lead já juntado a outro (motivo_perda = duplicado) nunca é escolhido.
     const { data } = await supabase
       .from('leads')
       .select('id, status, observacoes, nome, telefone, email')
-      .eq('telefone', telefoneNormalizado)
+      .in('telefone', variantes)
+      .or('motivo_perda.is.null,motivo_perda.neq.duplicado')
       .order('created_at', { ascending: false })
       .limit(1)
       .maybeSingle()
@@ -75,6 +98,7 @@ export async function encontrarLeadAtivo(
       .from('leads')
       .select('id, status, observacoes, nome, telefone, email')
       .eq('email', email)
+      .or('motivo_perda.is.null,motivo_perda.neq.duplicado')
       .order('created_at', { ascending: false })
       .limit(1)
       .maybeSingle()
