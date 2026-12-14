@@ -372,10 +372,13 @@ Deno.serve(async (req: Request) => {
                           .join('\n')}`
                       : null
 
+                  // 14/12/2026: mesmo lead com e sem o 9º dígito (ver busca do WhatsApp abaixo).
+                  const variantesLeadAds = variantesTelefoneBR(cleanTelefone)
                   const { data: existingLeads } = await supabase
                     .from('leads')
                     .select('id')
-                    .eq('telefone', cleanTelefone)
+                    .in('telefone', [...new Set([cleanTelefone, ...variantesLeadAds])])
+                    .order('created_at', { ascending: false })
                     .limit(1)
 
                   let leadId = existingLeads?.[0]?.id
@@ -677,10 +680,17 @@ Deno.serve(async (req: Request) => {
                 // mensagemParaClara já foi definida acima).
                 if (!mensagemParaClara) mensagemParaClara = messageText
 
+                // 14/12/2026: a Meta costuma mandar o wa_id SEM o 9º dígito (553491234567), mas o
+                // lead de portal/formulário foi salvo COM o 9 (5534991234567). A busca exata não
+                // achava o lead e criava outro "whatsapp_organico": a resposta do cliente sumia do
+                // card original (11 pares duplicados em 30 dias). Busca pelas duas formas e fica com
+                // o lead mais recente.
+                const variantesRemetente = variantesTelefoneBR(senderPhone)
                 const { data: leads } = await supabase
                   .from('leads')
                   .select('id')
-                  .eq('telefone', senderPhone)
+                  .in('telefone', [...new Set([senderPhone, ...variantesRemetente])])
+                  .order('created_at', { ascending: false })
                   .limit(1)
 
                 let leadId = leads?.[0]?.id
