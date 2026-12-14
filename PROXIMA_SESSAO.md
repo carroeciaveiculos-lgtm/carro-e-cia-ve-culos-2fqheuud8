@@ -14,6 +14,13 @@ Referência do `main` ao fechar a sessão de 12/12: `d5b0d18` (merge do PR #133;
 - Correção (`_shared/lead-dedup.ts` + `_shared/lead-portal.ts`): trava 3 "gêmeo recente" (ML 2 h, OLX 48 h; nome real tem de bater, ou o anúncio quando um lado não tem nome); lead existente passa a ganhar telefone/e-mail/nome que faltam e a Clara abre a conversa quando o telefone chega; texto da pergunta não se perde ao juntar. `ml-webhook` vis_leads usa `telefoneDoMl`. 19 casos com bun ok; NÃO testado no Deno nem com lead real. Mexe em `_shared/` → o merge republica TODAS as functions.
 - Pendente: 31 e-mails da OLX descartados "sem telefone nem e-mail" (10–12/12), conteúdo não guardado: conferir na caixa/painel da OLX. Acesso ao Supabase pela nuvem está na conta errada (GuiaLowCarb); leitura só pelo Remote Control no PC.
 
+## 13/12/2026 — Vigia de leads sem a Clara (PR deste dia, NÃO ligado)
+- Regra da Adriana (13/12): a Clara é a SDR 24 h; NENHUM lead pode ficar sem atendimento dela. Ela autorizou ("autorizo 4") a varredura a cada 30 min com aviso.
+- Construído: função SQL só-leitura `leads_sem_clara_verificar()` (migration `20261213124500`), Edge Function `vigia-leads-clara` (e-mail pelo Resend para `ALERTA_EMAILS`, só código curto + origem + horários, sem nome/telefone; mesmo lead repete após 2 h) e cron `vigia-leads-clara-cron-job` `10,40 * * * *` (migration `20261213124600`).
+- 4 categorias: sem_contato, contato_nao_chegou, sem_telefone_sem_nota, cliente_sem_resposta (janela 7 dias, espera 30 min, fora Skalo e fechado/perdido).
+- Testado: SQL num Postgres 16 local com 12 casos fictícios (todos certos; anon barrado); montagem do e-mail com bun (10 checagens). NÃO testado no Deno nem no banco real.
+- PARA LIGAR (cada passo com o sim dela): (1) aplicar `20261213124500`; (2) chamar a function com `{"ensaio":true}` e conferir a lista real; (3) aplicar `20261213124600`; (4) criar o segredo `VIGIA_LEADS_CLARA=ativo`. Sem o passo 4 nada é enviado nem gravado.
+
 ## FECHAMENTO 12/12/2026 (tarde) — verificado
 - PR #135 mesclado (`93c62ab`): ação `registrar_chat` na `olx-auth` + botão em Portais > OLX. Cadastro do webhook do chat feito: **HTTP 201** às 15:11 UTC (prova o escopo `chat`). Falta só uma mensagem real de chat para provar a entrega ponta a ponta.
 - PR #136 mesclado: `/contato` agora usa `createLead` (aciona aviso, boas-vindas/Brevo e Clara). Artigo "De onde vêm os leads…" aplicado no banco (versão `20261212170044`). CLAUDE.md corrigido: 5534997150409 = aparelho da equipe de vendas.
