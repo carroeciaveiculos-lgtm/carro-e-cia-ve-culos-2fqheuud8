@@ -20,7 +20,7 @@ export type LeadSemClara = {
 }
 
 export const SITE = 'https://www.carroeciamotors.com.br'
-export const REPETIR_APOS_MS = 2 * 60 * 60 * 1000 // o mesmo lead só volta a disparar e-mail após 2 h
+export const REPETIR_APOS_MS = 2 * 60 * 60 * 1000 // o mesmo lead só volta a disparar aviso após 2 h
 
 export const CATEGORIAS: Record<Categoria, { titulo: string; oQueFazer: string }> = {
   sem_contato: {
@@ -151,4 +151,49 @@ export function montarEmail(todos: LeadSemClara[], novos: LeadSemClara[], agora 
   </div>`
   const texto = `Leads sem atendimento da Clara — varredura de ${quando} (Brasília)\n\n${blocosTexto.join('\n\n')}\n\nAbra pelo painel: ${SITE}/admin/conversas`
   return { assunto, html, texto }
+}
+
+// ---------------------------------------------------------------------------------------------
+// WhatsApp da equipe (14/12/2026, decisão da Adriana: "avisos sobre leads devem ir sempre para o
+// WhatsApp da equipe"). Fora da janela de 24 h a Meta só entrega MODELO aprovado, por isso o texto
+// fixo fica no modelo `alerta_leads_sem_clara` (UTILITY, pt_BR) e aqui só se montam as variáveis.
+// Texto do modelo (submetido pela Adriana no painel, botão "+ Novo Template"):
+//   Alerta da Clara: {{1}} lead(s) sem atendimento há mais de 30 minutos ({{2}}). Códigos novos:
+//   {{3}}. Abra o painel em carroeciamotors.com.br/admin/conversas e busque pelo código.
+// Nenhuma variável leva nome, telefone ou texto do cliente.
+
+export const TEMPLATE_WHATSAPP = 'alerta_leads_sem_clara'
+
+const NOME_CURTO: Record<Categoria, [string, string]> = {
+  sem_contato: ['sem contato', 'sem contato'],
+  contato_nao_chegou: ['mensagem não chegou', 'mensagens não chegaram'],
+  cliente_sem_resposta: ['cliente sem resposta', 'clientes sem resposta'],
+  sem_telefone_sem_nota: ['sem telefone', 'sem telefone'],
+}
+const MAX_CODIGOS = 10
+
+/** Variáveis {{1}}, {{2}} e {{3}} do modelo. Sem quebra de linha (a Meta recusa). */
+export function montarParametrosWhatsapp(todos: LeadSemClara[], novos: LeadSemClara[]) {
+  const ordem: Categoria[] = [
+    'sem_contato',
+    'contato_nao_chegou',
+    'cliente_sem_resposta',
+    'sem_telefone_sem_nota',
+  ]
+  const partes = ordem
+    .map((cat) => {
+      const n = todos.filter((l) => l.categoria === cat).length
+      return n ? `${n} ${NOME_CURTO[cat][n === 1 ? 0 : 1]}` : ''
+    })
+    .filter(Boolean)
+  const codigos = [...new Set(novos.map((l) => l.codigo))]
+  const listaCodigos =
+    codigos.slice(0, MAX_CODIGOS).join(', ') +
+    (codigos.length > MAX_CODIGOS ? ` e mais ${codigos.length - MAX_CODIGOS}` : '')
+  return [String(todos.length), partes.join(', '), listaCodigos || '-']
+}
+
+/** Como a mensagem chega no WhatsApp (para o ensaio mostrar). */
+export function previaWhatsapp(parametros: string[]) {
+  return `Alerta da Clara: ${parametros[0]} lead(s) sem atendimento há mais de 30 minutos (${parametros[1]}). Códigos novos: ${parametros[2]}. Abra o painel em carroeciamotors.com.br/admin/conversas e busque pelo código.`
 }

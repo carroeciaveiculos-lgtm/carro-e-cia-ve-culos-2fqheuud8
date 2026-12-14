@@ -266,6 +266,9 @@ export default function Conversas() {
         (l) =>
           l.nome?.toLowerCase().includes(q) ||
           l.telefone?.includes(q) ||
+          // 14/12/2026: código curto do lead (8 primeiros caracteres do id), usado nos alertas
+          // do WhatsApp da equipe, que não levam nome nem telefone do cliente.
+          (q.length >= 6 && l.id?.toLowerCase().startsWith(q.trim())) ||
           l.carro_modelo?.toLowerCase().includes(q) ||
           l.veiculo_interesse?.toLowerCase().includes(q) ||
           // por enquanto só a última mensagem de cada conversa; busca em todo o texto fica para depois
