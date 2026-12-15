@@ -44,6 +44,8 @@ import { BarraSelecao } from '@/components/admin/leads/BarraSelecao'
 import { LeadsTabela } from '@/components/admin/leads/LeadsTabela'
 import { TemaToggle } from '@/components/admin/leads/TemaToggle'
 import { ConversationPanel } from '@/components/admin/leads/ConversationPanel'
+import { Sheet, SheetContent, SheetTitle, SheetDescription } from '@/components/ui/sheet'
+import { useIsMobile } from '@/hooks/use-mobile'
 import { MotivoPerdaModal } from '@/components/admin/leads/MotivoPerdaModal'
 import { LeadFormModal } from '@/components/admin/leads/LeadFormModal'
 import { LeadManagementPanel } from '@/components/admin/leads/LeadManagementPanel'
@@ -93,6 +95,8 @@ export default function AdminLeads() {
   const { tema, alternar: alternarTema } = useCrmTheme()
 
   const [viewMode, setViewMode] = useState<'list' | 'kanban'>('kanban')
+  const isMobile = useIsMobile()
+  const [dadosAbertos, setDadosAbertos] = useState(false)
   const [leads, setLeads] = useState<any[]>([])
   const [selectedLead, setSelectedLead] = useState<any>(null)
   const [search, setSearch] = useState('')
@@ -410,18 +414,22 @@ export default function AdminLeads() {
   }
 
   if (loading)
-    return (
-      <div className="flex h-[calc(100vh-64px)] items-center justify-center">Carregando CRM...</div>
-    )
+    return <div className="flex h-full items-center justify-center">Carregando CRM...</div>
 
   return (
     <div
       className={cn(
         'flex flex-col w-full overflow-hidden bg-card text-foreground relative',
-        focado ? 'fixed inset-0 z-[60] h-screen' : 'h-[calc(100vh-64px)]',
+        focado ? 'fixed inset-0 z-[60] h-[100dvh]' : 'h-full',
       )}
     >
-      <div className="px-4 pt-3 pb-2 bg-card flex justify-between items-center z-10 shrink-0">
+      <div
+        className={cn(
+          'px-4 pt-3 pb-2 bg-card justify-between items-center z-10 shrink-0',
+          // Celular com um lead aberto: o chat precisa da tela toda.
+          selectedLead ? 'hidden md:flex' : 'flex',
+        )}
+      >
         <div className="min-w-0">
           <h2 className="font-bold text-lg flex items-center gap-2">
             <Target className="w-5 h-5 text-blue-600" /> Super Gestor de Leads
@@ -433,7 +441,12 @@ export default function AdminLeads() {
         <TemaToggle tema={tema} onAlternar={alternarTema} />
       </div>
 
-      <div className="px-4 pb-3 border-b bg-card flex flex-wrap items-center gap-2 shadow-sm z-10 shrink-0">
+      <div
+        className={cn(
+          'px-4 pb-3 border-b bg-card flex-wrap items-center gap-2 shadow-sm z-10 shrink-0',
+          selectedLead ? 'hidden md:flex' : 'flex',
+        )}
+      >
         <div className="relative w-full sm:w-72">
           <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <Input
@@ -605,7 +618,7 @@ export default function AdminLeads() {
         <Button
           variant="outline"
           size="sm"
-          className="h-8 gap-1.5"
+          className="h-8 gap-1.5 hidden md:inline-flex"
           onClick={() => setFocado((v) => !v)}
           title={focado ? 'Sair do foco (Esc)' : 'Mostrar só o funil, em tela cheia'}
         >
@@ -620,7 +633,7 @@ export default function AdminLeads() {
           onClick={() => (selecionando ? sairDaSelecao() : setSelecionando(true))}
         >
           <CheckSquare className="w-4 h-4" />
-          Selecionar
+          <span className="hidden sm:inline">Selecionar</span>
         </Button>
 
         <Button
@@ -635,9 +648,14 @@ export default function AdminLeads() {
           <span className="hidden xl:inline">Atualizar</span>
         </Button>
 
-        <BotaoEmBreve icone={<Upload className="w-4 h-4" />} dica="importar leads de uma planilha.">
-          Importar
-        </BotaoEmBreve>
+        <span className="hidden md:contents">
+          <BotaoEmBreve
+            icone={<Upload className="w-4 h-4" />}
+            dica="importar leads de uma planilha."
+          >
+            Importar
+          </BotaoEmBreve>
+        </span>
 
         <Button
           size="sm"
@@ -741,7 +759,7 @@ export default function AdminLeads() {
         {selectedLead && (
           <>
             {/* COLUMN 1: Lead Inbox (20%) */}
-            <div className="w-[20%] min-w-[260px] max-w-[320px] border-r flex flex-col bg-muted/40 shrink-0 h-full">
+            <div className="hidden md:flex w-[20%] min-w-[260px] max-w-[320px] border-r flex-col bg-muted/40 shrink-0 h-full">
               <ScrollArea className="flex-1">
                 <div className="p-2 space-y-2">
                   {leadsVisiveis.map((lead) => (
@@ -790,23 +808,42 @@ export default function AdminLeads() {
             </div>
 
             {/* COLUMN 2: Chat Timeline (50%) — extraído pra ConversationPanel (Fase 4) */}
-            <div className="flex-1 min-w-[400px] border-r h-full">
+            <div className="flex-1 min-w-0 md:min-w-[400px] border-r h-full flex">
               <ConversationPanel
                 lead={selectedLead}
                 onBack={() => setSelectedLead(null)}
                 onLeadUpdated={loadLeads}
+                onAbrirDados={isMobile ? () => setDadosAbertos(true) : undefined}
               />
             </div>
 
             {/* COLUMN 3: Lead Management (30%) — extraído pra LeadManagementPanel
                 (15/09/2026) pra reaproveitar também no Conversador. */}
-            <LeadManagementPanel
-              lead={selectedLead}
-              veiculosMap={veiculosMap}
-              onFieldUpdate={updateLeadField}
-              onPerdido={() => setLeadIdPendenteMotivo(selectedLead.id)}
-              onDelete={() => handleDeleteLead(selectedLead.id)}
-            />
+            {isMobile ? (
+              // Celular: dados do lead numa gaveta por cima do chat (botão "Dados").
+              <Sheet open={dadosAbertos} onOpenChange={setDadosAbertos}>
+                <SheetContent side="right" className="w-full sm:max-w-md p-0 flex flex-col">
+                  <SheetTitle className="sr-only">Dados do lead</SheetTitle>
+                  <SheetDescription className="sr-only">Editar os dados do lead</SheetDescription>
+                  <LeadManagementPanel
+                    lead={selectedLead}
+                    veiculosMap={veiculosMap}
+                    onFieldUpdate={updateLeadField}
+                    onPerdido={() => setLeadIdPendenteMotivo(selectedLead.id)}
+                    onDelete={() => handleDeleteLead(selectedLead.id)}
+                    className="w-full min-w-0 pt-[calc(env(safe-area-inset-top)+2.5rem)]"
+                  />
+                </SheetContent>
+              </Sheet>
+            ) : (
+              <LeadManagementPanel
+                lead={selectedLead}
+                veiculosMap={veiculosMap}
+                onFieldUpdate={updateLeadField}
+                onPerdido={() => setLeadIdPendenteMotivo(selectedLead.id)}
+                onDelete={() => handleDeleteLead(selectedLead.id)}
+              />
+            )}
           </>
         )}
       </div>

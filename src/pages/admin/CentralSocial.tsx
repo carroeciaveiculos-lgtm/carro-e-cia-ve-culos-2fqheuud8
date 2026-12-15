@@ -36,7 +36,7 @@ export default function CentralSocial() {
   }, [atualizarNaoLidas])
 
   return (
-    <div className="p-6 bg-slate-50 min-h-[calc(100vh-64px)] flex flex-col">
+    <div className="p-3 md:p-6 bg-slate-50 min-h-full flex flex-col">
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
           <Share2 className="w-6 h-6 text-blue-600" />

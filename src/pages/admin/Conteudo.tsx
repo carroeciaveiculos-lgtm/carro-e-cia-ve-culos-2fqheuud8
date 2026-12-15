@@ -190,7 +190,7 @@ export default function Conteudo() {
               onValueChange={(v: any) => setActiveTab(v)}
               className="w-full sm:w-[600px]"
             >
-              <TabsList className="grid w-full grid-cols-6 h-auto py-1">
+              <TabsList className="grid w-full grid-cols-3 sm:grid-cols-6 h-auto py-1">
                 <TabsTrigger value="paginas" className="text-xs">
                   Páginas
                 </TabsTrigger>

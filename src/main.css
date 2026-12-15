@@ -181,3 +181,24 @@
     }
   }
 }
+
+/* Painel no celular (15/12/2026). Só vale com o painel aberto
+   (body:has(.painel-admin), classe do AdminLayout; janelas e gavetas abrem
+   fora dele, no body) e só em tela de celular: o site público não muda.
+   1) Barra de abas mais larga que a tela rola para o lado em vez de cortar.
+   2) O ScrollArea (Radix) põe o conteúdo num display:table, que cresce com o
+      texto e empurra cartões e formulários para fora da tela. */
+@media (max-width: 767px) {
+  body:has(.painel-admin) [role='tablist'] {
+    max-width: 100%;
+    overflow-x: auto;
+    justify-content: flex-start;
+    scrollbar-width: none;
+  }
+  body:has(.painel-admin) [role='tablist']::-webkit-scrollbar {
+    display: none;
+  }
+  body:has(.painel-admin) [data-radix-scroll-area-viewport] > div {
+    display: block !important;
+  }
+}

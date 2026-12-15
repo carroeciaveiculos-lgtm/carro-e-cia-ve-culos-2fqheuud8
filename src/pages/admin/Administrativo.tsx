@@ -255,7 +255,7 @@ export default function Administrativo() {
   }, [documents, search, categoryFilter])
 
   return (
-    <div className="space-y-6 animate-fade-in p-6 max-w-[1600px] mx-auto">
+    <div className="space-y-6 animate-fade-in p-3 md:p-6 max-w-[1600px] mx-auto">
       <div>
         <h2 className="text-3xl font-bold tracking-tight text-slate-800">Hub de Documentos</h2>
         <p className="text-muted-foreground">

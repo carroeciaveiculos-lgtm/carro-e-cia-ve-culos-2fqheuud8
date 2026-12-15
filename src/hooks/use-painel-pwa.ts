@@ -43,6 +43,15 @@ export function usePainelPWA() {
       adicionar(meta)
     }
 
+    // 15/12/2026: no painel o conteúdo ocupa a tela inteira do iPhone (até a
+    // barrinha de baixo), e o layout se afasta das bordas com
+    // env(safe-area-inset-*). Só no painel: o site público segue igual.
+    const viewport = document.querySelector<HTMLMetaElement>('meta[name="viewport"]')
+    const viewportOriginal = viewport?.content
+    if (viewport && viewportOriginal && !viewportOriginal.includes('viewport-fit')) {
+      viewport.content = `${viewportOriginal}, viewport-fit=cover`
+    }
+
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('/admin-sw.js', { scope: '/admin/' }).catch(() => {
         // Não crítico — sem SW o painel continua funcionando normalmente,
@@ -52,6 +61,7 @@ export function usePainelPWA() {
 
     return () => {
       for (const el of criados) el.remove()
+      if (viewport && viewportOriginal) viewport.content = viewportOriginal
     }
   }, [])
 }

@@ -128,7 +128,7 @@ export default function Financiamento() {
   }
 
   return (
-    <div className="p-6 max-w-4xl mx-auto space-y-6">
+    <div className="p-3 md:p-6 max-w-4xl mx-auto space-y-6">
       <div className="flex justify-between items-center">
         <h1 className="text-2xl font-bold text-slate-800 flex items-center gap-2">
           <Calculator className="w-6 h-6 text-blue-600" /> Simulador Integrado

@@ -330,7 +330,7 @@ export default function RedesSociais({ embedded = false }: { embedded?: boolean 
 
   return (
     <div className="flex h-full w-full bg-white relative overflow-hidden">
-      <div className="flex-1 flex flex-col h-full">
+      <div className="flex-1 min-w-0 flex flex-col h-full">
         {/* Header (oculto quando embutido na Central de Redes Sociais, que já tem o seu) */}
         <div className="p-4 border-b flex flex-col md:flex-row items-start md:items-center justify-between gap-4 bg-white z-10">
           {!embedded && (
@@ -340,7 +340,7 @@ export default function RedesSociais({ embedded = false }: { embedded?: boolean 
             </h1>
           )}
 
-          <div className="flex items-center gap-2 w-full md:w-auto">
+          <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
             <div className="bg-slate-100 p-1 rounded-md flex items-center mr-2">
               <Button
                 variant={viewMode === 'list' ? 'secondary' : 'ghost'}
@@ -396,7 +396,7 @@ export default function RedesSociais({ embedded = false }: { embedded?: boolean 
 
         {/* Filters bar for list view */}
         {viewMode === 'list' && (
-          <div className="px-4 py-3 border-b bg-slate-50 flex items-center gap-4">
+          <div className="px-4 py-3 border-b bg-slate-50 flex flex-wrap items-center gap-2 md:gap-4">
             <div className="flex items-center gap-2">
               <Filter className="w-4 h-4 text-slate-500" />
               <span className="text-sm font-medium">Filtrar por Status:</span>

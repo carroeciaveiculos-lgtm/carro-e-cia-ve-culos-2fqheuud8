@@ -43,6 +43,7 @@ import {
   Trash2,
   Clock,
   AlertTriangle,
+  UserCog,
 } from 'lucide-react'
 import { useToast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
@@ -76,12 +77,20 @@ interface ConversationPanelProps {
   lead: any
   onBack?: () => void
   onLeadUpdated?: () => void
+  // Celular (15/12/2026): os dados do lead não cabem ao lado do chat e abrem
+  // numa gaveta; este botão aparece só quando a tela passa a função.
+  onAbrirDados?: () => void
 }
 
 // Extraído de src/pages/admin/Leads.tsx (Fase 4 do plano "Clara ponta a
 // ponta") pra ser reaproveitado também pela tela /admin/conversas, sem
 // duplicar a lógica de chat.
-export function ConversationPanel({ lead, onBack, onLeadUpdated }: ConversationPanelProps) {
+export function ConversationPanel({
+  lead,
+  onBack,
+  onLeadUpdated,
+  onAbrirDados,
+}: ConversationPanelProps) {
   const { user } = useAuth()
   const { toast } = useToast()
   const { nivel, setorNomes } = usePermissoes()
@@ -601,7 +610,7 @@ export function ConversationPanel({ lead, onBack, onLeadUpdated }: ConversationP
 
   if (!lead) {
     return (
-      <div className="flex-1 min-w-[400px] flex items-center justify-center text-muted-foreground bg-muted/50 h-full">
+      <div className="flex-1 min-w-0 md:min-w-[400px] flex items-center justify-center text-muted-foreground bg-muted/50 h-full">
         <Target className="w-12 h-12 opacity-20 mr-2" /> Selecione uma conversa
       </div>
     )
@@ -621,10 +630,21 @@ export function ConversationPanel({ lead, onBack, onLeadUpdated }: ConversationP
     window.confirm(`${avisoEntrega.titulo}.\n\n${avisoEntrega.detalhe}\n\nEnviar mesmo assim?`)
 
   return (
-    <div className="flex-1 min-w-[400px] flex flex-col bg-card h-full relative">
+    <div className="flex-1 min-w-0 md:min-w-[400px] flex flex-col bg-card h-full relative">
       <div className="p-3 border-b bg-card flex flex-wrap justify-between items-center gap-2 shadow-sm shrink-0">
-        <div className="flex items-center gap-3 min-w-0">
-          <Avatar className="h-10 w-10 border shrink-0">
+        <div className="flex items-center gap-2 md:gap-3 min-w-0 flex-1">
+          {onBack && (
+            <Button
+              size="icon"
+              variant="ghost"
+              className="md:hidden h-9 w-9 -ml-1 shrink-0"
+              onClick={onBack}
+              aria-label="Voltar"
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </Button>
+          )}
+          <Avatar className="h-10 w-10 border shrink-0 hidden sm:flex">
             <AvatarFallback className="bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 font-bold">
               {lead.nome?.substring(0, 2).toUpperCase() || 'U'}
             </AvatarFallback>
@@ -675,19 +695,30 @@ export function ConversationPanel({ lead, onBack, onLeadUpdated }: ConversationP
             </span>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           {onBack && (
-            <Button size="sm" variant="outline" onClick={onBack}>
+            <Button size="sm" variant="outline" onClick={onBack} className="hidden md:inline-flex">
               <Kanban className="w-4 h-4 mr-2" /> Voltar ao Board
             </Button>
           )}
-          <Button size="sm" variant="outline" onClick={gerarResumo} disabled={gerandoResumo}>
+          {onAbrirDados && (
+            <Button size="sm" variant="outline" onClick={onAbrirDados} className="md:hidden">
+              <UserCog className="w-4 h-4 mr-1.5" /> Dados
+            </Button>
+          )}
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={gerarResumo}
+            disabled={gerandoResumo}
+            title="Resumo com IA"
+          >
             {gerandoResumo ? (
-              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+              <Loader2 className="w-4 h-4 md:mr-2 animate-spin" />
             ) : (
-              <Sparkles className="w-4 h-4 mr-2" />
+              <Sparkles className="w-4 h-4 md:mr-2" />
             )}
-            Resumo com IA
+            <span className="hidden md:inline">Resumo com IA</span>
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>

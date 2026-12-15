@@ -171,7 +171,10 @@ export default function VagasAdmin() {
 
   const handleGerarImagem = async () => {
     if (!titulo) {
-      toast({ title: 'Defina o título da vaga', description: 'Preencha o título antes de gerar a imagem.' })
+      toast({
+        title: 'Defina o título da vaga',
+        description: 'Preencha o título antes de gerar a imagem.',
+      })
       return
     }
     setGerandoImagem(true)
@@ -262,7 +265,10 @@ export default function VagasAdmin() {
   const handleGerarResumo = async () => {
     const textoPlano = stripHtml(parseMarkdown(descricao))
     if (!textoPlano) {
-      toast({ title: 'Escreva a descrição primeiro', description: 'O resumo é gerado a partir da descrição da vaga.' })
+      toast({
+        title: 'Escreva a descrição primeiro',
+        description: 'O resumo é gerado a partir da descrição da vaga.',
+      })
       return
     }
     setGerandoResumo(true)
@@ -356,7 +362,11 @@ export default function VagasAdmin() {
     }
     const { error } = await postarVagaNasRedes(vaga)
     if (error) {
-      toast({ title: 'Erro ao agendar postagem', description: error.message, variant: 'destructive' })
+      toast({
+        title: 'Erro ao agendar postagem',
+        description: error.message,
+        variant: 'destructive',
+      })
       return
     }
     toast({
@@ -376,7 +386,7 @@ export default function VagasAdmin() {
   }
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="p-3 md:p-6 space-y-6">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold flex items-center gap-2">
@@ -601,7 +611,11 @@ export default function VagasAdmin() {
 
             <div className="space-y-1.5">
               <Label>Descrição</Label>
-              <RichTextEditor value={descricao} onChange={setDescricao} placeholder="Descreva a vaga..." />
+              <RichTextEditor
+                value={descricao}
+                onChange={setDescricao}
+                placeholder="Descreva a vaga..."
+              />
             </div>
 
             <div className="space-y-1.5">
@@ -728,14 +742,16 @@ export default function VagasAdmin() {
 
             <div className="flex items-center gap-2">
               <Switch checked={ativa} onCheckedChange={setAtiva} id="ativa" />
-              <Label htmlFor="ativa">
-                Vaga ativa (aparece no card "Temos vaga" do site)
-              </Label>
+              <Label htmlFor="ativa">Vaga ativa (aparece no card "Temos vaga" do site)</Label>
             </div>
           </div>
 
           <DialogFooter>
-            <Button variant="outline" onClick={() => setDialogAberto(false)} disabled={gerandoImagem}>
+            <Button
+              variant="outline"
+              onClick={() => setDialogAberto(false)}
+              disabled={gerandoImagem}
+            >
               Cancelar
             </Button>
             <Button onClick={handleSalvar} disabled={salvando}>
