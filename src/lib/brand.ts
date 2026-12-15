@@ -76,3 +76,21 @@ export const DEFAULT_BRAND: BrandConfig = {
 }
 
 export const BRAND = DEFAULT_BRAND
+
+// 15/12/2026 (autorizado pela Dryka): números da equipe que NÃO podem virar botão de WhatsApp no
+// site. O celular da loja é só para ligação (regra de 19/08/2026); o celular pessoal da Adriana é
+// só para alertas internos. Vale para a página Contato e o rodapé, mesmo se o time vier do banco.
+const SO_LIGACAO = ['5534992893615']
+const SEM_CONTATO_PUBLICO = ['5534984080220']
+
+export type ContatoPublico =
+  | { tipo: 'whatsapp'; numero: string }
+  | { tipo: 'ligacao'; numero: string }
+  | { tipo: 'nenhum' }
+
+export function contatoPublicoDaEquipe(whatsapp: string): ContatoPublico {
+  const numero = (whatsapp || '').replace(/\D/g, '')
+  if (!numero || SEM_CONTATO_PUBLICO.includes(numero)) return { tipo: 'nenhum' }
+  if (SO_LIGACAO.includes(numero)) return { tipo: 'ligacao', numero }
+  return { tipo: 'whatsapp', numero }
+}

@@ -227,7 +227,7 @@ export default function Servicos() {
                   'Taxa competitiva',
                   'Aprovação em 48h',
                   'Simulador online gratuito',
-                  'Gabriel (especialista) disponível',
+                  'Atendimento rápido pelo WhatsApp',
                 ].map((item, i) => (
                   <li key={i} className="flex items-center gap-3">
                     <CheckCircle2 className="w-5 h-5 text-primary shrink-0" /> {item}
@@ -237,7 +237,7 @@ export default function Servicos() {
               <div className="flex gap-4 pt-4">
                 <Button size="lg" className="bg-[#25D366] hover:bg-[#20bd5a]" asChild>
                   <a
-                    href={getWhatsAppLink('Quero simular financiamento.', '5534992000300')}
+                    href={getWhatsAppLink('Quero simular financiamento.')}
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={() => trackCTAClick('Simular Financiamento', '/servicos')}
@@ -371,7 +371,7 @@ export default function Servicos() {
             </Button>
             <Button size="lg" variant="outline" className="h-14 px-6 text-base" asChild>
               <a
-                href={getWhatsAppLink('Financiar', '5534992000300')}
+                href={getWhatsAppLink('Quero financiar um veículo.')}
                 target="_blank"
                 rel="noopener noreferrer"
               >

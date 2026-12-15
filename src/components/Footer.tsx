@@ -1,3 +1,4 @@
+import { contatoPublicoDaEquipe } from '@/lib/brand'
 import { Link } from 'react-router-dom'
 import { Instagram, Facebook, MapPin, Phone, Mail, Clock } from 'lucide-react'
 import { getWhatsAppLink } from '@/lib/whatsapp'
@@ -186,20 +187,29 @@ export function Footer() {
               <li className="flex gap-3">
                 <Phone className="w-5 h-5 text-[#25D366] shrink-0" />
                 <div className="flex flex-col text-muted-foreground">
-                  {config.team.slice(0, 5).map((member) => (
-                    <a
-                      key={member.whatsapp}
-                      href={getWhatsAppLink(
-                        `Olá! Vim pelo site e gostaria de falar com ${member.name.split(' ')[0]}.`,
-                        member.whatsapp,
-                      )}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="hover:text-white"
-                    >
-                      {member.name.split(' ')[0]} ({member.role}): {member.whatsappDisplay}
-                    </a>
-                  ))}
+                  {config.team.slice(0, 5).map((member) => {
+                    const contato = contatoPublicoDaEquipe(member.whatsapp)
+                    if (contato.tipo === 'nenhum') return null
+                    return (
+                      <a
+                        key={member.whatsapp}
+                        href={
+                          contato.tipo === 'ligacao'
+                            ? `tel:+${contato.numero}`
+                            : getWhatsAppLink(
+                                `Olá! Vim pelo site e gostaria de falar com ${member.name.split(' ')[0]}.`,
+                                contato.numero,
+                              )
+                        }
+                        target={contato.tipo === 'ligacao' ? undefined : '_blank'}
+                        rel="noopener noreferrer"
+                        className="hover:text-white"
+                      >
+                        {member.name.split(' ')[0]} ({member.role}): {member.whatsappDisplay}
+                        {contato.tipo === 'ligacao' ? ' (ligação)' : ''}
+                      </a>
+                    )
+                  })}
                 </div>
               </li>
               <li className="flex gap-3">

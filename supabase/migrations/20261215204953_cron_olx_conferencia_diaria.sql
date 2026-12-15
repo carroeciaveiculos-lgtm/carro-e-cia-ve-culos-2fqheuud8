@@ -3,7 +3,7 @@
 -- carros fora do estoque que continuam anunciados na OLX (NÃO remove nada sozinho), grava um
 -- resumo no sync_log e o batimento. 1x/dia às 12:00 UTC (09:00 em Brasília).
 -- Não existia cron da OLX (conferido em cron.job em 15/12/2026).
--- Aplicar SÓ DEPOIS de 20261215213000 e do deploy da olx-sync com a ação nova.
+-- Aplicar SÓ DEPOIS de 20261215204746 e do deploy da olx-sync com a ação nova.
 -- Rollback: select cron.unschedule('olx-conferencia-diaria-cron-job');
 
 select cron.unschedule('olx-conferencia-diaria-cron-job')
