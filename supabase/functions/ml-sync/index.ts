@@ -51,7 +51,7 @@ async function checkQuotaAndNotify(supabase: any, token: string): Promise<void> 
   }
 }
 
-Deno.serve(async (req: Request) => {
+const atender = async (req: Request): Promise<Response> => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
 
   const supabase = createClient(
@@ -140,7 +140,11 @@ Deno.serve(async (req: Request) => {
         if (listing.status === 'pending_create') {
           // Reserva atômica antes do POST: se o botão do painel (sync-plataforma) já está criando
           // este veículo, o cron não cria um segundo anúncio (09/10/2026, Yaris duplicado).
-          const reserva = await claimMLCreate(supabase, listing.veiculo_id, listing.ml_item_id ?? null)
+          const reserva = await claimMLCreate(
+            supabase,
+            listing.veiculo_id,
+            listing.ml_item_id ?? null,
+          )
           if (!reserva.ok) {
             results.push({ listing_id: listing.id, status: 'skipped', reason: reserva.motivo })
             continue
@@ -289,7 +293,7 @@ Deno.serve(async (req: Request) => {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     })
   }
-})
+}
 
 async function handleCreate(
   supabase: ReturnType<typeof createClient>,
@@ -570,3 +574,49 @@ async function handleUpdate(
 
   return { error: null, cachedAttrs: mandatoryAttrs, cachedCityId: cityId }
 }
+
+// ── Batimento (15/12/2026) ─────────────────────────────────────────────────────────────────
+// O robô roda a cada 10 min, mas só escreve no sync_log quando há anúncio para mexer. Para o
+// painel não acusar "parado" com o robô funcionando, cada rodada anota em integracao_batimentos
+// (uma linha por portal, sobrescrita). Sem dado de cliente. Falha aqui nunca derruba a rodada.
+// Fica dentro da pasta da função de propósito: mexer em _shared/ republica todas as functions.
+const PORTAL_BATIMENTO = 'mercadolivre'
+
+async function baterPonto(res: Response): Promise<void> {
+  try {
+    const admin = createClient(
+      Deno.env.get('SUPABASE_URL')!,
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
+    )
+    const { data: plataforma } = await admin
+      .from('plataformas')
+      .select('id')
+      .eq('slug', PORTAL_BATIMENTO)
+      .maybeSingle()
+    if (!plataforma?.id) return
+    const ok = res.status < 400
+    const detalhe = ok
+      ? null
+      : `HTTP ${res.status}: ${(
+          await res
+            .clone()
+            .text()
+            .catch(() => '')
+        ).slice(0, 300)}`
+    await admin.from('integracao_batimentos').upsert({
+      plataforma_id: plataforma.id,
+      ultima_execucao: new Date().toISOString(),
+      resultado: ok ? 'ok' : 'erro',
+      detalhe,
+      intervalo_esperado_min: 10,
+    })
+  } catch (e) {
+    console.error('batimento:', e instanceof Error ? e.message : e)
+  }
+}
+
+Deno.serve(async (req: Request) => {
+  const res = await atender(req)
+  if (req.method !== 'OPTIONS') await baterPonto(res)
+  return res
+})

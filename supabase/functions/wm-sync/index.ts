@@ -127,7 +127,7 @@ async function registrarTrocaXML(
     .eq('veiculo_id', veiculoId)
 }
 
-Deno.serve(async (req: Request) => {
+const atender = async (req: Request): Promise<Response> => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
 
   const supabase = createClient(
@@ -250,7 +250,14 @@ Deno.serve(async (req: Request) => {
     // nenhuma e nao fazia nada). A varredura geral do cron continua sem
     // re-tentar erro sozinha.
     const statusAceitosWM = specificVeiculoId
-      ? ['agendado', 'pending_create', 'pending_update', 'pending_modalidade', 'pending_close', 'error']
+      ? [
+          'agendado',
+          'pending_create',
+          'pending_update',
+          'pending_modalidade',
+          'pending_close',
+          'error',
+        ]
       : ['agendado', 'pending_create', 'pending_update', 'pending_modalidade', 'pending_close']
 
     let pubQuery = supabase
@@ -294,7 +301,10 @@ Deno.serve(async (req: Request) => {
       }
     }
     if (idsCanceladosWM.length > 0) {
-      await supabase.from('estoque_publicacoes').update({ status: 'cancelado' }).in('id', idsCanceladosWM)
+      await supabase
+        .from('estoque_publicacoes')
+        .update({ status: 'cancelado' })
+        .in('id', idsCanceladosWM)
     }
     const idsCanceladosWMSet = new Set(idsCanceladosWM)
     const pendingPubs = pendingPubsBrutos.filter((pub) => !idsCanceladosWMSet.has(pub.id))
@@ -435,7 +445,11 @@ Deno.serve(async (req: Request) => {
       const fotosVeiculo: string[] = Array.isArray(veiculo.fotos) ? veiculo.fotos : []
 
       try {
-        if (pub.status === 'pending_create' || pub.status === 'agendado' || (pub.status === 'error' && !pub.post_id)) {
+        if (
+          pub.status === 'pending_create' ||
+          pub.status === 'agendado' ||
+          (pub.status === 'error' && !pub.post_id)
+        ) {
           const placaVeiculo = normalizarPlaca(veiculo.placa)
           const candidatoDuplicado = placaVeiculo
             ? estoqueAtualWebmotors.find((a) => a.placa === placaVeiculo)
@@ -452,7 +466,9 @@ Deno.serve(async (req: Request) => {
           if (candidatoDuplicado) {
             const fotosXml = buildObterFotosCarroXML(hash, candidatoDuplicado.codigoAnuncio)
             const fotosRes = await callSOAP(fotosXml, 'ObterFotosCarro', hash)
-            const codigoEcoado = fotosRes.raw ? (fotosRes.raw.match(/<(?:\w+:)?CodigoAnuncio>([^<]*)</)?.[1] ?? '0') : '0'
+            const codigoEcoado = fotosRes.raw
+              ? (fotosRes.raw.match(/<(?:\w+:)?CodigoAnuncio>([^<]*)</)?.[1] ?? '0')
+              : '0'
             if (codigoEcoado === '0' || codigoEcoado !== candidatoDuplicado.codigoAnuncio) {
               jaAnunciado = undefined
             }
@@ -536,7 +552,8 @@ Deno.serve(async (req: Request) => {
                 'ObterFotosCarro',
                 hash,
               )
-              const quantidadeAtual = fotosRes.success && fotosRes.raw ? parseQuantidadeFotos(fotosRes.raw) : -1
+              const quantidadeAtual =
+                fotosRes.success && fotosRes.raw ? parseQuantidadeFotos(fotosRes.raw) : -1
               if (quantidadeAtual === 0 && fotosVeiculo.length > 0) {
                 fotosResultado = await enviarFotos(hash, pub.post_id, fotosVeiculo)
               }
@@ -551,7 +568,11 @@ Deno.serve(async (req: Request) => {
               .eq('id', pub.id)
             results.push({ id: pub.id, status: 'error', error: res.error })
           }
-        } else if (pub.status === 'pending_modalidade' && pub.post_id && mapa.codigo_modalidade_wm) {
+        } else if (
+          pub.status === 'pending_modalidade' &&
+          pub.post_id &&
+          mapa.codigo_modalidade_wm
+        ) {
           // TrocarModalidadeCarro -- criado 28/08/2026 pra trocar SÓ a
           // modalidade de um anúncio já existente. Diferente de AlterarCarro
           // (bloco acima), que reenvia o anúncio inteiro; essa é a operação
@@ -643,4 +664,50 @@ Deno.serve(async (req: Request) => {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     })
   }
+}
+
+// ── Batimento (15/12/2026) ─────────────────────────────────────────────────────────────────
+// O robô roda a cada 10 min, mas só escreve no sync_log quando há anúncio para mexer. Para o
+// painel não acusar "parado" com o robô funcionando, cada rodada anota em integracao_batimentos
+// (uma linha por portal, sobrescrita). Sem dado de cliente. Falha aqui nunca derruba a rodada.
+// Fica dentro da pasta da função de propósito: mexer em _shared/ republica todas as functions.
+const PORTAL_BATIMENTO = 'webmotors'
+
+async function baterPonto(res: Response): Promise<void> {
+  try {
+    const admin = createClient(
+      Deno.env.get('SUPABASE_URL')!,
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
+    )
+    const { data: plataforma } = await admin
+      .from('plataformas')
+      .select('id')
+      .eq('slug', PORTAL_BATIMENTO)
+      .maybeSingle()
+    if (!plataforma?.id) return
+    const ok = res.status < 400
+    const detalhe = ok
+      ? null
+      : `HTTP ${res.status}: ${(
+          await res
+            .clone()
+            .text()
+            .catch(() => '')
+        ).slice(0, 300)}`
+    await admin.from('integracao_batimentos').upsert({
+      plataforma_id: plataforma.id,
+      ultima_execucao: new Date().toISOString(),
+      resultado: ok ? 'ok' : 'erro',
+      detalhe,
+      intervalo_esperado_min: 10,
+    })
+  } catch (e) {
+    console.error('batimento:', e instanceof Error ? e.message : e)
+  }
+}
+
+Deno.serve(async (req: Request) => {
+  const res = await atender(req)
+  if (req.method !== 'OPTIONS') await baterPonto(res)
+  return res
 })
