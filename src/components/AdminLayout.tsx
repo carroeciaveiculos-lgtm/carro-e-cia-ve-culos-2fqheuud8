@@ -37,6 +37,7 @@ import { usePermissoes } from '@/hooks/use-permissoes'
 import { rotaLiberada } from '@/lib/setor-acesso'
 import { Collapsible, CollapsibleTrigger, CollapsibleContent } from '@/components/ui/collapsible'
 import { NotificationBell } from '@/components/admin/NotificationBell'
+import { AvisoVersaoNova } from '@/components/admin/AvisoVersaoNova'
 import { usePainelPWA } from '@/hooks/use-painel-pwa'
 import { Sheet, SheetContent, SheetTitle, SheetDescription } from '@/components/ui/sheet'
 
@@ -448,6 +449,7 @@ export default function AdminLayout() {
               </span>
             </div>
             <div className="flex items-center gap-2 md:gap-4 shrink-0">
+              <AvisoVersaoNova />
               <NotificationBell />
               <div className="hidden md:block text-sm font-medium text-slate-700 bg-slate-100 px-3 py-1.5 rounded-full">
                 {user?.email}

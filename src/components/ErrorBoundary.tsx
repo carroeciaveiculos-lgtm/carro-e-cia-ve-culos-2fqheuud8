@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
+import { recarregarVersaoNova } from '@/lib/recarregar-versao-nova'
 
 // 11/11/2026: antes não existia nenhuma proteção — qualquer erro ao montar uma tela desmontava o
 // aplicativo inteiro e deixava a tela branca (achado no painel aberto pelo iPhone). Agora o erro
@@ -55,7 +56,7 @@ export default class ErrorBoundary extends Component<Props, State> {
         <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
           <button
             type="button"
-            onClick={() => window.location.reload()}
+            onClick={recarregarVersaoNova}
             style={{
               background: '#c40000',
               color: '#fff',

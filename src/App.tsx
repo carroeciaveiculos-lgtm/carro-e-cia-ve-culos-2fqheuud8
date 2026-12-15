@@ -1,4 +1,5 @@
 import { Suspense, lazy, useEffect } from 'react'
+import { recarregarVersaoNova } from '@/lib/recarregar-versao-nova'
 import { BrowserRouter, Routes, Route, Navigate, useParams } from 'react-router-dom'
 import ErrorBoundary from '@/components/ErrorBoundary'
 import { Toaster } from '@/components/ui/toaster'
@@ -173,7 +174,7 @@ const lazyWithRetry = (componentImport: () => Promise<any>) =>
     } catch (error) {
       if (!pageHasAlreadyBeenForceRefreshed) {
         gravarMarcaRecarga(true)
-        window.location.reload()
+        recarregarVersaoNova()
         return new Promise(() => {}) as Promise<any>
       }
       throw error
