@@ -74,9 +74,9 @@ export function mensagemReserva(f: Fatos): string {
   const nome = primeiroNome(f.nome)
   const saudacao = nome === SAUDACAO_SEM_NOME ? 'Oi!' : `Oi, ${nome}!`
   if (f.veiculo) {
-    return `${saudacao} Aqui é a Clara, da Carro e Cia Veículos, de Uberaba 😊 Vi que você se interessou pelo ${f.veiculo}. Posso te ajudar com mais informações?`
+    return `${saudacao} Aqui é a Adriana, da Carro e Cia Veículos, de Uberaba 😊 Vi que você se interessou pelo ${f.veiculo}. Posso te ajudar com mais informações?`
   }
-  return `${saudacao} Aqui é a Clara, da Carro e Cia Veículos, de Uberaba 😊 Me conta: que tipo de carro você procura?`
+  return `${saudacao} Aqui é a Adriana, da Carro e Cia Veículos, de Uberaba 😊 Me conta: que tipo de carro você procura?`
 }
 
 const ESTRUTURA: Record<CasoAbertura, string> = {

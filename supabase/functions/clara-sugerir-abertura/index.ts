@@ -155,7 +155,7 @@ Deno.serve(async (req) => {
       .eq('slug', 'sdr_whatsapp')
       .maybeSingle()
     const systemPrompt =
-      (promptConfig?.prompt_text || 'Você é a Clara, SDR digital da Carro e Cia Veículos.') +
+      (promptConfig?.prompt_text || 'Você é a Adriana, SDR digital da Carro e Cia Veículos.') +
       '\n\nNesta tarefa você NÃO usa ferramentas: apenas escreve o texto da mensagem.'
 
     let texto = ''
