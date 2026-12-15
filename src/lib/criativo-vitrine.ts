@@ -1,63 +1,54 @@
-// Criativo "Vitrine Carro e Cia" (15/12/2026): Feed 4:5 e Stories 9:16.
-// Reproduz o "Modelo 01 · Cabeçalho dividido" que a Adriana montou no Magnific/Codex em
-// 13/12/2026 (medidas tiradas do plano de páginas daquele trabalho), mas desenhado aqui no
-// navegador com os dados do cadastro no momento da geração. Assim o preço gravado na arte é
-// sempre o do dia, e a arte vai para o R2 e para a fila de aprovação como as demais.
+// Criativo "Vitrine Carro e Cia" (15/12/2026): Feed 4:5 e Stories 9:16 nos 6 modelos que a
+// Adriana montou no Magnific (arquivo "yikeUTcPW9"), desenhados aqui no navegador com os dados
+// do cadastro no momento da geração. Assim o preço gravado na arte é sempre o do dia, e a arte
+// vai para o R2 e para a fila de aprovação como as demais.
 //
-// Diferenças em relação ao arquivo do Magnific (decisões a confirmar no PR):
-// - Aviso do rodapé: usa o texto aprovado em 07/11 (AVISO_RODAPE_CRIATIVO), não a frase do Magnific.
-// - Selo "Cautelar Aprovada": mantido no canto da foto principal (regra de 03/11).
-// - Rodapé com "Chame no WhatsApp" e o número da Clara visível (pedido de 27/11).
-// - Stories: o cabeçalho começa em 250 px (área segura do Instagram, igual ao Padrão) e tudo
-//   termina antes dos 340 px de baixo, que ficam livres para o adesivo de link.
-// - Logo: a oficial (branca e vermelha) com o branco trocado por quase-preto, porque aqui ela
-//   fica sobre a faixa clara. Não depende de um segundo arquivo de logo.
+// - Medidas, cores e fontes: criativo-vitrine-modelos.ts (copiadas do Magnific bloco a bloco).
+// - Os 6 modelos revezam entre os carros (pedido da Adriana, 15/12): o modelo sai da placa, então
+//   o Feed e o Stories do mesmo carro usam o mesmo modelo e gerar de novo não troca o visual.
+// - Ajuste de cor de cada foto (brilho, contraste, sombras, realces, temperatura, nitidez): os
+//   mesmos valores do Magnific, aplicados aqui por aproximação (o canvas não tem os filtros do
+//   Magnific; a conversão segue a mesma usada pelo Codex para renderizar fora do Magnific).
+//
+// Acréscimos ao Magnific (decisões já tomadas, ver PRs #154/#155):
+// - Aviso do rodapé com o texto aprovado em 07/11 (AVISO_RODAPE_CRIATIVO) e, na mesma linha,
+//   o botão "Chame no WhatsApp" com o número da Clara (pedido de 27/11).
+// - Selo "Cautelar Aprovada" no canto da foto principal (regra de 03/11).
+// - Os 8% de baixo de cada foto não entram na arte (marca "Conteúdo gerado por IA" do celular).
+// - Logo: a oficial (branca e vermelha); onde o Magnific usa a versão para fundo claro, o branco
+//   vira quase-preto por código.
 // O 1:1 continua no Padrão (criativo-padrao.ts), que é o usado em tráfego pago.
 
 import type { DadosCriativoPadrao } from '@/lib/criativo-padrao'
+import { PAGINAS_VITRINE, type BlocoVitrine } from '@/lib/criativo-vitrine-modelos'
 
 export type FormatoVitrine = '4:5' | '9:16'
 
-export const MODELO_VITRINE_SLUG = 'criativo_vitrine_carro_e_cia'
+export const TOTAL_MODELOS_VITRINE = 6
+export const slugModeloVitrine = (modelo: number) => `criativo_vitrine_0${modelo}`
 
 // Número da Clara (atendimento geral do site), como aparece escrito na arte.
 // O mesmo número é o padrão de getWhatsAppLink (src/lib/whatsapp.ts).
 export const WHATSAPP_CLARA_EXIBICAO = '(34) 99738-4177'
 export const CTA_WHATSAPP = 'Chame no WhatsApp'
 
-const COR = {
-  fundo: '#101011',
-  faixaClara: '#FAFAFA',
-  vermelho: '#E3322A',
-  rotulo: '#FF706A',
-  branco: '#FFFFFF',
-  cinzaTexto: '#CAC9CC',
-  borda: '#5C5D63',
-  card: '#15161B',
-  caixaPreco: '#08090B',
-}
+const VERMELHO = '#E3322A'
+const CAIXA_ESCURA = '#08090B'
+const CINZA_TEXTO = '#CAC9CC'
+const BORDA_FOTO = '#5C5D63'
 
 const BARLOW = "'Barlow', Arial, sans-serif"
 const BARLOW_COND = "'Barlow Condensed', 'Arial Narrow', Arial, sans-serif"
 
-// Medidas de cada formato. Feed: igual ao Magnific. Stories: mesmas peças, com a foto e o
-// preço um pouco maiores, a partir da área segura de cima.
-interface Medidas {
-  w: number
-  h: number
-  topo: number
-  fotoH: number
-  precoH: number
-  precoFonte: number
+// Revezamento: o mesmo carro sempre cai no mesmo modelo (1 a 6), carros diferentes se espalham.
+export function modeloVitrineDoVeiculo(chave: string): number {
+  let h = 2166136261
+  for (const c of chave.toUpperCase()) {
+    h ^= c.charCodeAt(0)
+    h = Math.imul(h, 16777619)
+  }
+  return ((h >>> 0) % TOTAL_MODELOS_VITRINE) + 1
 }
-
-export const MEDIDAS_VITRINE: Record<FormatoVitrine, Medidas> = {
-  '4:5': { w: 1080, h: 1350, topo: 43, fotoH: 635, precoH: 127, precoFonte: 82 },
-  '9:16': { w: 1080, h: 1920, topo: 250, fotoH: 663, precoH: 147, precoFonte: 91 },
-}
-
-const MARGEM = 40
-const LARGURA = 1000
 
 export async function prepararFontesVitrine(): Promise<void> {
   try {
@@ -117,82 +108,301 @@ function formatarPreco(valor: number): string {
   })
 }
 
-// Diminui a fonte até o texto caber. Nunca corta nem usa reticências.
-function ajustar(
-  ctx: CanvasRenderingContext2D,
-  texto: string,
-  fonte: (t: number) => string,
-  larguraMax: number,
-  maximo: number,
-  minimo: number,
-): number {
-  let t = maximo
-  while (t > minimo) {
-    ctx.font = fonte(t)
-    if (ctx.measureText(texto).width <= larguraMax) return t
-    t -= 1
+const fonteDe = (b: BlocoVitrine, tam: number) =>
+  `${b.peso ?? 700} ${tam}px ${b.cond ? BARLOW_COND : BARLOW}`
+
+// Texto numa caixa do Magnific (altura de linha 1,2). Se não couber na largura, a fonte diminui
+// (nunca corta nem usa reticências).
+function texto(ctx: CanvasRenderingContext2D, b: BlocoVitrine, conteudo: string, cor?: string) {
+  if (!conteudo) return
+  let tam = b.tam ?? 27
+  const minimo = Math.max(12, Math.round(tam * 0.55))
+  ctx.font = fonteDe(b, tam)
+  while (tam > minimo && ctx.measureText(conteudo).width > b.w) {
+    tam -= 1
+    ctx.font = fonteDe(b, tam)
   }
-  ctx.font = fonte(minimo)
-  return minimo
+  const m = ctx.measureText(conteudo)
+  const asc = m.fontBoundingBoxAscent || tam * 0.9
+  const desc = m.fontBoundingBoxDescent || tam * 0.25
+  const linha = (b.tam ?? tam) * 1.2
+  const base = b.y + (linha - (asc + desc)) / 2 + asc
+  ctx.fillStyle = cor ?? b.cor ?? '#FFFFFF'
+  ctx.textBaseline = 'alphabetic'
+  ctx.textAlign = b.alinha === 'center' ? 'center' : b.alinha === 'right' ? 'right' : 'left'
+  const x = b.alinha === 'center' ? b.x + b.w / 2 : b.alinha === 'right' ? b.x + b.w : b.x
+  ctx.fillText(conteudo, x, base)
 }
 
-function poligono(ctx: CanvasRenderingContext2D, pts: [number, number][]) {
+// Máscaras do Magnific: caminhos com M, L, H, V e Z, em coordenadas da própria caixa.
+function caminhoMascara(ctx: CanvasRenderingContext2D, b: BlocoVitrine) {
+  const t = (b.mascara || '').match(/[MLHVZ]|-?\d*\.?\d+/gi) || []
+  let x = 0
+  let y = 0
+  let i = 0
   ctx.beginPath()
-  pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)))
-  ctx.closePath()
+  while (i < t.length) {
+    const op = t[i++].toUpperCase()
+    if (op === 'M' || op === 'L') {
+      x = Number(t[i++])
+      y = Number(t[i++])
+      if (op === 'M') ctx.moveTo(b.x + x, b.y + y)
+      else ctx.lineTo(b.x + x, b.y + y)
+    } else if (op === 'H') {
+      x = Number(t[i++])
+      ctx.lineTo(b.x + x, b.y + y)
+    } else if (op === 'V') {
+      y = Number(t[i++])
+      ctx.lineTo(b.x + x, b.y + y)
+    } else if (op === 'Z') {
+      ctx.closePath()
+    }
+  }
 }
 
-// Foto na janela. Se a proporção da foto for parecida com a da janela, preenche e corta só
-// as bordas (como no Magnific). Se for muito diferente (foto em pé, panorâmica), mostra a
-// foto inteira com as sobras preenchidas pela própria foto desfocada, para não cortar o carro.
-function foto(
+function forma(ctx: CanvasRenderingContext2D, b: BlocoVitrine) {
+  ctx.fillStyle = b.cor ?? '#000000'
+  if (b.mascara) {
+    caminhoMascara(ctx, b)
+    ctx.fill()
+    return
+  }
+  ctx.fillRect(b.x, b.y, b.w, b.h)
+  if (b.borda) {
+    const e = b.esp ?? 1
+    ctx.strokeStyle = b.borda
+    ctx.lineWidth = e
+    ctx.strokeRect(b.x + e / 2, b.y + e / 2, b.w - e, b.h - e)
+  }
+}
+
+// Ajuste de cor de cada foto, com os valores do Magnific (iguais nas 12 páginas).
+interface Ajuste {
+  brilho: number
+  contraste: number
+  saturacao: number
+  sombras: number
+  realces: number
+  temperatura: number
+  nitidez: number
+}
+export const AJUSTES_FOTO_VITRINE: Ajuste[] = [
+  {
+    brilho: 0.04,
+    contraste: 0.035,
+    saturacao: -0.035,
+    sombras: 0.085,
+    realces: -0.025,
+    temperatura: 0.03,
+    nitidez: 0.12,
+  },
+  {
+    brilho: 0.045,
+    contraste: 0.037,
+    saturacao: -0.025,
+    sombras: 0.065,
+    realces: -0.036,
+    temperatura: -0.013,
+    nitidez: 0.11,
+  },
+  {
+    brilho: 0.025,
+    contraste: 0.036,
+    saturacao: -0.027,
+    sombras: 0.061,
+    realces: -0.07,
+    temperatura: 0.016,
+    nitidez: 0.14,
+  },
+  {
+    brilho: 0.039,
+    contraste: 0.031,
+    saturacao: -0.021,
+    sombras: 0.08,
+    realces: -0.04,
+    temperatura: 0.011,
+    nitidez: 0.115,
+  },
+]
+
+// Conversão dos ajustes do Magnific para pixels (mesma correspondência que o Codex usou com o
+// ffmpeg): brilho +b*0,54; contraste 1+c*0,85; saturação 1+s; gama 1+sombras*0,78; realces
+// mexem só acima de 85%; temperatura puxa vermelho/azul; nitidez = máscara de nitidez leve.
+function ajustarCor(
   ctx: CanvasRenderingContext2D,
-  img: HTMLImageElement | undefined,
   x: number,
   y: number,
   w: number,
   h: number,
+  a: Ajuste,
 ) {
+  const X = Math.round(x)
+  const Y = Math.round(y)
+  const W = Math.round(w)
+  const H = Math.round(h)
+  if (W < 3 || H < 3) return
+  let img: ImageData
+  try {
+    img = ctx.getImageData(X, Y, W, H)
+  } catch {
+    return // canvas "contaminado" por imagem sem CORS: segue sem ajuste
+  }
+  const p = img.data
+  const orig = new Uint8ClampedArray(p)
+  const brilho = a.brilho * 0.54
+  const contraste = 1 + a.contraste * 0.85
+  const sat = 1 + a.saturacao
+  const gama = 1 / (1 + a.sombras * 0.78)
+  const topo = 0.85 + a.realces * 0.34
+  const temp = a.temperatura * 0.3
+  const lut = new Uint8ClampedArray(256)
+  for (let v = 0; v < 256; v++) {
+    let n = v / 255
+    n = Math.pow(n, gama)
+    n = (n - 0.5) * contraste + 0.5 + brilho
+    if (n > 0.55) {
+      n =
+        n <= 0.85
+          ? 0.55 + ((n - 0.55) * (topo - 0.55)) / 0.3
+          : topo + ((n - 0.85) * (1 - topo)) / 0.15
+    }
+    lut[v] = Math.round(Math.min(1, Math.max(0, n)) * 255)
+  }
+  const forca = a.nitidez * 2.15
+  for (let j = 0; j < H; j++) {
+    for (let i = 0; i < W; i++) {
+      const k = (j * W + i) * 4
+      const rgb = [0, 0, 0]
+      for (let c = 0; c < 3; c++) {
+        let v = orig[k + c]
+        if (forca && i > 0 && j > 0 && i < W - 1 && j < H - 1) {
+          const m =
+            (orig[k + c - 4] + orig[k + c + 4] + orig[k + c - W * 4] + orig[k + c + W * 4] + v) / 5
+          v = v + forca * (v - m)
+        }
+        rgb[c] = lut[Math.min(255, Math.max(0, Math.round(v)))]
+      }
+      const l = 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]
+      p[k] = l + (rgb[0] - l) * sat + temp * 255 * 0.5
+      p[k + 1] = l + (rgb[1] - l) * sat
+      p[k + 2] = l + (rgb[2] - l) * sat - temp * 255 * 0.5
+    }
+  }
+  ctx.putImageData(img, X, Y)
+}
+
+// Faixa de baixo de cada foto que NUNCA entra no criativo (15/12/2026). Celulares com edição
+// por IA (ex.: Galaxy AI) gravam "Conteúdo gerado por IA" no canto inferior esquerdo, por volta
+// de 96% da altura. A Adriana confirmou que nas fotos do estoque a IA só mexeu no fundo ou na
+// luz (o carro é real) e pediu que a marca não apareça na arte, como já fazia no Magnific.
+// Cortar 8% de baixo tira a marca e só perde chão.
+/** Onde o conteúdo do Stories começa, abaixo da faixa que o Instagram cobre. */
+export const TOPO_SEGURO_STORIES = 250
+
+export const CORTE_BASE_FOTO = 0.08
+
+// Foto na caixa: preenche e corta as bordas (como no Magnific). Se a proporção for muito
+// diferente (foto em pé, panorâmica), mostra a foto inteira com as sobras preenchidas pela
+// própria foto desfocada, para não cortar o carro.
+function foto(
+  ctx: CanvasRenderingContext2D,
+  img: HTMLImageElement | undefined,
+  b: BlocoVitrine,
+  ajuste: Ajuste | undefined,
+) {
+  const { x, y, w, h } = b
   ctx.save()
   ctx.beginPath()
   ctx.rect(x, y, w, h)
   ctx.clip()
-  ctx.fillStyle = COR.card
+  ctx.fillStyle = '#15161B'
   ctx.fillRect(x, y, w, h)
   if (img && img.width && img.height) {
-    const razao = img.width / img.height / (w / h)
+    const iw = img.width
+    const ih = Math.round(img.height * (1 - CORTE_BASE_FOTO))
+    const desenhar = (dx: number, dy: number, dw: number, dh: number) =>
+      ctx.drawImage(img, 0, 0, iw, ih, dx, dy, dw, dh)
+    const razao = iw / ih / (w / h)
     if (razao > 0.75 && razao < 1.34) {
-      const esc = Math.max(w / img.width, h / img.height)
-      const fw = img.width * esc
-      const fh = img.height * esc
-      ctx.drawImage(img, x + (w - fw) / 2, y + (h - fh) / 2, fw, fh)
+      const esc = Math.max(w / iw, h / ih)
+      desenhar(x + (w - iw * esc) / 2, y + (h - ih * esc) / 2, iw * esc, ih * esc)
     } else {
       if (typeof ctx.filter === 'string') {
-        const esc = Math.max(w / img.width, h / img.height) * 1.15
+        const esc = Math.max(w / iw, h / ih) * 1.15
         ctx.filter = 'blur(22px) brightness(0.5)'
-        ctx.drawImage(
-          img,
-          x + (w - img.width * esc) / 2,
-          y + (h - img.height * esc) / 2,
-          img.width * esc,
-          img.height * esc,
-        )
+        desenhar(x + (w - iw * esc) / 2, y + (h - ih * esc) / 2, iw * esc, ih * esc)
         ctx.filter = 'none'
       }
-      const esc = Math.min(w / img.width, h / img.height)
-      const fw = img.width * esc
-      const fh = img.height * esc
-      ctx.drawImage(img, x + (w - fw) / 2, y + (h - fh) / 2, fw, fh)
+      const esc = Math.min(w / iw, h / ih)
+      desenhar(x + (w - iw * esc) / 2, y + (h - ih * esc) / 2, iw * esc, ih * esc)
     }
   }
   ctx.restore()
-  ctx.strokeStyle = COR.borda
+  if (img && ajuste) ajustarCor(ctx, x, y, w, h, ajuste)
+  ctx.strokeStyle = BORDA_FOTO
   ctx.lineWidth = 1
   ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1)
 }
 
-// Cards da ficha: ano, km e câmbio. Se faltar algum, entra o combustível no lugar.
-function cardsDaFicha(d: DadosCriativoPadrao, combustivel: string): [string, string][] {
+function logoNaCaixa(ctx: CanvasRenderingContext2D, logo: HTMLCanvasElement, b: BlocoVitrine) {
+  const esc = Math.min(b.w / logo.width, b.h / logo.height)
+  const lw = logo.width * esc
+  const lh = logo.height * esc
+  ctx.drawImage(logo, b.x + (b.w - lw) / 2, b.y + (b.h - lh) / 2, lw, lh)
+}
+
+// Linha do rodapé no lugar do aviso do Magnific: botão do WhatsApp com o número e, ao lado, o
+// aviso em até 2 linhas.
+function rodape(ctx: CanvasRenderingContext2D, b: BlocoVitrine, aviso: string) {
+  const alt = 46
+  const y = b.y + ((b.tam ?? 27) * 1.2 - alt) / 2
+  const cta = `${CTA_WHATSAPP}  ${WHATSAPP_CLARA_EXIBICAO}`
+  ctx.font = `800 24px ${BARLOW}`
+  const bw = Math.ceil(ctx.measureText(cta).width) + 36
+  ctx.fillStyle = CAIXA_ESCURA
+  ctx.fillRect(b.x, y, bw, alt)
+  ctx.strokeStyle = VERMELHO
+  ctx.lineWidth = 2
+  ctx.strokeRect(b.x + 1, y + 1, bw - 2, alt - 2)
+  ctx.fillStyle = '#FFFFFF'
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillText(cta, b.x + bw / 2, y + alt / 2 + 1)
+  if (!aviso) return
+  const ax = b.x + bw + 22
+  const largura = b.x + b.w - ax
+  ctx.textAlign = 'left'
+  ctx.fillStyle = CINZA_TEXTO
+  let tam = 22
+  ctx.font = `500 ${tam}px ${BARLOW}`
+  if (ctx.measureText(aviso).width <= largura) {
+    ctx.fillText(aviso, ax, y + alt / 2 + 1)
+    return
+  }
+  const palavras = aviso.split(' ')
+  let melhor = 1
+  let menor = Infinity
+  for (let i = 1; i < palavras.length; i++) {
+    const l = Math.max(
+      ctx.measureText(palavras.slice(0, i).join(' ')).width,
+      ctx.measureText(palavras.slice(i).join(' ')).width,
+    )
+    if (l < menor) {
+      menor = l
+      melhor = i
+    }
+  }
+  const linhas = [palavras.slice(0, melhor).join(' '), palavras.slice(melhor).join(' ')]
+  while (tam > 14 && Math.max(...linhas.map((l) => ctx.measureText(l).width)) > largura) {
+    tam -= 1
+    ctx.font = `500 ${tam}px ${BARLOW}`
+  }
+  ctx.fillText(linhas[0], ax, y + alt / 2 - tam * 0.55)
+  ctx.fillText(linhas[1], ax, y + alt / 2 + tam * 0.6)
+}
+
+// Ficha: ano, km e câmbio. Se faltar algum, entra o combustível no lugar.
+function ficha(d: DadosCriativoPadrao, combustivel: string): [string, string][] {
   const ano = [d.anoFabricacao, d.anoModelo].filter(Boolean).join('/')
   const lista: [string, string][] = []
   if (ano) lista.push(['ANO / MODELO', ano])
@@ -207,6 +417,7 @@ function cardsDaFicha(d: DadosCriativoPadrao, combustivel: string): [string, str
 export function desenharCriativoVitrine(
   canvas: HTMLCanvasElement,
   formato: FormatoVitrine,
+  modelo: number,
   fotos: HTMLImageElement[],
   logo: HTMLCanvasElement | null,
   d: DadosCriativoPadrao,
@@ -214,152 +425,52 @@ export function desenharCriativoVitrine(
   aviso: string,
   combustivel = '',
 ) {
-  const m = MEDIDAS_VITRINE[formato]
-  canvas.width = m.w
-  canvas.height = m.h
+  const pagina =
+    PAGINAS_VITRINE.find((p) => p.modelo === modelo && p.formato === formato) ||
+    PAGINAS_VITRINE.find((p) => p.modelo === 1 && p.formato === formato)
+  if (!pagina) return
+  canvas.width = 1080
+  canvas.height = formato === '4:5' ? 1350 : 1920
   const ctx = canvas.getContext('2d')
   if (!ctx) return
-  ctx.textBaseline = 'top'
+  ctx.fillStyle = pagina.fundo
+  ctx.fillRect(0, 0, canvas.width, canvas.height)
 
-  ctx.fillStyle = COR.fundo
-  ctx.fillRect(0, 0, m.w, m.h)
-
-  // ---- Cabeçalho: faixa clara em diagonal com a logo + modelo e versão ----
-  const top = m.topo
-  ctx.fillStyle = COR.vermelho
-  poligono(ctx, [
-    [MARGEM, top],
-    [MARGEM + 392, top],
-    [MARGEM + 296, top + 116],
-    [MARGEM, top + 116],
-  ])
-  ctx.fill()
-  ctx.fillStyle = COR.faixaClara
-  poligono(ctx, [
-    [MARGEM, top],
-    [MARGEM + 383, top],
-    [MARGEM + 287, top + 114],
-    [MARGEM, top + 114],
-  ])
-  ctx.fill()
-  if (logo) {
-    const escuro = logoParaFundoClaro(logo)
-    const caixaW = 273
-    const caixaH = 79
-    const esc = Math.min(caixaW / escuro.width, caixaH / escuro.height)
-    const lw = escuro.width * esc
-    const lh = escuro.height * esc
-    ctx.drawImage(escuro, MARGEM + 22 + (caixaW - lw) / 2, top + 19 + (caixaH - lh) / 2, lw, lh)
-  }
-
-  const tituloX = 452
-  const tituloW = 577
-  const titulo = [d.marca, d.modelo].filter(Boolean).join(' ')
+  const nome = [d.marca, d.modelo].filter(Boolean).join(' ')
   const versao = d.versao || d.linhaMotor
-  ajustar(ctx, titulo, (t) => `800 ${t}px ${BARLOW}`, tituloW, 62, 34)
-  ctx.fillStyle = COR.branco
+  const itens = ficha(d, combustivel)
+  const logoClaro = logo ? logoParaFundoClaro(logo) : null
+
+  // Stories: o perfil do Instagram cobre o topo da tela. A Dryka escolheu (15/12) descer
+  // o conteúdo para começar em y=250, em vez da posição exata do Magnific (195 a 225).
+  const topo = Math.min(...pagina.blocos.map((b) => b.y))
+  const descer = formato === '9:16' ? Math.max(0, TOPO_SEGURO_STORIES - topo) : 0
+
+  for (const original of pagina.blocos) {
+    const b = descer ? { ...original, y: original.y + descer } : original
+    if (b.p === 'forma') forma(ctx, b)
+    else if (b.p === 'logoClaro') {
+      if (logoClaro) logoNaCaixa(ctx, logoClaro, b)
+    } else if (b.p === 'logoEscuro') {
+      if (logo) logoNaCaixa(ctx, logo, b)
+    } else if (b.p.startsWith('foto')) {
+      const i = Number(b.p.slice(4))
+      foto(ctx, fotos[i], b, AJUSTES_FOTO_VITRINE[i])
+      if (i === 0 && selo) {
+        const s = Math.min(130, Math.round(b.w * 0.13))
+        ctx.drawImage(selo, b.x + b.w - s - 16, b.y + 16, s, s)
+      }
+    } else if (b.p === 'modelo') texto(ctx, b, b.maiusculo ? nome.toUpperCase() : nome)
+    else if (b.p === 'versao') texto(ctx, b, versao)
+    else if (b.p === 'titulo') texto(ctx, b, [nome, versao].filter(Boolean).join(' '))
+    else if (b.p === 'preco')
+      texto(ctx, b, d.precoVenda > 0 ? formatarPreco(d.precoVenda) : 'CONSULTE O VALOR')
+    else if (b.p === 'rotuloPreco') {
+      if (d.precoVenda > 0) texto(ctx, b, b.texto || '')
+    } else if (b.p.startsWith('rotulo')) texto(ctx, b, itens[Number(b.p.slice(6))]?.[0] || '')
+    else if (b.p.startsWith('dado')) texto(ctx, b, itens[Number(b.p.slice(4))]?.[1] || '')
+    else if (b.p === 'aviso') rodape(ctx, b, aviso)
+  }
   ctx.textAlign = 'left'
-  ctx.fillText(titulo, tituloX, top + 8)
-  if (versao) {
-    ajustar(ctx, versao, (t) => `500 ${t}px ${BARLOW}`, tituloW, 32, 18)
-    ctx.fillStyle = COR.cinzaTexto
-    ctx.fillText(versao, tituloX, top + 85)
-  }
-
-  // ---- Foto principal ----
-  const fotoY = top + 138
-  foto(ctx, fotos[0], MARGEM, fotoY, LARGURA, m.fotoH)
-  if (selo) {
-    const s = 130
-    ctx.drawImage(selo, MARGEM + LARGURA - s - 16, fotoY + 16, s, s)
-  }
-
-  // ---- Linha de miniaturas + ficha ----
-  const linhaY = fotoY + m.fotoH + 20
-  const miniW = 221
-  const miniH = 191
-  for (let i = 0; i < 3; i++) {
-    foto(ctx, fotos[i + 1], MARGEM + i * 230, linhaY, miniW, miniH)
-  }
-  const cardX = 742
-  const cardW = 298
-  const cardH = 59
-  cardsDaFicha(d, combustivel).forEach(([rotulo, valor], i) => {
-    const y = linhaY + i * (cardH + 6)
-    ctx.fillStyle = COR.card
-    ctx.fillRect(cardX, y, cardW, cardH)
-    ctx.strokeStyle = COR.borda
-    ctx.lineWidth = 1
-    ctx.strokeRect(cardX + 0.5, y + 0.5, cardW - 1, cardH - 1)
-    ctx.textAlign = 'left'
-    ctx.font = `800 17px ${BARLOW}`
-    ctx.fillStyle = COR.rotulo
-    ctx.fillText(rotulo, cardX + 14, y + 6)
-    ajustar(ctx, valor, (t) => `700 ${t}px ${BARLOW}`, cardW - 28, 27, 16)
-    ctx.fillStyle = COR.branco
-    ctx.fillText(valor, cardX + 14, y + 26)
-  })
-
-  // ---- Preço em faixa diagonal ----
-  const precoY = linhaY + miniH + 27
-  const ph = m.precoH
-  const inclina = Math.round(ph * 0.44)
-  ctx.fillStyle = COR.vermelho
-  poligono(ctx, [
-    [MARGEM + inclina, precoY],
-    [MARGEM + LARGURA, precoY],
-    [MARGEM + LARGURA - inclina, precoY + ph],
-    [MARGEM, precoY + ph],
-  ])
-  ctx.fill()
-  ctx.fillStyle = COR.caixaPreco
-  poligono(ctx, [
-    [MARGEM + inclina + 2, precoY + 3],
-    [MARGEM + LARGURA - 6, precoY + 3],
-    [MARGEM + LARGURA - inclina - 2, precoY + ph - 3],
-    [MARGEM + 6, precoY + ph - 3],
-  ])
-  ctx.fill()
-  ctx.textBaseline = 'middle'
-  const meioPreco = precoY + ph / 2
-  if (d.precoVenda > 0) {
-    const preco = formatarPreco(d.precoVenda)
-    ajustar(ctx, preco, (t) => `800 ${t}px ${BARLOW_COND}`, 640, m.precoFonte, 40)
-    ctx.fillStyle = COR.branco
-    ctx.textAlign = 'center'
-    ctx.fillText(preco, MARGEM + 367, meioPreco + 3)
-    ctx.font = `800 22px ${BARLOW}`
-    ctx.fillStyle = COR.rotulo
-    ctx.fillText('PREÇO DE VENDA', MARGEM + 835, meioPreco)
-  } else {
-    // Sem preço cadastrado: nada é inventado, a faixa chama para o WhatsApp.
-    ajustar(ctx, 'CONSULTE O VALOR', (t) => `800 ${t}px ${BARLOW_COND}`, 800, 70, 30)
-    ctx.fillStyle = COR.branco
-    ctx.textAlign = 'center'
-    ctx.fillText('CONSULTE O VALOR', MARGEM + LARGURA / 2, meioPreco + 3)
-  }
-
-  // ---- Rodapé: botão do WhatsApp com o número + aviso ----
-  const ctaY = precoY + ph + 24
-  const ctaH = 48
-  const ctaTexto = `${CTA_WHATSAPP}  ${WHATSAPP_CLARA_EXIBICAO}`
-  ctx.font = `800 27px ${BARLOW}`
-  const ctaW = Math.min(LARGURA, ctx.measureText(ctaTexto).width + 56)
-  const ctaX = (m.w - ctaW) / 2
-  ctx.fillStyle = COR.caixaPreco
-  ctx.fillRect(ctaX, ctaY, ctaW, ctaH)
-  ctx.strokeStyle = COR.vermelho
-  ctx.lineWidth = 2
-  ctx.strokeRect(ctaX + 1, ctaY + 1, ctaW - 2, ctaH - 2)
-  ctx.fillStyle = COR.branco
-  ctx.textAlign = 'center'
-  ctx.fillText(ctaTexto, m.w / 2, ctaY + ctaH / 2 + 1)
-
-  if (aviso) {
-    ajustar(ctx, aviso, (t) => `500 ${t}px ${BARLOW}`, 984, 25, 16)
-    ctx.fillStyle = COR.cinzaTexto
-    ctx.fillText(aviso, m.w / 2, ctaY + ctaH + 30)
-  }
   ctx.textBaseline = 'alphabetic'
-  ctx.textAlign = 'left'
 }
