@@ -1,4 +1,6 @@
 // Criativos estáticos gerados no CADASTRO do veículo (07/11/2026, pedido da Adriana).
+// Desde 15/12/2026 o Feed (4:5) e o Stories (9:16) usam o layout "Vitrine" (criativo-vitrine.ts,
+// visual do Modelo 01 feito no Magnific); o 1:1 de tráfego pago continua no Padrão.
 // O operador escolhe 4 fotos e clica em "Gerar criativos": o Modelo Padrão é desenhado no
 // navegador (canvas) com os dados do cadastro, em 4:5 (feed), 9:16 (Stories) e 1:1 (guardado
 // para tráfego pago), enviado ao R2 na pasta do veículo e registrado em `veiculo_criativos`.
@@ -16,6 +18,11 @@ import {
   type DadosCriativoPadrao,
   type FormatoPadrao,
 } from '@/lib/criativo-padrao'
+import {
+  MODELO_VITRINE_SLUG,
+  desenharCriativoVitrine,
+  prepararFontesVitrine,
+} from '@/lib/criativo-vitrine'
 
 export const FOTOS_DO_CRIATIVO = 4
 export const ORIGEM_CADASTRO = 'cadastro'
@@ -111,7 +118,7 @@ export async function gerarCriativosDoVeiculo(
       .catch(() => null),
     carregarImagem(SELO_CAUTELAR_URL).catch(() => null),
   ])
-  await prepararFontesPadrao()
+  await Promise.all([prepararFontesPadrao(), prepararFontesVitrine()])
 
   const dados = dadosCriativoDoVeiculo(veiculo)
   const pasta = String(veiculo.placa || veiculo.id)
@@ -119,7 +126,20 @@ export async function gerarCriativosDoVeiculo(
   const enviados: { formato: FormatoPadrao; url: string }[] = []
   for (const formato of FORMATOS_DO_CADASTRO) {
     aoProgredir(`Gerando e enviando o formato ${formato}...`)
-    desenharCriativoPadrao(canvas, formato, imgs, logo, dados, selo, AVISO_RODAPE_CRIATIVO)
+    if (formato === '1:1') {
+      desenharCriativoPadrao(canvas, formato, imgs, logo, dados, selo, AVISO_RODAPE_CRIATIVO)
+    } else {
+      desenharCriativoVitrine(
+        canvas,
+        formato,
+        imgs,
+        logo,
+        dados,
+        selo,
+        AVISO_RODAPE_CRIATIVO,
+        veiculo.combustivel || '',
+      )
+    }
     const blob = await canvasParaJpeg(canvas)
     const caminho = `criativos/${pasta}/${Date.now()}_${formato.replace(':', 'x')}.jpg`
     const { publicUrl } = await uploadToR2(blob, caminho, 'image/jpeg', 'media')
@@ -139,7 +159,7 @@ export async function gerarCriativosDoVeiculo(
   const { error: erroInsert } = await supabase.from('veiculo_criativos').insert(
     enviados.map((e) => ({
       veiculo_id: veiculo.id,
-      template_slug: MODELO_PADRAO_SLUG,
+      template_slug: e.formato === '1:1' ? MODELO_PADRAO_SLUG : MODELO_VITRINE_SLUG,
       foto_origem_url: fotos[0],
       imagem_url: e.url,
       formato: e.formato,
