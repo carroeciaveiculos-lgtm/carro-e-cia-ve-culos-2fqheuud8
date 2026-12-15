@@ -73,11 +73,12 @@ async function publicarOferta(
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     body: '{}',
   })
-  if (!res.ok) return { publicado: false, error: `Publicar: HTTP ${res.status} — ${await res.text()}` }
+  if (!res.ok)
+    return { publicado: false, error: `Publicar: HTTP ${res.status} — ${await res.text()}` }
   return { publicado: true }
 }
 
-Deno.serve(async (req: Request) => {
+const atender = async (req: Request): Promise<Response> => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
 
   const supabase = createClient(
@@ -91,10 +92,13 @@ Deno.serve(async (req: Request) => {
 
     const { token, sellerId, error: tokenError } = await getValidNapistaToken(supabase)
     if (!token || !sellerId) {
-      return new Response(JSON.stringify({ error: tokenError || 'Sem token/sellerId do NaPista' }), {
-        status: 401,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      })
+      return new Response(
+        JSON.stringify({ error: tokenError || 'Sem token/sellerId do NaPista' }),
+        {
+          status: 401,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        },
+      )
     }
 
     const { data: napistaPlataforma } = await supabase
@@ -152,7 +156,10 @@ Deno.serve(async (req: Request) => {
       }
     }
     if (idsCancelados.length > 0) {
-      await supabase.from('estoque_publicacoes').update({ status: 'cancelado' }).in('id', idsCancelados)
+      await supabase
+        .from('estoque_publicacoes')
+        .update({ status: 'cancelado' })
+        .in('id', idsCancelados)
     }
     const idsCanceladosSet = new Set(idsCancelados)
     const pendingPubs = pendingPubsBrutos.filter((pub) => !idsCanceladosSet.has(pub.id))
@@ -183,7 +190,10 @@ Deno.serve(async (req: Request) => {
       if (!mapeamento || mapeamento.status_sincronizacao !== 'mapeado') {
         const msg =
           'Veículo sem mapeamento de catálogo NaPista confirmado (marca/modelo/versão/cor/câmbio/combustível). Publicação bloqueada até mapear — ver aba NaPista em /admin/portais.'
-        await supabase.from('estoque_publicacoes').update({ status: 'error', erro_msg: msg }).eq('id', pub.id)
+        await supabase
+          .from('estoque_publicacoes')
+          .update({ status: 'error', erro_msg: msg })
+          .eq('id', pub.id)
         results.push({ id: pub.id, status: 'error', error: msg })
         continue
       }
@@ -235,7 +245,10 @@ Deno.serve(async (req: Request) => {
             })
           } else {
             const msg = `HTTP ${res.status} — ${JSON.stringify(data)}`
-            await supabase.from('estoque_publicacoes').update({ status: 'error', erro_msg: msg }).eq('id', pub.id)
+            await supabase
+              .from('estoque_publicacoes')
+              .update({ status: 'error', erro_msg: msg })
+              .eq('id', pub.id)
             results.push({ id: pub.id, status: 'error', error: msg })
           }
         } else if ((pub.status === 'pending_update' || pub.status === 'error') && pub.post_id) {
@@ -258,7 +271,10 @@ Deno.serve(async (req: Request) => {
           } else {
             const errText = await res.text()
             const msg = `HTTP ${res.status} — ${errText}`
-            await supabase.from('estoque_publicacoes').update({ status: 'error', erro_msg: msg }).eq('id', pub.id)
+            await supabase
+              .from('estoque_publicacoes')
+              .update({ status: 'error', erro_msg: msg })
+              .eq('id', pub.id)
             results.push({ id: pub.id, status: 'error', error: msg })
           }
         } else if (pub.status === 'pending_close' && pub.post_id) {
@@ -267,7 +283,10 @@ Deno.serve(async (req: Request) => {
             headers: { Authorization: `Bearer ${token}` },
           })
           if (res.ok) {
-            await supabase.from('estoque_publicacoes').update({ status: 'despublicado' }).eq('id', pub.id)
+            await supabase
+              .from('estoque_publicacoes')
+              .update({ status: 'despublicado' })
+              .eq('id', pub.id)
             const { count: outrasPublicadas } = await supabase
               .from('estoque_publicacoes')
               .select('id', { count: 'exact', head: true })
@@ -276,7 +295,10 @@ Deno.serve(async (req: Request) => {
               .eq('status', 'publicado')
               .neq('id', pub.id)
             if (!outrasPublicadas) {
-              await supabase.from('veiculos').update({ publicado_napista: false }).eq('id', veiculo.id)
+              await supabase
+                .from('veiculos')
+                .update({ publicado_napista: false })
+                .eq('id', veiculo.id)
             }
             results.push({ id: pub.id, status: 'closed' })
           } else {
@@ -294,7 +316,13 @@ Deno.serve(async (req: Request) => {
         plataforma_id: napistaPlataforma.id,
         veiculo_id: pendingPubs.find((p) => p.id === r.id)?.veiculo_id,
         acao:
-          r.status === 'created' ? 'create' : r.status === 'updated' ? 'update' : r.status === 'closed' ? 'close' : 'error',
+          r.status === 'created'
+            ? 'create'
+            : r.status === 'updated'
+              ? 'update'
+              : r.status === 'closed'
+                ? 'close'
+                : 'error',
         status: r.status === 'error' ? 'erro' : 'success',
         mensagem: r.error || `NaPista sync ${r.status}`,
         metadata: { offerId: r.offerId },
@@ -311,4 +339,50 @@ Deno.serve(async (req: Request) => {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     })
   }
+}
+
+// ── Batimento (15/12/2026) ─────────────────────────────────────────────────────────────────
+// O robô roda a cada 10 min, mas só escreve no sync_log quando há anúncio para mexer. Para o
+// painel não acusar "parado" com o robô funcionando, cada rodada anota em integracao_batimentos
+// (uma linha por portal, sobrescrita). Sem dado de cliente. Falha aqui nunca derruba a rodada.
+// Fica dentro da pasta da função de propósito: mexer em _shared/ republica todas as functions.
+const PORTAL_BATIMENTO = 'napista'
+
+async function baterPonto(res: Response): Promise<void> {
+  try {
+    const admin = createClient(
+      Deno.env.get('SUPABASE_URL')!,
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
+    )
+    const { data: plataforma } = await admin
+      .from('plataformas')
+      .select('id')
+      .eq('slug', PORTAL_BATIMENTO)
+      .maybeSingle()
+    if (!plataforma?.id) return
+    const ok = res.status < 400
+    const detalhe = ok
+      ? null
+      : `HTTP ${res.status}: ${(
+          await res
+            .clone()
+            .text()
+            .catch(() => '')
+        ).slice(0, 300)}`
+    await admin.from('integracao_batimentos').upsert({
+      plataforma_id: plataforma.id,
+      ultima_execucao: new Date().toISOString(),
+      resultado: ok ? 'ok' : 'erro',
+      detalhe,
+      intervalo_esperado_min: 10,
+    })
+  } catch (e) {
+    console.error('batimento:', e instanceof Error ? e.message : e)
+  }
+}
+
+Deno.serve(async (req: Request) => {
+  const res = await atender(req)
+  if (req.method !== 'OPTIONS') await baterPonto(res)
+  return res
 })

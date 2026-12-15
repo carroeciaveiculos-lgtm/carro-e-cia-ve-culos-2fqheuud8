@@ -55,6 +55,11 @@ export interface ResumoSyncPlataforma {
   sucessos24h: number
   erros24h: number
   avisos24h: number
+  /** Última rodada do robô (integracao_batimentos), mesmo sem nada para mexer. */
+  ultimaRodada: string | null
+  resultadoRodada: string | null
+  detalheRodada: string | null
+  intervaloEsperadoMin: number | null
 }
 
 /**
@@ -72,8 +77,11 @@ export const getResumoSync = async () => {
   if (!plataformas || plataformas.length === 0) return { data: [], error: null }
 
   const desde = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
-  const [recentes, ...ultimos] = await Promise.all([
+  const [recentes, batimentos, ...ultimos] = await Promise.all([
     supabase.from('sync_log').select('plataforma_id, status').gte('created_at', desde).limit(5000),
+    supabase
+      .from('integracao_batimentos' as never)
+      .select('plataforma_id, ultima_execucao, resultado, detalhe, intervalo_esperado_min'),
     ...plataformas.map((p) =>
       supabase
         .from('sync_log')
@@ -86,9 +94,18 @@ export const getResumoSync = async () => {
   ])
   const error = recentes.error || ultimos.find((u) => u.error)?.error || null
   if (error) return { data: null, error }
+  // Se a tabela de batimentos ainda não existir (antes da migration), o painel segue sem ela.
+  const rodadas = (batimentos.error ? [] : (batimentos.data ?? [])) as unknown as {
+    plataforma_id: string
+    ultima_execucao: string
+    resultado: string
+    detalhe: string | null
+    intervalo_esperado_min: number
+  }[]
 
   const linhas: ResumoSyncPlataforma[] = plataformas.map((p, i) => {
     const doPortal = (recentes.data || []).filter((r) => r.plataforma_id === p.id)
+    const rodada = rodadas.find((b) => b.plataforma_id === p.id)
     const conta = (lista: string[]) =>
       doPortal.filter((r) => lista.includes(String(r.status || '').toLowerCase())).length
     return {
@@ -99,6 +116,10 @@ export const getResumoSync = async () => {
       sucessos24h: conta(STATUS_SYNC_OK),
       erros24h: conta(STATUS_SYNC_ERRO),
       avisos24h: conta(STATUS_SYNC_AVISO),
+      ultimaRodada: rodada?.ultima_execucao ?? null,
+      resultadoRodada: rodada?.resultado ?? null,
+      detalheRodada: rodada?.detalhe ?? null,
+      intervaloEsperadoMin: rodada?.intervalo_esperado_min ?? null,
     }
   })
   return { data: linhas, error: null }

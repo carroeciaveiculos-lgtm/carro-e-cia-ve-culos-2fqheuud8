@@ -145,7 +145,7 @@ export default function Dashboard() {
     () =>
       syncSummary
         .filter((s) => {
-          const situacao = situacaoSync(s.ultimaSincronizacao, s.erros24h)
+          const situacao = situacaoSync(s)
           return situacao === 'com_erro' || situacao === 'atrasado'
         })
         .map((s) => s.nome),
@@ -362,7 +362,7 @@ export default function Dashboard() {
             <CardContent>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 {syncSummary.map((s) => {
-                  const situacao = situacaoSync(s.ultimaSincronizacao, s.erros24h)
+                  const situacao = situacaoSync(s)
                   const estilo = {
                     ok: 'border-slate-100 bg-slate-50',
                     com_erro: 'border-red-200 bg-red-50',
@@ -385,9 +385,24 @@ export default function Dashboard() {
                             ? `Última: ${lerDataBanco(s.ultimaSincronizacao)?.toLocaleString('pt-BR')}`
                             : 'Sem sincronizações registradas'}
                         </p>
+                        {s.ultimaRodada && (
+                          <p className="text-[11px] text-slate-500">
+                            Robô conferiu: {lerDataBanco(s.ultimaRodada)?.toLocaleString('pt-BR')}
+                          </p>
+                        )}
                         {situacao === 'atrasado' && (
                           <p className="text-[11px] font-medium text-amber-700">
-                            Sem sincronizar há mais de 48 h
+                            {s.ultimaRodada
+                              ? 'O robô parou de rodar'
+                              : 'Sem sincronizar há mais de 48 h'}
+                          </p>
+                        )}
+                        {s.resultadoRodada === 'erro' && s.detalheRodada && (
+                          <p
+                            className="text-[11px] font-medium text-red-700 truncate"
+                            title={s.detalheRodada}
+                          >
+                            Última rodada com erro
                           </p>
                         )}
                       </div>

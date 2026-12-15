@@ -19,6 +19,8 @@ import {
 //   ensaio            monta e valida SEM enviar nada (não lê o token, não grava)  {veiculo_ids?, checar_fotos?}
 //   saldo             lê plano e vagas na OLX (somente leitura)
 //   status            consulta o status das importações e atualiza olx_anuncios (leitura na OLX)
+//   conferencia_diaria  (cron diário) status + conta carros fora do estoque ainda anunciados;
+//                     grava sync_log e integracao_batimentos. Não muda nada na OLX.
 //   publicar | remover  MUDAM a OLX: exigem confirmar:true e veiculo_ids explícitos (máx. 5 por envio
 //                     na fase de teste); publicar só envia o que passou no ensaio e confere as vagas
 // Plano da loja: Plus Empresa, 30 anúncios (LIMITE_PLANO). Ordem do lote: mais novo no estoque primeiro.
@@ -166,15 +168,120 @@ async function montarLote(admin: Admin, ids: string[], checarFotos: boolean) {
 const OLX = 'https://apps.olx.com.br/autoupload'
 const UA = 'Mozilla/5.0 (compatible; CarroECiaSync/1.0)'
 
-const registrar = (
+// id da OLX em plataformas (o painel lê o sync_log por plataforma_id). Guardado por execução.
+let idPlataformaOlx: string | null | undefined
+async function plataformaOlx(admin: Admin): Promise<string | null> {
+  if (idPlataformaOlx !== undefined) return idPlataformaOlx
+  const { data } = await admin.from('plataformas').select('id').eq('slug', 'olx').maybeSingle()
+  idPlataformaOlx = (data?.id as string | undefined) ?? null
+  return idPlataformaOlx
+}
+
+// 15/12/2026: além do logs_integracao, anota no sync_log (o registro que o painel inicial e a
+// tela Portais leem). Antes a OLX trabalhava e o painel mostrava "parada" desde julho.
+const registrar = async (
   admin: Admin,
   veiculo_id: string | null,
   status: 'sucesso' | 'error',
   dados: Record<string, unknown>,
-) =>
-  admin
+) => {
+  await admin
     .from('logs_integracao')
     .insert({ veiculo_id, portal: 'olx_sync', status, payload_erro: dados })
+  const plataforma_id = await plataformaOlx(admin)
+  if (!plataforma_id) return
+  const etapa = String(dados.etapa ?? 'olx')
+  const erro = dados.erro ?? dados.statusMessage ?? null
+  await admin.from('sync_log').insert({
+    plataforma_id,
+    veiculo_id,
+    acao: etapa,
+    status: status === 'sucesso' ? 'success' : 'erro',
+    mensagem:
+      status === 'sucesso'
+        ? `OLX ${etapa}${dados.olx ? `: ${dados.olx}` : ''}`
+        : `OLX ${etapa}: ${String(erro ?? 'erro').slice(0, 300)}`,
+    metadata: { origem: 'olx-sync', olx: dados.olx ?? null, list_id: dados.list_id ?? null },
+  })
+}
+
+// Batimento da conferência diária (ver migration 20261215213000). Sem dado de cliente.
+async function baterPontoOlx(admin: Admin, ok: boolean, detalhe: string | null) {
+  const plataforma_id = await plataformaOlx(admin)
+  if (!plataforma_id) return
+  await admin.from('integracao_batimentos').upsert({
+    plataforma_id,
+    ultima_execucao: new Date().toISOString(),
+    resultado: ok ? 'ok' : 'erro',
+    detalhe: detalhe ? detalhe.slice(0, 300) : null,
+    intervalo_esperado_min: 1440,
+  })
+}
+
+// ── Conferência diária (cron 09:00 de Brasília, autorizada pela Dryka em 15/12/2026) ──
+// 1) consulta na OLX o status dos anúncios ainda pendentes/enviados (mesma ação "status");
+// 2) conta carros que saíram do estoque e continuam anunciados na OLX. NÃO remove nada:
+//    remover muda a OLX e continua sendo decisão de alguém no painel;
+// 3) grava um resumo no sync_log e o batimento.
+async function conferenciaDiaria(admin: Admin): Promise<Response> {
+  const respStatus = await acaoOlx(admin, { action: 'status' })
+  const st = (await respStatus.json().catch(() => ({}))) as {
+    ok?: boolean
+    reconectar?: boolean
+    error?: string
+    veiculos?: unknown[]
+  }
+  const consultou = respStatus.ok && st.ok === true
+
+  const { data: anunciados } = await admin
+    .from('olx_anuncios')
+    .select('veiculo_id')
+    .in('status', ['aceito', 'enviado'])
+  const ids = (anunciados ?? []).map((a) => a.veiculo_id as string)
+  let foraDoEstoque: string[] = []
+  if (ids.length) {
+    const { data: veics } = await admin
+      .from('veiculos')
+      .select('id, status')
+      .in('id', ids)
+      .neq('status', 'disponivel')
+    foraDoEstoque = (veics ?? []).map((v) => v.id as string)
+  }
+
+  const problema = !consultou
+    ? st.reconectar
+      ? 'A OLX recusou o token: reconecte a OLX em /admin/portais.'
+      : `Não consegui consultar a OLX: ${st.error ?? `HTTP ${respStatus.status}`}`
+    : null
+  const plataforma_id = await plataformaOlx(admin)
+  if (plataforma_id) {
+    await admin.from('sync_log').insert({
+      plataforma_id,
+      veiculo_id: null,
+      acao: 'conferencia_diaria',
+      status: problema ? 'erro' : foraDoEstoque.length ? 'warning' : 'success',
+      mensagem:
+        problema ??
+        (foraDoEstoque.length
+          ? `${foraDoEstoque.length} carro(s) fora do estoque ainda anunciado(s) na OLX. Remova em /admin/portais.`
+          : `Conferência diária ok: ${ids.length} anúncio(s) na OLX, todos de carros disponíveis.`),
+      metadata: {
+        origem: 'olx-sync',
+        anuncios: ids.length,
+        consultados: st.veiculos?.length ?? 0,
+        fora_do_estoque: foraDoEstoque,
+      },
+    })
+  }
+  await baterPontoOlx(admin, !problema, problema)
+  return json({
+    ok: !problema,
+    anuncios: ids.length,
+    consultados: st.veiculos?.length ?? 0,
+    fora_do_estoque: foraDoEstoque.length,
+    problema,
+  })
+}
 
 const reconectar = () =>
   json({
@@ -619,6 +726,8 @@ Deno.serve(async (req: Request) => {
         throw e
       }
     }
+
+    if (body?.action === 'conferencia_diaria') return await conferenciaDiaria(admin)
 
     if (['saldo', 'publicar', 'status', 'remover'].includes(body?.action))
       return await acaoOlx(admin, body)

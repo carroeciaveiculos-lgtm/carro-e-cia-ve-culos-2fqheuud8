@@ -107,11 +107,28 @@ export const createLead = async (
     return { data, error }
   }
 
-  const { data, error } = await supabase
-    .from('leads')
-    .insert([lead as any])
-    .select()
-    .single()
+  // 15/12/2026: visitante do site (sem login) pode GRAVAR lead, mas não pode LER a tabela de
+  // leads (regra de acesso por cargo). Gravar pedindo a linha de volta (.select()) dava
+  // "new row violates row-level security policy" e o formulário da home e o /contato perdiam o
+  // lead. Teste no banco em 15/12, desfeito no fim: com retorno = erro 42501; sem retorno = ok.
+  // Agora o id nasce aqui no navegador e a gravação não pede nada de volta.
+  const { data: sessao } = await supabase.auth.getSession()
+  let data: (typeof lead & { id: string }) | null = null
+  let error: { message: string } | null = null
+  if (sessao.session) {
+    const r = await supabase
+      .from('leads')
+      .insert([lead as any])
+      .select()
+      .single()
+    data = r.data as typeof data
+    error = r.error
+  } else {
+    const novo = { ...lead, id: lead.id || crypto.randomUUID() }
+    const r = await supabase.from('leads').insert([novo as any])
+    data = r.error ? null : novo
+    error = r.error
+  }
 
   if (data && !error) {
     // Alerta interno

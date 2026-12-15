@@ -8,6 +8,7 @@ import {
   ChevronUp,
   Clock,
   Link2,
+  Megaphone,
   RefreshCw,
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -24,6 +25,7 @@ import {
 import {
   getDadosListaDoDia,
   getFechadosSemCarro,
+  getForaDoEstoqueNaOlx,
   type DadosListaDoDia,
 } from '@/services/lista-do-dia'
 
@@ -163,6 +165,7 @@ export function MinhaListaDeHoje({
 }: Props) {
   const [dados, setDados] = useState<DadosListaDoDia | null>(null)
   const [fechadosSemCarro, setFechadosSemCarro] = useState<number | null>(null)
+  const [foraDoEstoqueOlx, setForaDoEstoqueOlx] = useState<number | null>(null)
   const [carregando, setCarregando] = useState(true)
   const [falhou, setFalhou] = useState(false)
   const [agora, setAgora] = useState(() => new Date())
@@ -172,15 +175,17 @@ export function MinhaListaDeHoje({
     const carregar = async () => {
       setCarregando(true)
       const momento = new Date()
-      const [r, f] = await Promise.all([
+      const [r, f, o] = await Promise.all([
         getDadosListaDoDia(momento),
         ehGestao ? getFechadosSemCarro() : Promise.resolve({ data: null, error: null }),
+        ehGestao ? getForaDoEstoqueNaOlx() : Promise.resolve({ data: null, error: null }),
       ])
       if (!ativo) return
       setAgora(momento)
-      setFalhou(Boolean(r.error || f.error))
+      setFalhou(Boolean(r.error || f.error || o.error))
       if (!r.error) setDados(r.data)
       if (!f.error) setFechadosSemCarro(f.data)
+      if (!o.error) setForaDoEstoqueOlx(o.data)
       setCarregando(false)
     }
     void carregar()
@@ -208,7 +213,7 @@ export function MinhaListaDeHoje({
     semClara.length +
     semResposta.length +
     visitas.length +
-    (ehGestao ? pendenciasVenda + portaisComProblema.length : 0)
+    (ehGestao ? pendenciasVenda + portaisComProblema.length + (foraDoEstoqueOlx ?? 0) : 0)
 
   return (
     <Card className="border-slate-200 shadow-sm">
@@ -294,7 +299,7 @@ export function MinhaListaDeHoje({
                 <LinhaTarefa
                   icone={<RefreshCw className="w-5 h-5" />}
                   titulo="Portais com erro ou parados"
-                  explicacao="Erro nas últimas 24 h ou mais de 48 h sem sincronizar."
+                  explicacao="Erro nas últimas 24 h ou o robô do portal parou de rodar."
                   total={portaisComProblema.length}
                   cor="laranja"
                 >
@@ -303,6 +308,23 @@ export function MinhaListaDeHoje({
                     <Link to="/admin/portais" className="text-blue-600 hover:underline">
                       Abrir Portais
                     </Link>
+                  </p>
+                </LinhaTarefa>
+              )}
+              {ehGestao && (
+                <LinhaTarefa
+                  icone={<Megaphone className="w-5 h-5" />}
+                  titulo="Vendidos ainda anunciados na OLX"
+                  explicacao="Carro que saiu do estoque e continua no ar na OLX. A OLX não tira sozinha."
+                  total={foraDoEstoqueOlx ?? 0}
+                  cor="vermelho"
+                >
+                  <p className="text-xs text-slate-600">
+                    Remova o anúncio em{' '}
+                    <Link to="/admin/portais" className="text-blue-600 hover:underline">
+                      Portais
+                    </Link>
+                    .
                   </p>
                 </LinhaTarefa>
               )}

@@ -240,15 +240,37 @@ export const STATUS_SYNC_OK = ['success', 'sucesso']
 export const STATUS_SYNC_ERRO = ['erro', 'error']
 export const STATUS_SYNC_AVISO = ['warning']
 const SYNC_ATRASADO_MS = 48 * 60 * 60 * 1000
+/** Com batimento: "parado" depois de 3 rodadas perdidas, nunca menos de 1 hora. */
+const RODADAS_PERDIDAS = 3
+const MIN_ATRASO_RODADA_MS = 60 * 60 * 1000
 
-export function situacaoSync(
-  ultima: string | null,
-  erros24h: number,
-  agora: Date = new Date(),
-): SituacaoSync {
-  const d = lerDataBanco(ultima)
+export interface SituacaoSyncEntrada {
+  /** Último registro no sync_log (só existe quando houve anúncio para mexer). */
+  ultimaSincronizacao: string | null
+  erros24h: number
+  /** Última rodada do robô (integracao_batimentos), mesmo sem nada para mexer. */
+  ultimaRodada?: string | null
+  resultadoRodada?: string | null
+  intervaloEsperadoMin?: number | null
+}
+
+/**
+ * Situação de um portal no painel. Desde 15/12/2026 o robô anota cada rodada
+ * (integracao_batimentos): com essa anotação, "atrasado" quer dizer que o robô parou de rodar,
+ * e não que ficou sem anúncio para mexer. Sem anotação, vale a regra antiga das 48 h.
+ */
+export function situacaoSync(s: SituacaoSyncEntrada, agora: Date = new Date()): SituacaoSync {
+  const rodada = lerDataBanco(s.ultimaRodada ?? null)
+  if (rodada) {
+    const intervaloMs = Math.max(1, s.intervaloEsperadoMin ?? 10) * 60 * 1000
+    const limite = Math.max(RODADAS_PERDIDAS * intervaloMs, MIN_ATRASO_RODADA_MS)
+    if (agora.getTime() - rodada.getTime() > limite) return 'atrasado'
+    if (s.resultadoRodada === 'erro' || s.erros24h > 0) return 'com_erro'
+    return 'ok'
+  }
+  const d = lerDataBanco(s.ultimaSincronizacao)
   if (!d) return 'nunca'
   if (agora.getTime() - d.getTime() > SYNC_ATRASADO_MS) return 'atrasado'
-  if (erros24h > 0) return 'com_erro'
+  if (s.erros24h > 0) return 'com_erro'
   return 'ok'
 }

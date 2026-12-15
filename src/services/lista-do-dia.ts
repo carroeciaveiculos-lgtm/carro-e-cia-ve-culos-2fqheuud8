@@ -138,3 +138,28 @@ export const getFechadosSemCarro = async () => {
     .is('veiculo_id', null)
   return { data: count ?? 0, error }
 }
+
+/**
+ * Carros que saíram do estoque (vendido, devolvido...) e continuam anunciados na OLX
+ * (15/12/2026). A OLX não tem robô que tire o anúncio sozinho: alguém precisa remover em Portais.
+ * Só conta: não baixa placa, nome nem nada do cliente.
+ */
+export const getForaDoEstoqueNaOlx = async () => {
+  // olx_anuncios ainda não está nos tipos gerados do Supabase.
+  const { data: anuncios, error } = (await supabase
+    .from('olx_anuncios' as never)
+    .select('veiculo_id')
+    .in('status', ['aceito', 'enviado'])) as unknown as {
+    data: { veiculo_id: string }[] | null
+    error: { message: string } | null
+  }
+  if (error) return { data: null, error }
+  const ids = (anuncios ?? []).map((a) => a.veiculo_id)
+  if (!ids.length) return { data: 0, error: null }
+  const { count, error: erroVeic } = await supabase
+    .from('veiculos')
+    .select('id', { count: 'exact', head: true })
+    .in('id', ids)
+    .neq('status', 'disponivel')
+  return { data: count ?? 0, error: erroVeic }
+}
