@@ -1,11 +1,12 @@
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts'
 import { createClient } from 'jsr:@supabase/supabase-js@2'
+import { isInternalRequestAuthorized } from '../_shared/internal-auth.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
   'Access-Control-Allow-Headers':
-    'authorization, x-client-info, x-supabase-client-platform, apikey, content-type',
+    'authorization, x-client-info, x-supabase-client-platform, apikey, content-type, x-internal-secret',
 }
 
 const WHATSAPP_WABA_ID = Deno.env.get('WHATSAPP_WABA_ID') || '1530053735172401'
@@ -35,33 +36,39 @@ Deno.serve(async (req: Request) => {
     const anonKey = Deno.env.get('SUPABASE_ANON_KEY')!
     const authHeader = req.headers.get('Authorization') ?? ''
 
-    const callerClient = createClient(supabaseUrl, anonKey, {
-      global: { headers: { Authorization: authHeader } },
-    })
-    const {
-      data: { user: caller },
-    } = await callerClient.auth.getUser()
-    if (!caller) return jsonResponse({ error: 'Não autenticado' }, 401)
-
     const admin = createClient(supabaseUrl, serviceRoleKey)
 
-    const { data: callerRow } = await admin
-      .from('usuarios')
-      .select('nivel')
-      .eq('id', caller.id)
-      .single()
-    if (!callerRow || callerRow.nivel === 'bloqueado') {
-      return jsonResponse({ error: 'Sem permissão' }, 403)
-    }
-    if (callerRow.nivel !== 'admin_master') {
-      const { data: setorRow } = await admin
-        .from('usuario_setores')
-        .select('setor_id, setores!inner(nome)')
-        .eq('usuario_id', caller.id)
-        .eq('setores.nome', 'Marketing')
-        .maybeSingle()
-      if (!setorRow) {
-        return jsonResponse({ error: 'Apenas o setor Marketing pode criar template' }, 403)
+    // 15/12/2026 (Dryka: "pode criar e enviar à Meta"): além do botão do painel (login de
+    // admin/Marketing), aceita chamada interna com x-internal-secret, para o suporte técnico
+    // enviar modelos pedidos por ela sem precisar entrar com a senha dela. O segredo só existe
+    // no cofre do banco e nas funções; o navegador nunca o vê.
+    if (!isInternalRequestAuthorized(req)) {
+      const callerClient = createClient(supabaseUrl, anonKey, {
+        global: { headers: { Authorization: authHeader } },
+      })
+      const {
+        data: { user: caller },
+      } = await callerClient.auth.getUser()
+      if (!caller) return jsonResponse({ error: 'Não autenticado' }, 401)
+
+      const { data: callerRow } = await admin
+        .from('usuarios')
+        .select('nivel')
+        .eq('id', caller.id)
+        .single()
+      if (!callerRow || callerRow.nivel === 'bloqueado') {
+        return jsonResponse({ error: 'Sem permissão' }, 403)
+      }
+      if (callerRow.nivel !== 'admin_master') {
+        const { data: setorRow } = await admin
+          .from('usuario_setores')
+          .select('setor_id, setores!inner(nome)')
+          .eq('usuario_id', caller.id)
+          .eq('setores.nome', 'Marketing')
+          .maybeSingle()
+        if (!setorRow) {
+          return jsonResponse({ error: 'Apenas o setor Marketing pode criar template' }, 403)
+        }
       }
     }
 
