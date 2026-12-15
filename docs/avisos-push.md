@@ -21,7 +21,7 @@ Quem recebe: colaboradores ativos com nível `admin_master` ou `gerente`, mais o
 | Botões Ativar / Enviar teste / Desligar                         | `src/components/admin/AvisosPushAparelho.tsx` (dentro do sino)                              |
 | Chamadas do navegador                                           | `src/services/push-avisos.ts`                                                               |
 | Aparelhos inscritos (RLS: cada um vê só os seus; grava via RPC) | migration `20261214145341_push_inscricoes.sql`                                              |
-| Gatilho "lead novo → push"                                      | migration `20261213150100_push_lead_novo_gatilho.sql` (**aplicar por último**)              |
+| Gatilho "lead novo → push"                                      | migration `20261215183514_push_lead_novo_gatilho.sql` (aplicada 15/12/2026)              |
 | Envio                                                           | Edge Function `push-avisos` (`npm:web-push@3.6.7`), `verify_jwt = false` + checagem interna |
 
 A chave pública VAPID é entregue pela função (`{acao:'chave'}`), **não** por variável `VITE_*` — de propósito,
@@ -36,7 +36,7 @@ para não mexer no `deploy.yml` (incidente da tela branca de 04/10/2026).
 3. Ensaio: `{lead_id, dry_run:true}` com `x-internal-secret` → 200 com o texto; sem segredo e sem sessão → 401.
 4. No iPhone (iOS 16.4+): Safari → `/admin/login` → Compartilhar → Adicionar à Tela de Início → abrir pelo ícone →
    entrar → sino → Ativar → Enviar teste. No computador: sino → Ativar → Enviar teste.
-5. Só então aplicar `20261213150100_push_lead_novo_gatilho.sql`.
+5. Só então aplicar `20261215183514_push_lead_novo_gatilho.sql` (feito em 15/12/2026, 18:35 UTC).
 
 ## Regras das plataformas (fontes oficiais)
 
