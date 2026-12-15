@@ -1,0 +1,22 @@
+-- 15/12/2026: Central de Ajuda acompanha (1) a tela inicial do painel corrigida
+-- (PR #158: período, vendas = veículos vendidos, conversão = leads fechados) e
+-- (2) o "Venda fechada" que agora pede o carro vendido e a lista de vendas
+-- antigas para ligar aos leads. Só textos; não repete se já existir.
+
+insert into public.ajuda_conteudos (titulo, setor_id, categoria, caminho, o_que_e, para_que_serve, quando_utilizar, como_utilizar, dependencias)
+select
+  'Ler o painel inicial (Visão Executiva)',
+  '308efc6e-5db3-4cc9-83e3-e39ecdccd5e1',
+  'Geral',
+  'Primeira tela depois do login (/admin)',
+  'A tela inicial do painel, com os números do dia a dia: leads esperando atendimento, leads em atendimento, vendas do período, estoque, sincronização com os portais, leads por origem e conversão.',
+  'Ver em poucos segundos como estão os leads, as vendas e o estoque, sem abrir cada tela.',
+  'Ao começar o dia, e sempre que quiser conferir o resultado da semana ou do mês.',
+  E'1. No topo, em "Período", escolha Hoje, Últimos 7 dias, Mês atual (o padrão ao abrir), Últimos 90 dias ou Desde o início. O botão de setas ao lado atualiza os números.\n2. "Leads Pendentes (agora)": leads na etapa Novo, sem atendimento. Embaixo aparece quantos estão esperando há mais de 24 horas. Não depende do período.\n3. "Em Atendimento (agora)": leads em Em contato ou Agendamento. Não depende do período.\n4. "Vendas": quantos CARROS foram marcados como vendidos no Estoque dentro do período. Embaixo, quantos LEADS foram marcados como "Venda fechada" no período (a data usada é a da última alteração do lead, por isso é aproximada).\n5. "Estoque Ativo": carros disponíveis agora.\n6. "Sincronizações com Portais": cada portal mostra a última sincronização e os sucessos (verde), avisos (amarelo) e erros (vermelho) das últimas 24 horas. Cartão amarelo = o portal não sincroniza há mais de 48 horas; vermelho = teve erro nas últimas 24 horas. "Ver log completo" abre a tela Portais.\n7. "Leads por Origem": leads recebidos no período, por canal (Facebook Ads, NaPista, Webmotors, Site…). Inclui o histórico importado do Skalo e deixa de fora os leads marcados como duplicados.\n8. "Conversão": dos leads recebidos no período, quantos por cento já estão em "Venda fechada".\n9. Avisos de estoque aparecem embaixo quando há carro sem foto, parado há mais de 30 dias (pela data de entrada no estoque) ou vendido sem data de venda.\n10. Administradores e gerentes veem o link "Ligar vendas antigas aos leads" (veja o artigo "Registrar venda fechada ou lead perdido (e o motivo)").\n11. "Exportar CSV" baixa os números do período escolhido (abre no Excel com acentos). "Exportar PDF" imprime a tela.\nSe aparecer a faixa vermelha "Não foi possível carregar", clique no botão de atualizar; se continuar, avise o setor de Desenvolvimento e TI.',
+  'Login no painel. O operador vê nos números só os leads atribuídos a ele; administradores e gerentes veem todos.'
+where not exists (select 1 from public.ajuda_conteudos where titulo = 'Ler o painel inicial (Visão Executiva)');
+
+update public.ajuda_conteudos
+set como_utilizar = como_utilizar || E'\n\nEscolher o carro vendido (desde 15/12/2026):\n1. Ao clicar em "Venda Fechada", trocar a etapa para Venda fechada ou arrastar o cartão para essa coluna, abre a janela "Qual carro foi vendido?".\n2. Busque pela marca, modelo, ano ou placa. A lista mostra os carros "No estoque" e os "Já marcados como vendidos (últimos 60 dias)". O carro que já estava ligado ao lead vem marcado.\n3. Clique no carro e em "Confirmar venda". Se o carro estava no estoque, ele é marcado como vendido na hora: sai do site e dos portais, igual ao botão "Vender" do Estoque. Se o cliente desistir, use "Desfazer venda" no Estoque.\n4. Se a venda não foi de um carro do estoque (ex.: consórcio, seguro), clique em "Fechar sem carro do estoque".\n5. "Cancelar" não muda nada: o lead continua na etapa em que estava.\n\nLigar vendas antigas aos leads (administradores e gerentes):\n1. Na tela inicial do painel (/admin), clique em "Ligar vendas antigas aos leads".\n2. A janela sugere pares entre carros vendidos e leads fechados que citam o mesmo modelo no "veículo de interesse", com as datas e se o lead é o único candidato.\n3. Confira cada par. "Confirmar" grava o carro no lead (o carro já está vendido; nada mais muda). "Não é este" só esconde a sugestão até fechar a janela.'
+where titulo = 'Registrar venda fechada ou lead perdido (e o motivo)'
+  and como_utilizar not like '%Escolher o carro vendido (desde 15/12/2026)%';

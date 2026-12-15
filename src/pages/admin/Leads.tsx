@@ -47,6 +47,7 @@ import { ConversationPanel } from '@/components/admin/leads/ConversationPanel'
 import { Sheet, SheetContent, SheetTitle, SheetDescription } from '@/components/ui/sheet'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { MotivoPerdaModal } from '@/components/admin/leads/MotivoPerdaModal'
+import { VendaFechadaModal } from '@/components/admin/leads/VendaFechadaModal'
 import { LeadFormModal } from '@/components/admin/leads/LeadFormModal'
 import { LeadManagementPanel } from '@/components/admin/leads/LeadManagementPanel'
 import { getOriginIcon } from '@/lib/lead-origin'
@@ -130,6 +131,7 @@ export default function AdminLeads() {
   const [agendamentosMap, setAgendamentosMap] = useState<Record<string, any>>({})
 
   const [leadIdPendenteMotivo, setLeadIdPendenteMotivo] = useState<string | null>(null)
+  const [leadIdPendenteVenda, setLeadIdPendenteVenda] = useState<string | null>(null)
 
   // Link vindo do Conversador ("Abrir no pipeline"): /admin/crm?lead_id=<id> já abre o lead.
   // Roda uma vez só, depois que os leads carregam.
@@ -696,6 +698,23 @@ export default function AdminLeads() {
         }}
       />
 
+      <VendaFechadaModal
+        leadId={leadIdPendenteVenda}
+        veiculoSugeridoId={leads.find((l) => l.id === leadIdPendenteVenda)?.veiculo_id}
+        onCancel={() => setLeadIdPendenteVenda(null)}
+        onConcluido={(veiculoId) => {
+          const leadId = leadIdPendenteVenda
+          setLeads((prev) =>
+            prev.map((l) =>
+              l.id === leadId
+                ? { ...l, status: 'fechado', ...(veiculoId ? { veiculo_id: veiculoId } : {}) }
+                : l,
+            ),
+          )
+          setLeadIdPendenteVenda(null)
+        }}
+      />
+
       {selecionando && !selectedLead && (
         <BarraSelecao
           ids={[...selecionados]}
@@ -732,6 +751,13 @@ export default function AdminLeads() {
               // 15/09/2026) -- ver MotivoPerdaModal. Cancelar não move o card.
               if (status === 'perdido') {
                 setLeadIdPendenteMotivo(leadId)
+                return
+              }
+              // "Venda fechada" pede o carro vendido (15/12/2026); o modal grava.
+              if (status === 'fechado') {
+                if (leads.find((l) => l.id === leadId)?.status !== 'fechado') {
+                  setLeadIdPendenteVenda(leadId)
+                }
                 return
               }
               setLeads((prev) => prev.map((l) => (l.id === leadId ? { ...l, status } : l)))

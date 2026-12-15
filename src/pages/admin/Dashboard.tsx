@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '@/hooks/use-auth'
+import { usePermissoes } from '@/hooks/use-permissoes'
+import { ParesVendasAntigasDialog } from '@/components/admin/vendas/ParesVendasAntigasDialog'
 import { supabase } from '@/lib/supabase/client'
 import { ModuleCard } from '@/components/admin/ModuleCard'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -82,6 +84,8 @@ export default function Dashboard() {
   const [userName, setUserName] = useState('')
   const [userModules, setUserModules] = useState<string[]>([])
   const [periodo, setPeriodo] = useState<PeriodoDashboard>(PERIODO_PADRAO)
+  const { podeAtribuir: ehGestao } = usePermissoes()
+  const [paresAbertos, setParesAbertos] = useState(false)
 
   // Linhas brutas (buscadas uma vez); os números saem delas conforme o período.
   const [leads, setLeads] = useState<LeadDashboard[] | null>(null)
@@ -518,6 +522,18 @@ export default function Dashboard() {
             Acessar
           </button>
         </div>
+
+        {ehGestao && (
+          <div className="flex justify-end print:hidden -mt-4">
+            <button
+              onClick={() => setParesAbertos(true)}
+              className="text-xs text-blue-600 hover:underline font-medium"
+            >
+              Ligar vendas antigas aos leads →
+            </button>
+            <ParesVendasAntigasDialog open={paresAbertos} onOpenChange={setParesAbertos} />
+          </div>
+        )}
 
         {/* Alertas de Qualidade de Estoque */}
         {me && (me.semFoto > 0 || me.parados30d > 0 || me.vendidosSemData > 0) && (
