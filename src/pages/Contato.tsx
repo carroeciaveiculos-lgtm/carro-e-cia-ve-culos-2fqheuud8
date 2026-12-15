@@ -14,7 +14,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Card } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { getWhatsAppLink } from '@/lib/whatsapp'
-import { DEFAULT_BRAND } from '@/lib/brand'
+import { DEFAULT_BRAND, contatoPublicoDaEquipe } from '@/lib/brand'
 import { Phone, Mail, MessageCircle, MapPin, Clock, Instagram, Facebook } from 'lucide-react'
 import { useState } from 'react'
 import { useToast } from '@/hooks/use-toast'
@@ -148,12 +148,25 @@ export default function Contato() {
                 <h3 className="font-bold text-lg text-primary mb-1">{member.name}</h3>
                 <p className="text-sm text-muted-foreground mb-4">{member.role}</p>
                 <ul className="space-y-3 text-sm">
-                  <li className="flex items-center gap-2">
-                    <MessageCircle className="w-4 h-4 text-[#25D366]" />{' '}
-                    <a href={`https://wa.me/${member.whatsapp}`} className="hover:underline">
-                      {member.whatsappDisplay}
-                    </a>
-                  </li>
+                  {(() => {
+                    const contato = contatoPublicoDaEquipe(member.whatsapp)
+                    if (contato.tipo === 'nenhum') return null
+                    return contato.tipo === 'ligacao' ? (
+                      <li className="flex items-center gap-2">
+                        <Phone className="w-4 h-4" />{' '}
+                        <a href={`tel:+${contato.numero}`} className="hover:underline">
+                          {member.whatsappDisplay} (ligação)
+                        </a>
+                      </li>
+                    ) : (
+                      <li className="flex items-center gap-2">
+                        <MessageCircle className="w-4 h-4 text-[#25D366]" />{' '}
+                        <a href={`https://wa.me/${contato.numero}`} className="hover:underline">
+                          {member.whatsappDisplay}
+                        </a>
+                      </li>
+                    )
+                  })()}
                   {member.email && (
                     <li className="flex items-center gap-2">
                       <Mail className="w-4 h-4" /> {member.email}
