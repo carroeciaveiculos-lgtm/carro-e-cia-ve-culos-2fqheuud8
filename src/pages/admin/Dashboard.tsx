@@ -1,23 +1,29 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '@/hooks/use-auth'
 import { supabase } from '@/lib/supabase/client'
 import { ModuleCard } from '@/components/admin/ModuleCard'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart'
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid } from 'recharts'
 import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  PieChart,
-  Pie,
-  Cell,
-} from 'recharts'
-import { buscarTodasAsPaginas } from '@/services/leads'
+  getLeadsParaDashboard,
+  getPaginasPublicadas,
+  getResumoSync,
+  getVeiculosParaDashboard,
+  type ResumoSyncPlataforma,
+} from '@/services/dashboard'
+import {
+  PERIODOS,
+  PERIODO_PADRAO,
+  calcularMetricasEstoque,
+  calcularMetricasLeads,
+  lerDataBanco,
+  situacaoSync,
+  type LeadDashboard,
+  type PeriodoDashboard,
+  type VeiculoDashboard,
+} from '@/lib/dashboard-metricas'
 import {
   Car,
   Target,
@@ -75,73 +81,35 @@ export default function Dashboard() {
   const navigate = useNavigate()
   const [userName, setUserName] = useState('')
   const [userModules, setUserModules] = useState<string[]>([])
+  const [periodo, setPeriodo] = useState<PeriodoDashboard>(PERIODO_PADRAO)
 
-  const [metrics, setMetrics] = useState({
-    leadsPendentes: 0,
-    leadsAndamento: 0,
-    leadsConvertidos: 0,
-    estoqueTotal: 0,
-    estoqueSemFoto: 0,
-    estoqueParado: 0,
-    totalLeads: 0,
-    pagesPublished: 0,
-  })
+  // Linhas brutas (buscadas uma vez); os números saem delas conforme o período.
+  const [leads, setLeads] = useState<LeadDashboard[] | null>(null)
+  const [veiculos, setVeiculos] = useState<VeiculoDashboard[] | null>(null)
+  const [pagesPublished, setPagesPublished] = useState(0)
+  const [syncSummary, setSyncSummary] = useState<ResumoSyncPlataforma[]>([])
+  const [carregando, setCarregando] = useState(true)
+  const [falhas, setFalhas] = useState<string[]>([])
 
-  const [funnelData, setFunnelData] = useState<any[]>([])
-
-  interface SyncSummaryRow {
-    platform: string
-    nome: string
-    cor: string | null
-    ultimaSincronizacao: string | null
-    sucessos24h: number
-    erros24h: number
-  }
-  const [syncSummary, setSyncSummary] = useState<SyncSummaryRow[]>([])
-
-  const loadSyncSummary = async () => {
-    // Últimas sincronizações por plataforma (12/08/2026) — mesma fonte
-    // (sync_log) usada no log em acordeão da tela Portais.
-    const { data: plataformas } = await supabase
-      .from('plataformas')
-      .select('id, slug, nome, cor')
-      .eq('ativo', true)
-    if (!plataformas || plataformas.length === 0) return
-
-    const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
-    const rows: SyncSummaryRow[] = []
-    for (const p of plataformas) {
-      const [{ data: ultimo }, { count: sucessos }, { count: erros }] = await Promise.all([
-        supabase
-          .from('sync_log')
-          .select('created_at')
-          .eq('plataforma_id', p.id)
-          .order('created_at', { ascending: false })
-          .limit(1)
-          .maybeSingle(),
-        supabase
-          .from('sync_log')
-          .select('id', { count: 'exact', head: true })
-          .eq('plataforma_id', p.id)
-          .eq('status', 'success')
-          .gte('created_at', since),
-        supabase
-          .from('sync_log')
-          .select('id', { count: 'exact', head: true })
-          .eq('plataforma_id', p.id)
-          .eq('status', 'erro')
-          .gte('created_at', since),
-      ])
-      rows.push({
-        platform: p.slug,
-        nome: p.nome,
-        cor: p.cor,
-        ultimaSincronizacao: ultimo?.created_at || null,
-        sucessos24h: sucessos || 0,
-        erros24h: erros || 0,
-      })
-    }
-    setSyncSummary(rows)
+  const carregar = async () => {
+    setCarregando(true)
+    const [rLeads, rVeiculos, rPaginas, rSync] = await Promise.all([
+      getLeadsParaDashboard(),
+      getVeiculosParaDashboard(),
+      getPaginasPublicadas(),
+      getResumoSync(),
+    ])
+    const erros: string[] = []
+    if (rLeads.error) erros.push('leads')
+    else setLeads(rLeads.data || [])
+    if (rVeiculos.error) erros.push('estoque')
+    else setVeiculos(rVeiculos.data || [])
+    if (rPaginas.error) erros.push('páginas do site')
+    else setPagesPublished(rPaginas.data)
+    if (rSync.error) erros.push('sincronizações')
+    else setSyncSummary(rSync.data || [])
+    setFalhas(erros)
+    setCarregando(false)
   }
 
   useEffect(() => {
@@ -158,123 +126,21 @@ export default function Dashboard() {
           }
         })
 
-      loadMetrics()
-      loadSyncSummary()
+      carregar()
     }
   }, [user])
 
-  const loadMetrics = async () => {
-    // Leads Pendentes
-    const { count: countPendentes } = await supabase
-      .from('leads')
-      .select('id', { count: 'exact' })
-      .in('status', ['novo', 'Pendente', 'pendente'])
+  const ml = useMemo(() => (leads ? calcularMetricasLeads(leads, periodo) : null), [leads, periodo])
+  const me = useMemo(
+    () => (veiculos ? calcularMetricasEstoque(veiculos, periodo) : null),
+    [veiculos, periodo],
+  )
+  const rotuloPeriodo = PERIODOS.find((p) => p.id === periodo)?.rotulo || ''
+  const num = (n: number | undefined) => (n === undefined ? '—' : n.toLocaleString('pt-BR'))
 
-    // Leads em Andamento
-    const { count: countAndamento } = await supabase
-      .from('leads')
-      .select('id', { count: 'exact' })
-      .in('status', ['em_contato', 'negociando'])
-
-    // Leads Convertidos
-    const { count: countConvertidos } = await supabase
-      .from('leads')
-      .select('id', { count: 'exact' })
-      .eq('status', 'fechado')
-
-    const { data: allLeads } = await buscarTodasAsPaginas<any>(() =>
-      supabase.from('leads').select('id, status, origem, source').order('id'),
-    )
-    const total = allLeads?.length || 0
-
-    const sourceMap: Record<string, { total: number; vendidos: number }> = {}
-
-    if (allLeads) {
-      allLeads.forEach((l) => {
-        let src = (l.origem || l.source || 'Outros').toLowerCase()
-        if (src.includes('icarros')) src = 'iCarros'
-        else if (
-          src.includes('mercado livre') ||
-          src.includes('mercadolivre') ||
-          src.includes('ml')
-        )
-          src = 'Mercado Livre'
-        else if (src.includes('webmotors')) src = 'Webmotors'
-        else if (src.includes('olx')) src = 'OLX'
-        else if (src.includes('whatsapp') || src.includes('wpp')) src = 'WhatsApp'
-        else if (src.includes('instagram') || src.includes('ig')) src = 'Instagram'
-        else if (src.includes('facebook') || src.includes('fb')) src = 'Facebook'
-        else if (src.includes('site')) src = 'Site'
-        else src = 'Outros'
-
-        if (!sourceMap[src]) sourceMap[src] = { total: 0, vendidos: 0 }
-        sourceMap[src].total++
-        if (l.status === 'fechado') sourceMap[src].vendidos++
-      })
-    }
-
-    const chartData = Object.keys(sourceMap)
-      .map((k) => ({
-        name: k,
-        total: sourceMap[k].total,
-        vendidos: sourceMap[k].vendidos,
-        taxa:
-          sourceMap[k].total > 0
-            ? Math.round((sourceMap[k].vendidos / sourceMap[k].total) * 100)
-            : 0,
-      }))
-      .sort((a, b) => b.total - a.total)
-
-    setFunnelData(chartData)
-
-    // Pages published
-    const { count: countPages } = await supabase
-      .from('pages')
-      .select('id', { count: 'exact' })
-      .eq('status_publicacao', 'Publicado')
-
-    const { count: countArticles } = await supabase
-      .from('articles')
-      .select('id', { count: 'exact' })
-      .eq('status_publicacao', 'Publicado')
-
-    const { count: countLPs } = await supabase
-      .from('landing_pages')
-      .select('id', { count: 'exact' })
-      .eq('published', true)
-
-    // Estoque
-    const { data: veiculos } = await supabase
-      .from('veiculos')
-      .select('id, fotos, created_at')
-      .eq('status', 'disponivel')
-
-    let semFoto = 0
-    let parados = 0
-    const trintaDiasAtras = new Date()
-    trintaDiasAtras.setDate(trintaDiasAtras.getDate() - 30)
-
-    if (veiculos) {
-      veiculos.forEach((v) => {
-        if (!v.fotos || (Array.isArray(v.fotos) && v.fotos.length === 0)) semFoto++
-        if (new Date(v.created_at) < trintaDiasAtras) parados++
-      })
-    }
-
-    setMetrics({
-      leadsPendentes: countPendentes || 0,
-      leadsAndamento: countAndamento || 0,
-      leadsConvertidos: countConvertidos || 0,
-      estoqueTotal: veiculos?.length || 0,
-      estoqueSemFoto: semFoto,
-      estoqueParado: parados,
-      totalLeads: total,
-      pagesPublished: (countPages || 0) + (countArticles || 0) + (countLPs || 0),
-    })
-  }
-
-  const handleModuleClick = async (route: string, modulo: string) => {
-    await supabase
+  const handleModuleClick = (route: string, modulo: string) => {
+    // O registro de acesso não segura mais a navegação (antes a tela esperava a gravação).
+    void supabase
       .from('access_log')
       .insert({ usuario_id: user?.id, modulo: modulo, acao: 'acessou' })
     navigate(route)
@@ -286,25 +152,34 @@ export default function Dashboard() {
   const visibleModules = ALL_MODULES.filter((m) => userModules.includes(m.id) || isAdminMaster)
 
   const exportCSV = () => {
-    const headers = ['Métrica', 'Valor']
-    const rows = [
-      ['Leads Pendentes', metrics.leadsPendentes],
-      ['Leads em Andamento', metrics.leadsAndamento],
-      ['Leads Convertidos', metrics.leadsConvertidos],
-      ['Estoque Total', metrics.estoqueTotal],
-      ['Estoque Sem Foto', metrics.estoqueSemFoto],
-      ['Estoque Parado (+30 dias)', metrics.estoqueParado],
+    if (!ml || !me) return
+    const rows: (string | number)[][] = [
+      ['Métrica', 'Valor'],
+      ['Período', rotuloPeriodo],
+      ['Leads pendentes (agora)', ml.pendentes],
+      ['Leads pendentes há mais de 24 h (agora)', ml.pendentesMais24h],
+      ['Leads em atendimento (agora)', ml.emAtendimento],
+      ['Leads recebidos no período', ml.leadsNoPeriodo],
+      ['Leads fechados no período', ml.vendasNoPeriodo],
+      ['Veículos vendidos no período', me.vendidosNoPeriodo],
+      ['Conversão dos leads do período (%)', ml.conversaoPct.toFixed(1).replace('.', ',')],
+      ['Estoque ativo', me.ativos],
+      ['Estoque sem foto', me.semFoto],
+      ['Estoque parado (+30 dias)', me.parados30d],
     ]
-    const csvContent =
-      'data:text/csv;charset=utf-8,' +
-      [headers.join(','), ...rows.map((e) => e.join(','))].join('\n')
-    const encodedUri = encodeURI(csvContent)
+    const csv = rows
+      .map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(';'))
+      .join('\n')
+    // \uFEFF = marca UTF-8, para o Excel abrir os acentos certos.
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
-    link.setAttribute('href', encodedUri)
-    link.setAttribute('download', 'relatorio_executivo.csv')
+    link.href = url
+    link.download = 'relatorio_executivo.csv'
     document.body.appendChild(link)
     link.click()
     document.body.removeChild(link)
+    URL.revokeObjectURL(url)
   }
 
   const exportPDF = () => {
@@ -338,7 +213,40 @@ export default function Dashboard() {
             </h1>
             <p className="text-slate-500 text-sm">Resumo do seu centro de comando hoje</p>
           </div>
+          <div className="flex items-center gap-2 print:hidden">
+            <label htmlFor="periodo-dashboard" className="text-sm text-slate-500">
+              Período
+            </label>
+            <select
+              id="periodo-dashboard"
+              value={periodo}
+              onChange={(e) => setPeriodo(e.target.value as PeriodoDashboard)}
+              className="h-9 rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-700"
+            >
+              {PERIODOS.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.rotulo}
+                </option>
+              ))}
+            </select>
+            <button
+              onClick={carregar}
+              disabled={carregando}
+              title="Atualizar números"
+              className="h-9 w-9 flex items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-50"
+            >
+              <RefreshCw className={`w-4 h-4 ${carregando ? 'animate-spin' : ''}`} />
+            </button>
+          </div>
         </div>
+
+        {falhas.length > 0 && (
+          <div className="flex items-center gap-2 bg-red-50 text-red-700 px-4 py-3 rounded-md text-sm border border-red-100">
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+            Não foi possível carregar: {falhas.join(', ')}. Os números dessas partes não aparecem.
+            Tente atualizar em alguns instantes.
+          </div>
+        )}
 
         {/* Dashboard de Indicadores */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -349,8 +257,13 @@ export default function Dashboard() {
                   <Clock className="w-6 h-6" />
                 </div>
                 <div>
-                  <p className="text-sm text-slate-500 font-medium">Leads Pendentes</p>
-                  <h3 className="text-2xl font-bold text-slate-800">{metrics.leadsPendentes}</h3>
+                  <p className="text-sm text-slate-500 font-medium">Leads Pendentes (agora)</p>
+                  <h3 className="text-2xl font-bold text-slate-800">{num(ml?.pendentes)}</h3>
+                  {ml && ml.pendentesMais24h > 0 && (
+                    <p className="text-xs text-amber-700">
+                      {num(ml.pendentesMais24h)} há mais de 24 h
+                    </p>
+                  )}
                 </div>
               </div>
             </CardContent>
@@ -363,8 +276,9 @@ export default function Dashboard() {
                   <Users className="w-6 h-6" />
                 </div>
                 <div>
-                  <p className="text-sm text-slate-500 font-medium">Em Negociação</p>
-                  <h3 className="text-2xl font-bold text-slate-800">{metrics.leadsAndamento}</h3>
+                  <p className="text-sm text-slate-500 font-medium">Em Atendimento (agora)</p>
+                  <h3 className="text-2xl font-bold text-slate-800">{num(ml?.emAtendimento)}</h3>
+                  <p className="text-xs text-slate-400">em contato + agendamento</p>
                 </div>
               </div>
             </CardContent>
@@ -377,8 +291,13 @@ export default function Dashboard() {
                   <TrendingUp className="w-6 h-6" />
                 </div>
                 <div>
-                  <p className="text-sm text-slate-500 font-medium">Vendas Fechadas</p>
-                  <h3 className="text-2xl font-bold text-slate-800">{metrics.leadsConvertidos}</h3>
+                  <p className="text-sm text-slate-500 font-medium">Vendas ({rotuloPeriodo})</p>
+                  <h3 className="text-2xl font-bold text-slate-800">
+                    {num(me?.vendidosNoPeriodo)}
+                  </h3>
+                  <p className="text-xs text-slate-400">
+                    veículos vendidos · {num(ml?.vendasNoPeriodo)} leads fechados
+                  </p>
                 </div>
               </div>
             </CardContent>
@@ -392,7 +311,7 @@ export default function Dashboard() {
                 </div>
                 <div>
                   <p className="text-sm text-slate-500 font-medium">Estoque Ativo</p>
-                  <h3 className="text-2xl font-bold text-slate-800">{metrics.estoqueTotal}</h3>
+                  <h3 className="text-2xl font-bold text-slate-800">{num(me?.ativos)}</h3>
                 </div>
               </div>
             </CardContent>
@@ -415,33 +334,61 @@ export default function Dashboard() {
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                {syncSummary.map((s) => (
-                  <div
-                    key={s.platform}
-                    className="flex items-center gap-3 p-3 rounded-lg border border-slate-100 bg-slate-50"
-                  >
-                    <span
-                      className="w-2.5 h-2.5 rounded-full shrink-0"
-                      style={{ backgroundColor: s.cor || '#999' }}
-                    />
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-semibold text-slate-700 truncate">{s.nome}</p>
-                      <p className="text-[11px] text-slate-400">
-                        {s.ultimaSincronizacao
-                          ? `Última: ${new Date(s.ultimaSincronizacao).toLocaleString('pt-BR')}`
-                          : 'Sem sincronizações registradas'}
-                      </p>
+                {syncSummary.map((s) => {
+                  const situacao = situacaoSync(s.ultimaSincronizacao, s.erros24h)
+                  const estilo = {
+                    ok: 'border-slate-100 bg-slate-50',
+                    com_erro: 'border-red-200 bg-red-50',
+                    atrasado: 'border-amber-200 bg-amber-50',
+                    nunca: 'border-amber-200 bg-amber-50',
+                  }[situacao]
+                  return (
+                    <div
+                      key={s.platform}
+                      className={`flex items-center gap-3 p-3 rounded-lg border ${estilo}`}
+                    >
+                      <span
+                        className="w-2.5 h-2.5 rounded-full shrink-0"
+                        style={{ backgroundColor: s.cor || '#999' }}
+                      />
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-semibold text-slate-700 truncate">{s.nome}</p>
+                        <p className="text-[11px] text-slate-500">
+                          {s.ultimaSincronizacao
+                            ? `Última: ${lerDataBanco(s.ultimaSincronizacao)?.toLocaleString('pt-BR')}`
+                            : 'Sem sincronizações registradas'}
+                        </p>
+                        {situacao === 'atrasado' && (
+                          <p className="text-[11px] font-medium text-amber-700">
+                            Sem sincronizar há mais de 48 h
+                          </p>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2 text-xs shrink-0">
+                        <span
+                          className="flex items-center gap-1 text-green-600 font-medium"
+                          title="Sucessos nas últimas 24 h"
+                        >
+                          <CheckCircle2 className="w-3.5 h-3.5" /> {s.sucessos24h}
+                        </span>
+                        {s.avisos24h > 0 && (
+                          <span
+                            className="flex items-center gap-1 text-amber-600 font-medium"
+                            title="Avisos nas últimas 24 h"
+                          >
+                            <AlertTriangle className="w-3.5 h-3.5" /> {s.avisos24h}
+                          </span>
+                        )}
+                        <span
+                          className="flex items-center gap-1 text-red-500 font-medium"
+                          title="Erros nas últimas 24 h"
+                        >
+                          <XCircle className="w-3.5 h-3.5" /> {s.erros24h}
+                        </span>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-2 text-xs shrink-0">
-                      <span className="flex items-center gap-1 text-green-600 font-medium">
-                        <CheckCircle2 className="w-3.5 h-3.5" /> {s.sucessos24h}
-                      </span>
-                      <span className="flex items-center gap-1 text-red-500 font-medium">
-                        <XCircle className="w-3.5 h-3.5" /> {s.erros24h}
-                      </span>
-                    </div>
-                  </div>
-                ))}
+                  )
+                })}
               </div>
             </CardContent>
           </Card>
@@ -452,47 +399,67 @@ export default function Dashboard() {
           <Card className="col-span-1 lg:col-span-2 shadow-sm border-none bg-white">
             <CardHeader>
               <CardTitle className="text-lg font-bold text-slate-800">
-                Saúde do Funil (Por Origem)
+                Leads por Origem ({rotuloPeriodo})
               </CardTitle>
+              <p className="text-xs text-slate-500">
+                Leads recebidos no período, incluindo o histórico importado do Skalo, sem os
+                marcados como duplicados.
+              </p>
             </CardHeader>
             <CardContent>
-              <div className="h-[300px] w-full">
-                <ChartContainer
-                  config={{
-                    total: { label: 'Total Leads', color: 'hsl(var(--chart-1))' },
-                    vendidos: { label: 'Vendidos', color: 'hsl(var(--chart-2))' },
-                  }}
-                >
-                  <BarChart data={funnelData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                    <XAxis
-                      dataKey="name"
-                      axisLine={false}
-                      tickLine={false}
-                      tick={{ fontSize: 12, fill: '#64748b' }}
-                    />
-                    <YAxis
-                      axisLine={false}
-                      tickLine={false}
-                      tick={{ fontSize: 12, fill: '#64748b' }}
-                    />
-                    <ChartTooltip content={<ChartTooltipContent />} />
-                    <Bar
-                      dataKey="total"
-                      fill="hsl(var(--primary))"
-                      radius={[4, 4, 0, 0]}
-                      name="Total Leads"
-                    />
-                    <Bar dataKey="vendidos" fill="#10b981" radius={[4, 4, 0, 0]} name="Vendas" />
-                  </BarChart>
-                </ChartContainer>
-              </div>
+              {ml && ml.porOrigem.length === 0 ? (
+                <p className="text-sm text-slate-500 py-12 text-center">
+                  Nenhum lead recebido neste período.
+                </p>
+              ) : (
+                <div className="h-[300px] w-full">
+                  <ChartContainer
+                    config={{
+                      total: { label: 'Leads', color: 'hsl(var(--chart-1))' },
+                      vendidos: { label: 'Fechados', color: 'hsl(var(--chart-2))' },
+                    }}
+                  >
+                    <BarChart
+                      data={ml?.porOrigem || []}
+                      margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
+                    >
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                      <XAxis
+                        dataKey="name"
+                        axisLine={false}
+                        tickLine={false}
+                        interval={0}
+                        tick={{ fontSize: 11, fill: '#64748b' }}
+                      />
+                      <YAxis
+                        axisLine={false}
+                        tickLine={false}
+                        allowDecimals={false}
+                        tick={{ fontSize: 12, fill: '#64748b' }}
+                      />
+                      <ChartTooltip content={<ChartTooltipContent />} />
+                      <Bar
+                        dataKey="total"
+                        fill="hsl(var(--primary))"
+                        radius={[4, 4, 0, 0]}
+                        name="Leads"
+                      />
+                      <Bar
+                        dataKey="vendidos"
+                        fill="#10b981"
+                        radius={[4, 4, 0, 0]}
+                        name="Fechados"
+                      />
+                    </BarChart>
+                  </ChartContainer>
+                </div>
+              )}
             </CardContent>
           </Card>
           <Card className="col-span-1 shadow-sm border-none bg-white">
             <CardHeader>
               <CardTitle className="text-lg font-bold text-slate-800">
-                Taxa de Conversão Global
+                Conversão ({rotuloPeriodo})
               </CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col items-center justify-center pt-6">
@@ -507,20 +474,13 @@ export default function Dashboard() {
                     strokeWidth="16"
                     fill="none"
                     strokeDasharray="502.65"
-                    strokeDashoffset={
-                      metrics.totalLeads > 0
-                        ? 502.65 - 502.65 * (metrics.leadsConvertidos / metrics.totalLeads)
-                        : 502.65
-                    }
+                    strokeDashoffset={502.65 - 502.65 * ((ml?.conversaoPct || 0) / 100)}
                     className="transition-all duration-1000 ease-out"
                   />
                 </svg>
                 <div className="absolute flex flex-col items-center justify-center">
                   <span className="text-4xl font-bold text-slate-800">
-                    {metrics.totalLeads > 0
-                      ? ((metrics.leadsConvertidos / metrics.totalLeads) * 100).toFixed(1)
-                      : 0}
-                    %
+                    {ml ? ml.conversaoPct.toFixed(1).replace('.', ',') : '—'}%
                   </span>
                   <span className="text-xs text-slate-500 uppercase tracking-wider font-semibold">
                     Conversão
@@ -528,10 +488,15 @@ export default function Dashboard() {
                 </div>
               </div>
               <p className="text-center text-sm text-slate-500 mt-6">
-                De {metrics.totalLeads} leads gerados,
+                Dos {num(ml?.leadsNoPeriodo)} leads recebidos no período,
                 <br />
-                {metrics.leadsConvertidos} foram fechados.
+                {num(ml?.fechadosDaCoorte)} já foram fechados.
               </p>
+              {ml && ml.duplicadosIgnorados > 0 && (
+                <p className="text-center text-[11px] text-slate-400 mt-2">
+                  {num(ml.duplicadosIgnorados)} leads duplicados ficaram fora da conta.
+                </p>
+              )}
             </CardContent>
           </Card>
         </div>
@@ -555,18 +520,23 @@ export default function Dashboard() {
         </div>
 
         {/* Alertas de Qualidade de Estoque */}
-        {(metrics.estoqueSemFoto > 0 || metrics.estoqueParado > 0) && (
+        {me && (me.semFoto > 0 || me.parados30d > 0 || me.vendidosSemData > 0) && (
           <div className="flex flex-wrap gap-4">
-            {metrics.estoqueSemFoto > 0 && (
+            {me.semFoto > 0 && (
               <div className="flex items-center gap-2 bg-red-50 text-red-700 px-4 py-2 rounded-md text-sm border border-red-100 shadow-sm">
-                <CameraOff className="w-4 h-4" /> <strong>{metrics.estoqueSemFoto}</strong> veículos
-                sem fotos.
+                <CameraOff className="w-4 h-4" /> <strong>{me.semFoto}</strong> veículos sem fotos.
               </div>
             )}
-            {metrics.estoqueParado > 0 && (
+            {me.parados30d > 0 && (
               <div className="flex items-center gap-2 bg-orange-50 text-orange-700 px-4 py-2 rounded-md text-sm border border-orange-100 shadow-sm">
-                <AlertTriangle className="w-4 h-4" /> <strong>{metrics.estoqueParado}</strong>{' '}
-                veículos no estoque há mais de 30 dias.
+                <AlertTriangle className="w-4 h-4" /> <strong>{me.parados30d}</strong> veículos no
+                estoque há mais de 30 dias.
+              </div>
+            )}
+            {me.vendidosSemData > 0 && (
+              <div className="flex items-center gap-2 bg-slate-100 text-slate-700 px-4 py-2 rounded-md text-sm border border-slate-200 shadow-sm">
+                <AlertTriangle className="w-4 h-4" /> <strong>{me.vendidosSemData}</strong> veículos
+                vendidos sem data de venda (não entram em "Vendas").
               </div>
             )}
           </div>
@@ -583,10 +553,10 @@ export default function Dashboard() {
                 line2={m.line2}
                 isNew={m.isNew}
                 badgeText={
-                  m.id === 'crm' && metrics.leadsPendentes > 0
-                    ? `${metrics.leadsPendentes} novos`
-                    : m.id === 'site' && metrics.pagesPublished > 0
-                      ? `${metrics.pagesPublished} online`
+                  m.id === 'crm' && ml && ml.pendentes > 0
+                    ? `${ml.pendentes} novos`
+                    : m.id === 'site' && pagesPublished > 0
+                      ? `${pagesPublished} online`
                       : undefined
                 }
                 onClick={() => handleModuleClick(m.route, m.id)}
