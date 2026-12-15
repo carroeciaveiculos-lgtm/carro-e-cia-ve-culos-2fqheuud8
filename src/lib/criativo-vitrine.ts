@@ -142,9 +142,17 @@ function poligono(ctx: CanvasRenderingContext2D, pts: [number, number][]) {
   ctx.closePath()
 }
 
-// Foto na janela. Se a proporção da foto for parecida com a da janela, preenche e corta só
-// as bordas (como no Magnific). Se for muito diferente (foto em pé, panorâmica), mostra a
-// foto inteira com as sobras preenchidas pela própria foto desfocada, para não cortar o carro.
+// Faixa de baixo de cada foto que NUNCA entra no criativo (15/12/2026). Celulares com edição
+// por IA (ex.: Galaxy AI) gravam "Conteúdo gerado por IA" no canto inferior esquerdo, por volta
+// de 96% da altura. A Adriana confirmou que nas fotos do estoque a IA só mexeu no fundo ou na
+// luz (o carro é real) e pediu que a marca não apareça na arte, como já fazia no Magnific.
+// Cortar 8% de baixo tira a marca e só perde chão.
+export const CORTE_BASE_FOTO = 0.08
+
+// Foto na janela. Se a proporção da foto (já sem a faixa de baixo) for parecida com a da
+// janela, preenche e corta só as bordas (como no Magnific). Se for muito diferente (foto em
+// pé, panorâmica), mostra a foto inteira com as sobras preenchidas pela própria foto
+// desfocada, para não cortar o carro.
 function foto(
   ctx: CanvasRenderingContext2D,
   img: HTMLImageElement | undefined,
@@ -160,29 +168,23 @@ function foto(
   ctx.fillStyle = COR.card
   ctx.fillRect(x, y, w, h)
   if (img && img.width && img.height) {
-    const razao = img.width / img.height / (w / h)
+    const iw = img.width
+    const ih = Math.round(img.height * (1 - CORTE_BASE_FOTO))
+    const desenhar = (dx: number, dy: number, dw: number, dh: number) =>
+      ctx.drawImage(img, 0, 0, iw, ih, dx, dy, dw, dh)
+    const razao = iw / ih / (w / h)
     if (razao > 0.75 && razao < 1.34) {
-      const esc = Math.max(w / img.width, h / img.height)
-      const fw = img.width * esc
-      const fh = img.height * esc
-      ctx.drawImage(img, x + (w - fw) / 2, y + (h - fh) / 2, fw, fh)
+      const esc = Math.max(w / iw, h / ih)
+      desenhar(x + (w - iw * esc) / 2, y + (h - ih * esc) / 2, iw * esc, ih * esc)
     } else {
       if (typeof ctx.filter === 'string') {
-        const esc = Math.max(w / img.width, h / img.height) * 1.15
+        const esc = Math.max(w / iw, h / ih) * 1.15
         ctx.filter = 'blur(22px) brightness(0.5)'
-        ctx.drawImage(
-          img,
-          x + (w - img.width * esc) / 2,
-          y + (h - img.height * esc) / 2,
-          img.width * esc,
-          img.height * esc,
-        )
+        desenhar(x + (w - iw * esc) / 2, y + (h - ih * esc) / 2, iw * esc, ih * esc)
         ctx.filter = 'none'
       }
-      const esc = Math.min(w / img.width, h / img.height)
-      const fw = img.width * esc
-      const fh = img.height * esc
-      ctx.drawImage(img, x + (w - fw) / 2, y + (h - fh) / 2, fw, fh)
+      const esc = Math.min(w / iw, h / ih)
+      desenhar(x + (w - iw * esc) / 2, y + (h - ih * esc) / 2, iw * esc, ih * esc)
     }
   }
   ctx.restore()
