@@ -15,6 +15,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { VendaFechadaModal } from '@/components/admin/leads/VendaFechadaModal'
 import {
   CheckCircle2,
   XCircle,
@@ -66,7 +67,7 @@ interface LeadManagementPanelProps {
 export function LeadManagementPanel({
   lead,
   veiculosMap,
-  onFieldUpdate,
+  onFieldUpdate: onFieldUpdateBruto,
   onPerdido,
   onDelete,
   className,
@@ -76,6 +77,16 @@ export function LeadManagementPanel({
   const { toast } = useToast()
 
   const [isVeiculoModalOpen, setIsVeiculoModalOpen] = useState(false)
+  // "Venda fechada" pede o carro vendido antes de gravar (15/12/2026), como o
+  // "Perdido" pede o motivo. Vale para o botão e para a troca de etapa.
+  const [vendaAberta, setVendaAberta] = useState(false)
+  const onFieldUpdate = (field: string, value: any) => {
+    if (field === 'status' && value === 'fechado' && lead?.status !== 'fechado') {
+      setVendaAberta(true)
+      return
+    }
+    onFieldUpdateBruto(field, value)
+  }
   const [searchVeiculo, setSearchVeiculo] = useState('')
   const [veiculosBusca, setVeiculosBusca] = useState<any[]>([])
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false)
@@ -475,6 +486,18 @@ export function LeadManagementPanel({
           <LeadHistorico leadId={lead.id} />
         </div>
       </ScrollArea>
+
+      <VendaFechadaModal
+        leadId={vendaAberta ? lead.id : null}
+        veiculoSugeridoId={lead.veiculo_id}
+        onCancel={() => setVendaAberta(false)}
+        onConcluido={(veiculoId) => {
+          setVendaAberta(false)
+          // Já gravado pelo modal; isto atualiza a tela (gravar de novo não muda nada).
+          onFieldUpdateBruto('status', 'fechado')
+          if (veiculoId) onFieldUpdateBruto('veiculo_id', veiculoId)
+        }}
+      />
 
       <Dialog open={isVeiculoModalOpen} onOpenChange={setIsVeiculoModalOpen}>
         <DialogContent className="max-w-3xl max-h-[80vh] flex flex-col">
