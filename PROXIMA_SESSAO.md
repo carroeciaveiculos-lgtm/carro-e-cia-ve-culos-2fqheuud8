@@ -8,7 +8,7 @@ Referência do `main` ao fechar a sessão de 12/12: `d5b0d18` (merge do PR #133;
 - Pedido dela: "o CRM funcionar como app em celulares", todas as telas, iPhone e Android, todos os colaboradores usam.
 - Feito: no celular (< 768 px) a barra lateral vira gaveta (botão ☰ e "Menu"), barra de atalhos embaixo (Início, Leads, Conversas, Agenda, filtrados por `rotaLiberada`), altura `100dvh` + `env(safe-area-inset-*)` (o `viewport-fit=cover` é posto só no painel pelo `usePainelPWA`). Conversador e Leads: lista → conversa em tela cheia → botão "Dados" abre o `LeadManagementPanel` numa gaveta. Kanban rola uma coluna por vez. Agendamentos e Estoque em cartões. Cadastro de veículo em tela cheia. CSS em `main.css` só com `body:has(.painel-admin)` e só no celular (abas roláveis, `ScrollArea` sem `display:table`).
 - Testado: navegador simulado (iPhone 13, Pixel 7 e computador 1366 px) com login e dados FICTÍCIOS (backend falso, nada tocou produção); lint + build ok. NÃO testado em aparelho real nem com dados reais.
-- Artigo da Central de Ajuda: migration `20261215010000_artigo_ajuda_painel_celular_navegacao.sql` (acrescenta "Como navegar" ao artigo existente). NÃO aplicada: pedir o sim.
+- Artigo da Central de Ajuda APLICADO em 15/12 com o sim dela (versão real `20261215182002`, arquivo renomeado). PR #153 mesclado e deploy verde.
 - Limite: arrastar cartão do Kanban não funciona no toque; no celular a etapa muda pela gaveta "Dados".
 
 ## 13/12/2026 — avisos de lead novo por push no celular e no computador (branch `claude/project-thread-dlitt2`, DESLIGADO)
