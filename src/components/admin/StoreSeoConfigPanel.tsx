@@ -98,7 +98,7 @@ export function StoreSeoConfigPanel() {
               <Input
                 value={config.hoursWeek}
                 onChange={(e) => setConfig({ ...config, hoursWeek: e.target.value })}
-                placeholder="Seg-Sex: 9h - 18h"
+                placeholder="Seg-Sex: 8h - 18h"
               />
             </div>
             <div>
@@ -106,7 +106,7 @@ export function StoreSeoConfigPanel() {
               <Input
                 value={config.hoursSat}
                 onChange={(e) => setConfig({ ...config, hoursSat: e.target.value })}
-                placeholder="Sáb: 9h - 14h"
+                placeholder="Sáb: 8h - 12h"
               />
             </div>
           </div>

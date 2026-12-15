@@ -97,7 +97,7 @@ export function SEO({
           '@type': 'OpeningHoursSpecification',
           dayOfWeek: ['Saturday'],
           opens: '08:00',
-          closes: '13:00',
+          closes: '12:00',
         },
       ],
       sameAs: ['https://www.instagram.com/carroeciaveiculos', 'https://wa.me/5534997384177'],
