@@ -224,6 +224,21 @@ async function baterPontoOlx(admin: Admin, ok: boolean, detalhe: string | null) 
 //    remover muda a OLX e continua sendo decisão de alguém no painel;
 // 3) grava um resumo no sync_log e o batimento.
 async function conferenciaDiaria(admin: Admin): Promise<Response> {
+  // 15/12/2026 (autorizado pela Dryka): a consulta de status só chama a OLX quando há anúncio
+  // pendente, então um token vencido passava despercebido. Agora a conferência sempre faz uma
+  // leitura simples (saldo do plano, GET /balance) para testar o acesso. Não publica nem remove nada.
+  const respSaldo = await acaoOlx(admin, { action: 'saldo' })
+  const saldo = (await respSaldo.json().catch(() => ({}))) as {
+    reconectar?: boolean
+    http?: number
+    erro?: string | null
+    error?: string
+  }
+  const acessoVencido = saldo.reconectar === true
+  const naoConectada = respSaldo.status === 409
+  const acessoInstavel =
+    !acessoVencido && !naoConectada && (saldo.http ?? 200) >= 400 ? `HTTP ${saldo.http}` : null
+
   const respStatus = await acaoOlx(admin, { action: 'status' })
   const st = (await respStatus.json().catch(() => ({}))) as {
     ok?: boolean
@@ -248,11 +263,17 @@ async function conferenciaDiaria(admin: Admin): Promise<Response> {
     foraDoEstoque = (veics ?? []).map((v) => v.id as string)
   }
 
-  const problema = !consultou
-    ? st.reconectar
-      ? 'A OLX recusou o token: reconecte a OLX em /admin/portais.'
-      : `Não consegui consultar a OLX: ${st.error ?? `HTTP ${respStatus.status}`}`
-    : null
+  const problema = acessoVencido
+    ? 'O acesso à OLX venceu (a OLX recusou o token). Reconecte a OLX em /admin/portais.'
+    : naoConectada
+      ? 'A OLX não está conectada. Conecte em /admin/portais.'
+      : acessoInstavel
+        ? `A OLX respondeu com erro ao testar o acesso (${acessoInstavel}).`
+        : !consultou
+          ? st.reconectar
+            ? 'A OLX recusou o token: reconecte a OLX em /admin/portais.'
+            : `Não consegui consultar a OLX: ${st.error ?? `HTTP ${respStatus.status}`}`
+          : null
   const plataforma_id = await plataformaOlx(admin)
   if (plataforma_id) {
     await admin.from('sync_log').insert({
@@ -270,6 +291,8 @@ async function conferenciaDiaria(admin: Admin): Promise<Response> {
         anuncios: ids.length,
         consultados: st.veiculos?.length ?? 0,
         fora_do_estoque: foraDoEstoque,
+        acesso_testado: true,
+        acesso_vencido: acessoVencido,
       },
     })
   }
@@ -279,6 +302,7 @@ async function conferenciaDiaria(admin: Admin): Promise<Response> {
     anuncios: ids.length,
     consultados: st.veiculos?.length ?? 0,
     fora_do_estoque: foraDoEstoque.length,
+    acesso_vencido: acessoVencido,
     problema,
   })
 }
