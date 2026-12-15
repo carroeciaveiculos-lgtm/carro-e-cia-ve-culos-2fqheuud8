@@ -1,0 +1,7 @@
+-- 15/12/2026: Central de Ajuda acompanha o bloco "Minha lista de hoje" da tela
+-- inicial do painel (Fase A). Só texto; não repete se já tiver sido acrescentado.
+
+update public.ajuda_conteudos
+set como_utilizar = como_utilizar || E'\n\nMinha lista de hoje (desde 15/12/2026):\n1. No topo da tela inicial fica o bloco "Minha lista de hoje" (para administradores e gerentes: "Lista de hoje da equipe"). O operador vê só os leads que são dele; administradores e gerentes veem todos.\n2. "Leads sem atendimento da Clara" (vermelho): leads dos últimos 7 dias esperando há mais de 30 minutos sem a Clara ter falado, com a mensagem que não chegou, sem telefone e sem sugestão da Clara, ou com o cliente que escreveu e ficou sem resposta. É a prioridade máxima.\n3. "Leads novos sem resposta da equipe há mais de 2 h": leads na etapa Novo sem nenhuma mensagem de uma pessoa da equipe.\n4. "Visitas e avaliações de hoje e amanhã": agendamentos que não foram cancelados, com o horário.\n5. Só para administradores e gerentes: "Vendas para completar" (carros vendidos sem data de venda e leads em Venda fechada sem o carro ligado) e "Portais com erro ou parados".\n6. Clique numa linha para ver os leads. Cada lead aparece pelo código (ex.: #a1b2c3d4), a origem e há quanto tempo espera. Clique no código para abrir o lead.\n7. "Tudo em dia por aqui" aparece quando não há nada pendente. O botão de setas ao lado do Período também atualiza a lista.'
+where titulo = 'Ler o painel inicial (Visão Executiva)'
+  and como_utilizar not like '%Minha lista de hoje (desde 15/12/2026)%';
