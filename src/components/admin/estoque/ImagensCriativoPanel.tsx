@@ -8,6 +8,7 @@ import { mensagemErroAmigavel } from '@/lib/friendly-error'
 import {
   FOTOS_DO_CRIATIVO,
   ORIGEM_CADASTRO,
+  ORIGEM_CADASTRO_GOOGLE,
   criativoDesatualizado,
   gerarCriativosDoVeiculo,
   type ResultadoGeracao,
@@ -30,12 +31,19 @@ interface CriativoSalvo {
   id: string
   formato: string | null
   imagem_url: string
+  origem: string | null
 }
 
 const ROTULO_FORMATO: Record<string, string> = {
   '4:5': 'Feed 4:5 (Instagram e Facebook)',
   '9:16': 'Stories 9:16 (Instagram)',
   '1:1': 'Quadrado 1:1 (tráfego pago)',
+}
+
+const ROTULO_GOOGLE: Record<string, string> = {
+  '1.91:1': 'Paisagem 1200x628',
+  '1:1': 'Quadrada 1200x1200',
+  '4:5': 'Retrato 960x1200',
 }
 
 const ehVideo = (url: string) => /\.(mp4|mov|webm)(\?|$)/i.test(url)
@@ -64,9 +72,9 @@ export function ImagensCriativoPanel({ veiculo, onAtualizar }: Props) {
     if (!veiculo.id) return setSalvos([])
     const { data } = await supabase
       .from('veiculo_criativos')
-      .select('id, formato, imagem_url')
+      .select('id, formato, imagem_url, origem')
       .eq('veiculo_id', veiculo.id)
-      .eq('origem', ORIGEM_CADASTRO)
+      .in('origem', [ORIGEM_CADASTRO, ORIGEM_CADASTRO_GOOGLE])
       .order('criado_em', { ascending: false })
     setSalvos((data as CriativoSalvo[]) || [])
   }, [veiculo.id])
@@ -125,6 +133,8 @@ export function ImagensCriativoPanel({ veiculo, onAtualizar }: Props) {
   }
 
   const desatualizado = criativoDesatualizado(veiculo)
+  const redes = salvos.filter((c) => c.origem !== ORIGEM_CADASTRO_GOOGLE)
+  const google = salvos.filter((c) => c.origem === ORIGEM_CADASTRO_GOOGLE)
   const podeGerar = !!veiculo.id && escolhidas.length === FOTOS_DO_CRIATIVO && !gerando
 
   return (
@@ -246,7 +256,7 @@ export function ImagensCriativoPanel({ veiculo, onAtualizar }: Props) {
                 Criativos prontos deste veículo
               </Label>
               <div className="grid grid-cols-3 gap-3 max-w-xl">
-                {salvos.map((c) => (
+                {redes.map((c) => (
                   <a
                     key={c.id}
                     href={c.imagem_url}
@@ -266,6 +276,38 @@ export function ImagensCriativoPanel({ veiculo, onAtualizar }: Props) {
                   </a>
                 ))}
               </div>
+              {google.length > 0 && (
+                <div className="mt-4">
+                  <Label className="text-xs font-bold text-slate-600 mb-1 block">
+                    Fotos sem texto para o Google Ads
+                  </Label>
+                  <p className="text-[11px] text-slate-500 mb-2">
+                    O Google não aceita texto, logo ou selo por cima da imagem. Suba estas fotos na
+                    campanha e o logo como recurso de logotipo separado.
+                  </p>
+                  <div className="grid grid-cols-3 gap-3 max-w-xl">
+                    {google.map((c) => (
+                      <a
+                        key={c.id}
+                        href={c.imagem_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="space-y-1 group"
+                      >
+                        <img
+                          src={c.imagem_url}
+                          alt={c.formato || ''}
+                          className="w-full h-32 object-contain rounded border bg-slate-100"
+                        />
+                        <p className="text-[11px] text-slate-600 flex items-center gap-1 group-hover:underline">
+                          <ExternalLink className="w-3 h-3" />
+                          {ROTULO_GOOGLE[c.formato || ''] || c.formato}
+                        </p>
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              )}
               <div className="mt-4 flex items-center gap-3 flex-wrap">
                 <Button
                   size="sm"
