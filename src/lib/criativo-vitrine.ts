@@ -296,6 +296,9 @@ function ajustarCor(
 // de 96% da altura. A Adriana confirmou que nas fotos do estoque a IA só mexeu no fundo ou na
 // luz (o carro é real) e pediu que a marca não apareça na arte, como já fazia no Magnific.
 // Cortar 8% de baixo tira a marca e só perde chão.
+/** Onde o conteúdo do Stories começa, abaixo da faixa que o Instagram cobre. */
+export const TOPO_SEGURO_STORIES = 250
+
 export const CORTE_BASE_FOTO = 0.08
 
 // Foto na caixa: preenche e corta as bordas (como no Magnific). Se a proporção for muito
@@ -438,7 +441,13 @@ export function desenharCriativoVitrine(
   const itens = ficha(d, combustivel)
   const logoClaro = logo ? logoParaFundoClaro(logo) : null
 
-  for (const b of pagina.blocos) {
+  // Stories: o perfil do Instagram cobre o topo da tela. A Dryka escolheu (15/12) descer
+  // o conteúdo para começar em y=250, em vez da posição exata do Magnific (195 a 225).
+  const topo = Math.min(...pagina.blocos.map((b) => b.y))
+  const descer = formato === '9:16' ? Math.max(0, TOPO_SEGURO_STORIES - topo) : 0
+
+  for (const original of pagina.blocos) {
+    const b = descer ? { ...original, y: original.y + descer } : original
     if (b.p === 'forma') forma(ctx, b)
     else if (b.p === 'logoClaro') {
       if (logoClaro) logoNaCaixa(ctx, logoClaro, b)
