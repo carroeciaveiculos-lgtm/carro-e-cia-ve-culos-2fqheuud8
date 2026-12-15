@@ -15,10 +15,40 @@ import { primeiroNome as primeiroNomeLead } from '../_shared/abertura-portal.ts'
 // Chamada pelo cron do banco a cada minuto, com x-internal-secret.
 // `{ dry_run: true }` lista quem receberia e NÃO envia.
 
-const TEMPLATE = 'simulacao_site_clara'
-const LOG_TIPO = 'simulador_clara_template'
 const ESPERA_MIN = 5
 const JANELA_MAX_MIN = 60
+
+// 15/12/2026 (decisão da Dryka: "modelo novo para o site"): os outros formulários do site
+// (home, /contato, consignação e as LPs) também gravam lead, mas a Clara tentava abrir a conversa
+// com texto livre, que a Meta recusa quando o cliente nunca escreveu. Agora seguem a mesma regra
+// do simulador, com o modelo `site_contato_adriana`. Esse fluxo só envia quando o modelo estiver
+// APROVADO na tabela whatsapp_templates; antes disso ele só aparece como `modelo_nao_aprovado`.
+type Fluxo = {
+  nome: string
+  template: string
+  logTipo: string
+  /** Filtro de origem em sintaxe PostgREST `or`. */
+  origens: string
+  exigeAprovado: boolean
+}
+const FLUXOS: Fluxo[] = [
+  {
+    nome: 'simulador',
+    template: 'simulacao_site_clara',
+    logTipo: 'simulador_clara_template',
+    origens: 'origem.eq.site_simulador',
+    exigeAprovado: false,
+  },
+  {
+    nome: 'formulario_site',
+    template: 'site_contato_adriana',
+    logTipo: 'site_formulario_clara_template',
+    origens:
+      'origem.eq.site_formulario,origem.eq.site_consignacao,origem.like.LP*,origem.like.Site*',
+    exigeAprovado: true,
+  },
+]
+const TIPOS_VENDEDOR = ['consignacao', 'vendedor', 'venda']
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -51,6 +81,26 @@ function limpar(v: string): string {
     .slice(0, 60)
 }
 
+// O que o cliente pediu no formulário, para o {{2}} do modelo ("…pelo nosso site sobre {{2}}").
+function assuntoDoFormulario(lead: {
+  tipo?: string | null
+  origem?: string | null
+  veiculo_interesse?: string | null
+  observacoes?: string | null
+}): string {
+  const origem = String(lead.origem || '')
+  if (
+    TIPOS_VENDEDOR.includes(String(lead.tipo || '')) ||
+    origem === 'site_consignacao' ||
+    origem.startsWith('LP') ||
+    origem.startsWith('Site')
+  )
+    return 'a venda do seu carro'
+  const interesse = /^Interesse:\s*(.+)$/m.exec(lead.observacoes || '')?.[1]
+  const assunto = limpar(lead.veiculo_interesse || interesse || '')
+  return assunto || 'o carro que você procura'
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
   if (!isInternalRequestAuthorized(req)) return unauthorizedResponse(corsHeaders)
@@ -63,117 +113,157 @@ Deno.serve(async (req) => {
     )
 
     const agora = Date.now()
-    const { data: leads, error } = await supabase
-      .from('leads')
-      .select('id, nome, telefone, veiculo_interesse, ai_enabled, created_at')
-      .eq('origem', 'site_simulador')
-      .gte('created_at', new Date(agora - JANELA_MAX_MIN * 60_000).toISOString())
-      .lte('created_at', new Date(agora - ESPERA_MIN * 60_000).toISOString())
-    if (error) throw error
+    const resultados: Array<{ lead_id: string; fluxo: string; acao: string }> = []
+    let analisados = 0
 
-    const resultados: Array<{ lead_id: string; acao: string }> = []
-
-    for (const lead of leads || []) {
-      const pular = (motivo: string) => resultados.push({ lead_id: lead.id, acao: motivo })
-
-      if (!lead.telefone || isEquipePhone(lead.telefone)) {
-        pular('sem_telefone_ou_equipe')
-        continue
-      }
-      if (lead.ai_enabled === false) {
-        pular('clara_desligada')
-        continue
+    for (const fluxo of FLUXOS) {
+      let aprovado = true
+      if (fluxo.exigeAprovado) {
+        const { data: tpl } = await supabase
+          .from('whatsapp_templates')
+          .select('status')
+          .eq('nome', fluxo.template)
+          .maybeSingle()
+        aprovado = tpl?.status === 'APPROVED'
       }
 
-      const { count: jaRegistrado } = await supabase
-        .from('marketing_logs')
-        .select('id', { count: 'exact', head: true })
-        .eq('tipo', LOG_TIPO)
-        .eq('detalhes->>lead_id', lead.id)
-      if ((jaRegistrado || 0) > 0) {
-        pular('ja_enviado')
-        continue
-      }
-
-      // O cliente pode ter escrito e caído num lead com o número escrito do outro jeito.
-      const { data: mesmos } = await supabase
+      const { data: leads, error } = await supabase
         .from('leads')
-        .select('id')
-        .in('telefone', variantesTelefone(lead.telefone))
-      const ids = (mesmos || []).map((l) => l.id)
-      const { count: conversou } = await supabase
-        .from('conversation_history')
-        .select('id', { count: 'exact', head: true })
-        .in('lead_id', ids.length ? ids : [lead.id])
-        .in('sender', ['client', 'human'])
-        .gte(
-          'created_at',
-          new Date(new Date(lead.created_at).getTime() - 30 * 60_000).toISOString(),
+        .select(
+          'id, nome, telefone, veiculo_interesse, observacoes, tipo, origem, ai_enabled, created_at',
         )
-      if ((conversou || 0) > 0) {
-        pular('cliente_ja_conversou')
-        continue
-      }
+        .or(fluxo.origens)
+        .gte('created_at', new Date(agora - JANELA_MAX_MIN * 60_000).toISOString())
+        .lte('created_at', new Date(agora - ESPERA_MIN * 60_000).toISOString())
+      if (error) throw error
+      analisados += leads?.length || 0
 
-      const primeiroNome = primeiroNomeLead(lead.nome)
-      const veiculo = limpar(lead.veiculo_interesse || '') || 'veículo que você escolheu'
-      const texto =
-        `Olá, ${primeiroNome}! Aqui é a Clara, da Carro e Cia Veículos. Recebemos a simulação de ` +
-        `financiamento que você fez no nosso site para o ${veiculo}. Para seguirmos com a análise ` +
-        `das condições, é só responder esta mensagem por aqui.`
+      for (const lead of leads || []) {
+        const pular = (motivo: string) =>
+          resultados.push({ lead_id: lead.id, fluxo: fluxo.nome, acao: motivo })
 
-      if (dry_run) {
-        pular('enviaria')
-        continue
-      }
+        if (!lead.telefone || isEquipePhone(lead.telefone)) {
+          pular('sem_telefone_ou_equipe')
+          continue
+        }
+        if (lead.ai_enabled === false) {
+          pular('clara_desligada')
+          continue
+        }
 
-      // Marca ANTES de enviar: se duas execuções se cruzarem ou o envio falhar, nunca manda 2 vezes.
-      const { data: marca, error: erroMarca } = await supabase
-        .from('marketing_logs')
-        .insert({ tipo: LOG_TIPO, status: 'enviando', detalhes: { lead_id: lead.id } })
-        .select('id')
-        .single()
-      if (erroMarca || !marca) {
-        pular('erro_ao_marcar')
-        continue
-      }
+        const { count: jaRegistrado } = await supabase
+          .from('marketing_logs')
+          .select('id', { count: 'exact', head: true })
+          .eq('tipo', fluxo.logTipo)
+          .eq('detalhes->>lead_id', lead.id)
+        if ((jaRegistrado || 0) > 0) {
+          pular('ja_enviado')
+          continue
+        }
 
-      const { data: resp, error: erroEnvio } = await supabase.functions.invoke('send-whatsapp', {
-        body: {
-          action: 'template',
-          to: lead.telefone,
-          templateName: TEMPLATE,
-          components: [
-            {
-              type: 'body',
-              parameters: [
-                { type: 'text', text: primeiroNome },
-                { type: 'text', text: veiculo },
-              ],
-            },
-          ],
-          text: texto,
-          leadId: lead.id,
-          origem: 'clara',
-        },
-      })
-      const ok = !erroEnvio && !resp?.error
-      if (!ok) console.error(`simulador-clara-cron: Meta recusou para o lead ${lead.id}`)
-      // Só o id do lead no log — nada de nome/telefone do cliente.
-      await supabase
-        .from('marketing_logs')
-        .update({
-          status: ok ? 'aceito_meta' : 'recusado_meta',
-          detalhes: {
-            lead_id: lead.id,
-            erro: ok ? null : String(erroEnvio?.message || resp?.error || '').slice(0, 300),
+        // O cliente pode ter escrito e caído num lead com o número escrito do outro jeito.
+        // Também conta mensagem da Clara que CHEGOU (ex.: cliente já estava na janela de 24 h).
+        const { data: mesmos } = await supabase
+          .from('leads')
+          .select('id')
+          .in('telefone', variantesTelefone(lead.telefone))
+        const ids = (mesmos || []).map((l) => l.id)
+        const desde = new Date(new Date(lead.created_at).getTime() - 30 * 60_000).toISOString()
+        const alvo = ids.length ? ids : [lead.id]
+        const [{ count: conversou }, { count: claraChegou }] = await Promise.all([
+          supabase
+            .from('conversation_history')
+            .select('id', { count: 'exact', head: true })
+            .in('lead_id', alvo)
+            .in('sender', ['client', 'human'])
+            .gte('created_at', desde),
+          supabase
+            .from('conversation_history')
+            .select('id', { count: 'exact', head: true })
+            .in('lead_id', alvo)
+            .eq('sender', 'bot')
+            .in('status_envio', ['enviado', 'entregue', 'lido'])
+            .gte('created_at', desde),
+        ])
+        if ((conversou || 0) > 0 || (claraChegou || 0) > 0) {
+          pular('cliente_ja_conversou')
+          continue
+        }
+
+        if (!aprovado) {
+          pular('modelo_nao_aprovado')
+          continue
+        }
+
+        const primeiroNome = primeiroNomeLead(lead.nome)
+        let segundo: string
+        let texto: string
+        if (fluxo.nome === 'simulador') {
+          segundo = limpar(lead.veiculo_interesse || '') || 'veículo que você escolheu'
+          texto =
+            `Olá, ${primeiroNome}! Aqui é a Clara, da Carro e Cia Veículos. Recebemos a simulação de ` +
+            `financiamento que você fez no nosso site para o ${segundo}. Para seguirmos com a análise ` +
+            `das condições, é só responder esta mensagem por aqui.`
+        } else {
+          segundo = assuntoDoFormulario(lead)
+          texto =
+            `Olá, ${primeiroNome}! Aqui é a Adriana, da Carro e Cia Veículos. Recebemos seu contato ` +
+            `pelo nosso site sobre ${segundo}. Para seguirmos, é só responder esta mensagem por aqui.`
+        }
+
+        if (dry_run) {
+          pular('enviaria')
+          continue
+        }
+
+        // Marca ANTES de enviar: se duas execuções se cruzarem ou o envio falhar, nunca manda 2 vezes.
+        const { data: marca, error: erroMarca } = await supabase
+          .from('marketing_logs')
+          .insert({ tipo: fluxo.logTipo, status: 'enviando', detalhes: { lead_id: lead.id } })
+          .select('id')
+          .single()
+        if (erroMarca || !marca) {
+          pular('erro_ao_marcar')
+          continue
+        }
+
+        const { data: resp, error: erroEnvio } = await supabase.functions.invoke('send-whatsapp', {
+          body: {
+            action: 'template',
+            to: lead.telefone,
+            templateName: fluxo.template,
+            components: [
+              {
+                type: 'body',
+                parameters: [
+                  { type: 'text', text: primeiroNome },
+                  { type: 'text', text: segundo },
+                ],
+              },
+            ],
+            text: texto,
+            leadId: lead.id,
+            origem: 'clara',
           },
         })
-        .eq('id', marca.id)
-      pular(ok ? 'enviado' : 'falhou')
+        const ok = !erroEnvio && !resp?.error
+        if (!ok) console.error(`simulador-clara-cron: Meta recusou para o lead ${lead.id}`)
+        // Só o id do lead no log — nada de nome/telefone do cliente.
+        await supabase
+          .from('marketing_logs')
+          .update({
+            status: ok ? 'aceito_meta' : 'recusado_meta',
+            detalhes: {
+              lead_id: lead.id,
+              erro: ok ? null : String(erroEnvio?.message || resp?.error || '').slice(0, 300),
+            },
+          })
+          .eq('id', marca.id)
+        pular(ok ? 'enviado' : 'falhou')
+      }
     }
 
-    return json({ success: true, dry_run: !!dry_run, analisados: leads?.length || 0, resultados })
+    return json({ success: true, dry_run: !!dry_run, analisados, resultados })
   } catch (err: any) {
     console.error('simulador-clara-cron:', err)
     return json({ success: false, error: err.message }, 500)
