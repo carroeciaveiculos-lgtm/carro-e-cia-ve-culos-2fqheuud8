@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useAuth } from '@/hooks/use-auth'
 import { usePermissoes } from '@/hooks/use-permissoes'
 import { ParesVendasAntigasDialog } from '@/components/admin/vendas/ParesVendasAntigasDialog'
+import { MinhaListaDeHoje } from '@/components/admin/dashboard/MinhaListaDeHoje'
 import { supabase } from '@/lib/supabase/client'
 import { ModuleCard } from '@/components/admin/ModuleCard'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -94,6 +95,7 @@ export default function Dashboard() {
   const [syncSummary, setSyncSummary] = useState<ResumoSyncPlataforma[]>([])
   const [carregando, setCarregando] = useState(true)
   const [falhas, setFalhas] = useState<string[]>([])
+  const [recarregarLista, setRecarregarLista] = useState(0)
 
   const carregar = async () => {
     setCarregando(true)
@@ -138,6 +140,16 @@ export default function Dashboard() {
   const me = useMemo(
     () => (veiculos ? calcularMetricasEstoque(veiculos, periodo) : null),
     [veiculos, periodo],
+  )
+  const portaisComProblema = useMemo(
+    () =>
+      syncSummary
+        .filter((s) => {
+          const situacao = situacaoSync(s.ultimaSincronizacao, s.erros24h)
+          return situacao === 'com_erro' || situacao === 'atrasado'
+        })
+        .map((s) => s.nome),
+    [syncSummary],
   )
   const rotuloPeriodo = PERIODOS.find((p) => p.id === periodo)?.rotulo || ''
   const num = (n: number | undefined) => (n === undefined ? '—' : n.toLocaleString('pt-BR'))
@@ -234,7 +246,10 @@ export default function Dashboard() {
               ))}
             </select>
             <button
-              onClick={carregar}
+              onClick={() => {
+                void carregar()
+                setRecarregarLista((n) => n + 1)
+              }}
               disabled={carregando}
               title="Atualizar números"
               className="h-9 w-9 flex items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-50"
@@ -251,6 +266,14 @@ export default function Dashboard() {
             Tente atualizar em alguns instantes.
           </div>
         )}
+
+        <MinhaListaDeHoje
+          ehGestao={ehGestao}
+          vendidosSemData={me ? me.vendidosSemData : null}
+          portaisComProblema={portaisComProblema}
+          onLigarVendas={() => setParesAbertos(true)}
+          recarregarChave={recarregarLista}
+        />
 
         {/* Dashboard de Indicadores */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
