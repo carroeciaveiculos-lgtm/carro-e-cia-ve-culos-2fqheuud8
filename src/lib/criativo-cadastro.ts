@@ -4,7 +4,8 @@
 // O operador escolhe 4 fotos e clica em "Gerar criativos": o Modelo Padrão é desenhado no
 // navegador (canvas) com os dados do cadastro, em 4:5 (feed), 9:16 (Stories) e 1:1 (guardado
 // para tráfego pago), enviado ao R2 na pasta do veículo e registrado em `veiculo_criativos`.
-// O formato 1,91:1 (Google Ads) ainda NÃO tem layout: fica para uma etapa própria.
+// Desde 15/12/2026 também sai a foto principal SEM TEXTO para o Google Ads (1,91:1, 1:1 e
+// 4:5), com origem 'cadastro_google', fora da fila de posts das redes.
 // Foto principal sempre original, sem IA. A regra de "foto sem marca de IA" não vale aqui.
 import { supabase } from '@/lib/supabase/client'
 import { uploadToR2 } from '@/lib/r2-upload'
@@ -20,6 +21,7 @@ import {
 } from '@/lib/criativo-padrao'
 import {
   desenharCriativoVitrine,
+  desenharFotoSemTexto,
   modeloVitrineDoVeiculo,
   prepararFontesVitrine,
   slugModeloVitrine,
@@ -27,6 +29,14 @@ import {
 
 export const FOTOS_DO_CRIATIVO = 4
 export const ORIGEM_CADASTRO = 'cadastro'
+export const ORIGEM_CADASTRO_GOOGLE = 'cadastro_google'
+export const MODELO_GOOGLE_SLUG = 'foto_sem_texto_google'
+// Tamanhos recomendados pelo Google Ads para imagens (paisagem, quadrada e retrato).
+export const FORMATOS_GOOGLE: { formato: string; largura: number; altura: number }[] = [
+  { formato: '1.91:1', largura: 1200, altura: 628 },
+  { formato: '1:1', largura: 1200, altura: 1200 },
+  { formato: '4:5', largura: 960, altura: 1200 },
+]
 // Ordem de geração: o 4:5 primeiro (é o que vai para o feed).
 export const FORMATOS_DO_CADASTRO: FormatoPadrao[] = ['4:5', '9:16', '1:1']
 
@@ -126,7 +136,7 @@ export async function gerarCriativosDoVeiculo(
   // Os 6 modelos do Magnific revezam entre os carros; o mesmo carro sempre cai no mesmo.
   const modelo = modeloVitrineDoVeiculo(pasta)
   const canvas = document.createElement('canvas')
-  const enviados: { formato: FormatoPadrao; url: string }[] = []
+  const enviados: { formato: string; url: string; origem: string; slug: string }[] = []
   for (const formato of FORMATOS_DO_CADASTRO) {
     aoProgredir(`Gerando e enviando o formato ${formato}...`)
     if (formato === '1:1') {
@@ -147,7 +157,27 @@ export async function gerarCriativosDoVeiculo(
     const blob = await canvasParaJpeg(canvas)
     const caminho = `criativos/${pasta}/${Date.now()}_${formato.replace(':', 'x')}.jpg`
     const { publicUrl } = await uploadToR2(blob, caminho, 'image/jpeg', 'media')
-    enviados.push({ formato, url: publicUrl })
+    enviados.push({
+      formato,
+      url: publicUrl,
+      origem: ORIGEM_CADASTRO,
+      slug: formato === '1:1' ? MODELO_PADRAO_SLUG : slugModeloVitrine(modelo),
+    })
+  }
+
+  // Google Ads: só a foto principal, sem texto, logo ou selo.
+  for (const g of FORMATOS_GOOGLE) {
+    aoProgredir(`Gerando a foto sem texto do Google Ads (${g.largura}x${g.altura})...`)
+    desenharFotoSemTexto(canvas, imgs[0], g.largura, g.altura)
+    const blob = await canvasParaJpeg(canvas)
+    const caminho = `criativos/${pasta}/${Date.now()}_google_${g.largura}x${g.altura}.jpg`
+    const { publicUrl } = await uploadToR2(blob, caminho, 'image/jpeg', 'media')
+    enviados.push({
+      formato: g.formato,
+      url: publicUrl,
+      origem: ORIGEM_CADASTRO_GOOGLE,
+      slug: MODELO_GOOGLE_SLUG,
+    })
   }
 
   aoProgredir('Salvando no sistema...')
@@ -158,16 +188,16 @@ export async function gerarCriativosDoVeiculo(
     .from('veiculo_criativos')
     .select('id')
     .eq('veiculo_id', veiculo.id)
-    .eq('origem', ORIGEM_CADASTRO)
+    .in('origem', [ORIGEM_CADASTRO, ORIGEM_CADASTRO_GOOGLE])
 
   const { error: erroInsert } = await supabase.from('veiculo_criativos').insert(
     enviados.map((e) => ({
       veiculo_id: veiculo.id,
-      template_slug: e.formato === '1:1' ? MODELO_PADRAO_SLUG : slugModeloVitrine(modelo),
+      template_slug: e.slug,
       foto_origem_url: fotos[0],
       imagem_url: e.url,
       formato: e.formato,
-      origem: ORIGEM_CADASTRO,
+      origem: e.origem,
       criado_por: user?.id ?? null,
     })),
   )

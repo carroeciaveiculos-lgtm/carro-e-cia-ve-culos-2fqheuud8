@@ -309,6 +309,8 @@ function foto(
   img: HTMLImageElement | undefined,
   b: BlocoVitrine,
   ajuste: Ajuste | undefined,
+  borda = true,
+  sempreCobrir = false,
 ) {
   const { x, y, w, h } = b
   ctx.save()
@@ -323,7 +325,7 @@ function foto(
     const desenhar = (dx: number, dy: number, dw: number, dh: number) =>
       ctx.drawImage(img, 0, 0, iw, ih, dx, dy, dw, dh)
     const razao = iw / ih / (w / h)
-    if (razao > 0.75 && razao < 1.34) {
+    if (sempreCobrir || (razao > 0.75 && razao < 1.34)) {
       const esc = Math.max(w / iw, h / ih)
       desenhar(x + (w - iw * esc) / 2, y + (h - ih * esc) / 2, iw * esc, ih * esc)
     } else {
@@ -339,6 +341,7 @@ function foto(
   }
   ctx.restore()
   if (img && ajuste) ajustarCor(ctx, x, y, w, h, ajuste)
+  if (!borda) return
   ctx.strokeStyle = BORDA_FOTO
   ctx.lineWidth = 1
   ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1)
@@ -414,6 +417,30 @@ function ficha(d: DadosCriativoPadrao, combustivel: string): [string, string][] 
 
 // `fotos[0]` = dianteira (principal); `fotos[1..3]` = traseira, painel e bancos.
 // `logo` = logo oficial para fundo escuro já recortada (prepararLogo), ou null.
+// Google Ads (15/12/2026): a política do Google não aceita texto, logo ou selo por cima da
+// foto (o logo vai como recurso separado na campanha). Aqui sai só a foto, com o mesmo corte
+// da marca de IA e o mesmo ajuste de cor da foto principal dos modelos do Magnific. A foto
+// sempre preenche o quadro (sem faixas desfocadas), porque o Google reprova bordas e vazios.
+export function desenharFotoSemTexto(
+  canvas: HTMLCanvasElement,
+  img: HTMLImageElement,
+  largura: number,
+  altura: number,
+) {
+  canvas.width = largura
+  canvas.height = altura
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return
+  foto(
+    ctx,
+    img,
+    { p: 'foto0', x: 0, y: 0, w: largura, h: altura },
+    AJUSTES_FOTO_VITRINE[0],
+    false,
+    true,
+  )
+}
+
 export function desenharCriativoVitrine(
   canvas: HTMLCanvasElement,
   formato: FormatoVitrine,
