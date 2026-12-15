@@ -19,9 +19,10 @@ import {
   type FormatoPadrao,
 } from '@/lib/criativo-padrao'
 import {
-  MODELO_VITRINE_SLUG,
   desenharCriativoVitrine,
+  modeloVitrineDoVeiculo,
   prepararFontesVitrine,
+  slugModeloVitrine,
 } from '@/lib/criativo-vitrine'
 
 export const FOTOS_DO_CRIATIVO = 4
@@ -122,6 +123,8 @@ export async function gerarCriativosDoVeiculo(
 
   const dados = dadosCriativoDoVeiculo(veiculo)
   const pasta = String(veiculo.placa || veiculo.id)
+  // Os 6 modelos do Magnific revezam entre os carros; o mesmo carro sempre cai no mesmo.
+  const modelo = modeloVitrineDoVeiculo(pasta)
   const canvas = document.createElement('canvas')
   const enviados: { formato: FormatoPadrao; url: string }[] = []
   for (const formato of FORMATOS_DO_CADASTRO) {
@@ -132,6 +135,7 @@ export async function gerarCriativosDoVeiculo(
       desenharCriativoVitrine(
         canvas,
         formato,
+        modelo,
         imgs,
         logo,
         dados,
@@ -159,7 +163,7 @@ export async function gerarCriativosDoVeiculo(
   const { error: erroInsert } = await supabase.from('veiculo_criativos').insert(
     enviados.map((e) => ({
       veiculo_id: veiculo.id,
-      template_slug: e.formato === '1:1' ? MODELO_PADRAO_SLUG : MODELO_VITRINE_SLUG,
+      template_slug: e.formato === '1:1' ? MODELO_PADRAO_SLUG : slugModeloVitrine(modelo),
       foto_origem_url: fotos[0],
       imagem_url: e.url,
       formato: e.formato,
