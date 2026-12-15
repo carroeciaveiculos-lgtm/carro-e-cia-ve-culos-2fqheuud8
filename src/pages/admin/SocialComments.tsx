@@ -51,7 +51,7 @@ export default function SocialComments({ embedded = false }: { embedded?: boolea
   }
 
   return (
-    <div className={embedded ? '' : 'p-6 bg-slate-50 min-h-[calc(100vh-64px)]'}>
+    <div className={embedded ? '' : 'p-6 bg-slate-50 min-h-full'}>
       {!embedded && (
         <h1 className="text-2xl font-bold mb-6 flex items-center gap-2">
           <MessageCircle className="w-6 h-6 text-blue-600" /> Interações Sociais (Comentários)

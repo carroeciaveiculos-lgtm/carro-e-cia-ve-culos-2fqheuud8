@@ -98,7 +98,7 @@ export function GlobalActionsBar({
           Simular Sync
         </Button>
 
-        <div className="flex gap-2 ml-auto">
+        <div className="flex flex-wrap gap-2 md:ml-auto">
           <Button variant="outline" size="sm" className="h-8" onClick={onToggleDiagnosis}>
             <FlaskConical className="w-3.5 h-3.5 mr-1.5" />
             Diagnóstico ML

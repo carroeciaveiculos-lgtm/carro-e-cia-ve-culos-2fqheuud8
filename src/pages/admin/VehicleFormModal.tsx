@@ -1531,8 +1531,9 @@ export default function VehicleFormModal({ isOpen, onClose, vehicleId, onSuccess
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-6xl h-[95vh] flex flex-col p-0 bg-slate-50 gap-0">
-        <DialogHeader className="px-6 py-4 border-b bg-white shrink-0">
+      {/* Celular (15/12/2026): o cadastro ocupa a tela toda, sem cantos nem bordas. */}
+      <DialogContent className="max-w-6xl h-[95vh] max-md:h-[100dvh] max-md:max-w-full max-md:rounded-none max-md:border-0 flex flex-col p-0 bg-slate-50 gap-0">
+        <DialogHeader className="px-4 md:px-6 py-3 md:py-4 pt-[max(0.75rem,env(safe-area-inset-top))] border-b bg-white shrink-0 text-left">
           <DialogTitle className="text-xl font-bold flex items-center gap-2">
             <Car className="w-6 h-6 text-blue-600" />{' '}
             {vehicleId ? 'EDITAR VEÍCULO' : 'CADASTRAR VEÍCULO'}
@@ -1550,7 +1551,7 @@ export default function VehicleFormModal({ isOpen, onClose, vehicleId, onSuccess
           onValueChange={setActiveTab}
           className="flex-1 flex flex-col overflow-hidden"
         >
-          <TabsList className="bg-white border-b rounded-none w-full justify-start px-6 py-2 gap-4 shrink-0 overflow-x-auto">
+          <TabsList className="bg-white border-b rounded-none w-full justify-start px-3 md:px-6 py-2 gap-2 md:gap-4 shrink-0 overflow-x-auto">
             <TabsTrigger value="geral">
               <Settings className="w-4 h-4 mr-2" /> Geral & Valores
             </TabsTrigger>
@@ -1574,9 +1575,11 @@ export default function VehicleFormModal({ isOpen, onClose, vehicleId, onSuccess
             </TabsTrigger>
           </TabsList>
 
-          <ScrollArea className="flex-1 p-6">
+          {/* O !block desfaz o display:table interno do ScrollArea, que deixava o
+              formulário mais largo que a tela do celular. */}
+          <ScrollArea className="flex-1 p-3 md:p-6 [&_[data-radix-scroll-area-viewport]>div]:!block">
             <TabsContent value="geral" className="m-0 space-y-6">
-              <div className="flex gap-4 p-4 bg-white rounded-lg border">
+              <div className="flex flex-wrap gap-2 md:gap-4 p-4 bg-white rounded-lg border">
                 <Input
                   value={formData.placa || ''}
                   onChange={(e) => setFormData({ ...formData, placa: e.target.value })}
@@ -3132,8 +3135,8 @@ export default function VehicleFormModal({ isOpen, onClose, vehicleId, onSuccess
             </TabsContent>
           </ScrollArea>
 
-          <div className="px-6 py-4 border-t bg-white flex justify-end gap-3 shadow-md">
-            <Button variant="outline" onClick={onClose}>
+          <div className="px-3 md:px-6 py-3 md:py-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t bg-white flex flex-wrap justify-end gap-2 md:gap-3 shadow-md">
+            <Button variant="outline" onClick={onClose} className="max-md:hidden">
               Cancelar
             </Button>
             <Button

@@ -117,7 +117,7 @@ export function KanbanBoard({
   ]
 
   return (
-    <div className="flex h-full gap-4 p-4 overflow-x-auto bg-muted/30 w-full animate-fade-in">
+    <div className="flex h-full gap-3 md:gap-4 p-3 md:p-4 overflow-x-auto snap-x snap-mandatory md:snap-none bg-muted/30 w-full animate-fade-in">
       {colunas.map((col) => {
         const ehSemEtapa = col.id === ETAPA_SEM_ETAPA.id
         const colLeads = ehSemEtapa ? semEtapa : leads.filter((l: any) => l.status === col.id)
@@ -132,7 +132,7 @@ export function KanbanBoard({
         return (
           <div
             key={col.id}
-            className="flex flex-col shrink-0 w-[300px] bg-muted/60 rounded-xl border shadow-sm h-full overflow-hidden transition-colors"
+            className="flex flex-col shrink-0 w-[85vw] max-w-[300px] md:w-[300px] snap-center bg-muted/60 rounded-xl border shadow-sm h-full overflow-hidden transition-colors"
             onDragOver={(e) => handleDragOver(e, !ehSemEtapa)}
             onDragLeave={handleDragLeave}
             onDrop={(e) => handleDrop(e, col.id, !ehSemEtapa)}

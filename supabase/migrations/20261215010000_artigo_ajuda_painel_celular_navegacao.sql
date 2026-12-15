@@ -1,0 +1,8 @@
+-- 15/12/2026: Central de Ajuda acompanha o painel adaptado para celular
+-- (menu em gaveta, barra de atalhos embaixo, Leads/Conversador em tela cheia,
+-- Agendamentos e Estoque em cartões). Acrescenta a parte "Como navegar" ao
+-- artigo que já existe sobre usar o painel no celular. Não repete se já tiver.
+update public.ajuda_conteudos
+set como_utilizar = como_utilizar || E'\n\nComo navegar no painel pelo celular (desde 15/12/2026):\n1. Embaixo da tela ficam os atalhos Início, Leads, Conversas e Agenda. Cada um só aparece se o seu setor tem acesso a essa tela.\n2. Para as outras telas, toque em "Menu" (embaixo, à direita) ou no ícone de três tracinhos (em cima, à esquerda). O menu abre pela esquerda, com as mesmas áreas do computador, o seu e-mail e o botão Sair.\n3. Conversador: a lista de conversas ocupa a tela. Toque numa conversa para abrir; a seta (em cima, à esquerda) volta para a lista.\n4. Dentro da conversa, o botão "Dados" abre os dados do lead (nome, telefone, etapa, vendedor, veículo, Assistente Clara). Feche no X para voltar ao chat.\n5. Leads (CRM): deslize o funil para o lado para ver as outras etapas. Para mudar a etapa de um lead no celular, abra o lead, toque em "Dados" e troque a Etapa (arrastar o cartão só funciona no computador).\n6. Agendamentos e Estoque mostram um cartão por item, com os botões de ação embaixo de cada cartão.\n7. O cadastro de veículo abre em tela cheia; as abas (Checklist, Fotos & Mídia…) rolam para o lado.\nNo computador nada mudou.'
+where titulo = 'Usar o painel no celular (ícone na tela de início)'
+  and como_utilizar not like '%Como navegar no painel pelo celular%';

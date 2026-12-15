@@ -165,7 +165,7 @@ export default function Design() {
   }
 
   return (
-    <div className="p-6 max-w-[1600px] mx-auto space-y-6 animate-fade-in">
+    <div className="p-3 md:p-6 max-w-[1600px] mx-auto space-y-6 animate-fade-in">
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-slate-800">Design & Marketing</h1>
         <p className="text-slate-500">

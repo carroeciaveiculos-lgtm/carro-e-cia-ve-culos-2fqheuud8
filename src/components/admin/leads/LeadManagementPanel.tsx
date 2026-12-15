@@ -59,6 +59,8 @@ interface LeadManagementPanelProps {
   onFieldUpdate: (field: string, value: any) => void
   onPerdido: () => void
   onDelete: () => void
+  // Celular: a tela abre o painel numa gaveta e troca a largura fixa por w-full.
+  className?: string
 }
 
 export function LeadManagementPanel({
@@ -67,6 +69,7 @@ export function LeadManagementPanel({
   onFieldUpdate,
   onPerdido,
   onDelete,
+  className,
 }: LeadManagementPanelProps) {
   const navigate = useNavigate()
   const [iniciarIaAberto, setIniciarIaAberto] = useState(false)
@@ -173,7 +176,7 @@ export function LeadManagementPanel({
   if (!lead) return null
 
   return (
-    <div className="w-[30%] min-w-[320px] bg-muted flex flex-col h-full shrink-0">
+    <div className={cn('w-[30%] min-w-[320px] bg-muted flex flex-col h-full shrink-0', className)}>
       <ScrollArea className="flex-1 p-4">
         <div className="flex gap-2 mb-2">
           <Button

@@ -37,6 +37,8 @@ import { temMensagemNova, conversaArquivada } from '@/lib/lead-nao-lida'
 import { useLeadTags } from '@/hooks/use-lead-tags'
 import { TagChip } from '@/components/admin/leads/TagChip'
 import { TemplatesDialog } from '@/components/admin/leads/TemplatesDialog'
+import { Sheet, SheetContent, SheetTitle, SheetDescription } from '@/components/ui/sheet'
+import { useIsMobile } from '@/hooks/use-mobile'
 
 // Fase 4 do plano "Clara ponta a ponta" — tela dedicada às conversas,
 // separada do Kanban de leads (docs/leads-e-sdr.md). Reaproveita o
@@ -70,6 +72,8 @@ export default function Conversas() {
   const [tab, setTab] = useState<'ia' | 'humano'>('ia')
   const { tagsPorLead } = useLeadTags()
   const [templatesAberto, setTemplatesAberto] = useState(false)
+  const isMobile = useIsMobile()
+  const [dadosAbertos, setDadosAbertos] = useState(false)
   const [usuariosMap, setUsuariosMap] = useState<Record<string, string>>({})
   const [soMinhas, setSoMinhas] = useState(false)
   const [vendedorFilter, setVendedorFilter] = useState('todos')
@@ -298,17 +302,19 @@ export default function Conversas() {
   const selectedLead = leads.find((l) => l.id === selectedLeadId) || null
 
   if (loading) {
-    return (
-      <div className="flex h-[calc(100vh-64px)] items-center justify-center">
-        Carregando conversas...
-      </div>
-    )
+    return <div className="flex h-full items-center justify-center">Carregando conversas...</div>
   }
 
   return (
-    <div className="flex h-[calc(100vh-64px)] w-full overflow-hidden bg-card text-foreground">
-      {/* Lista de conversas */}
-      <div className="w-[340px] min-w-[300px] border-r flex flex-col bg-muted/40 shrink-0 h-full">
+    <div className="flex h-full w-full overflow-hidden bg-card text-foreground">
+      {/* Lista de conversas — no celular ocupa a tela toda e some quando uma
+          conversa é aberta (volta pelo botão de seta do chat). */}
+      <div
+        className={cn(
+          'w-full md:w-[340px] md:min-w-[300px] border-r flex-col bg-muted/40 shrink-0 h-full',
+          selectedLead ? 'hidden md:flex' : 'flex',
+        )}
+      >
         <div className="p-3 border-b bg-card shrink-0 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <h2 className="font-bold text-lg flex items-center gap-2 min-w-0">
@@ -455,7 +461,9 @@ export default function Conversas() {
           )}
         </div>
 
-        <ScrollArea className="flex-1">
+        {/* O !block desfaz o display:table interno do ScrollArea, que fazia o
+            texto longo (truncate) empurrar o cartão para fora da tela no celular. */}
+        <ScrollArea className="flex-1 [&_[data-radix-scroll-area-viewport]>div]:!block">
           <div className="p-2 space-y-1.5">
             {filtrados.length === 0 && (
               <p className="text-xs text-muted-foreground text-center py-8">
@@ -543,12 +551,19 @@ export default function Conversas() {
       </div>
 
       {/* Painel de chat */}
-      <ConversationPanel lead={selectedLead} onLeadUpdated={() => loadInitialData(true)} />
+      <div className={cn('flex-1 min-w-0 h-full', selectedLead ? 'flex' : 'hidden md:flex')}>
+        <ConversationPanel
+          lead={selectedLead}
+          onLeadUpdated={() => loadInitialData(true)}
+          onBack={isMobile ? () => setSelectedLeadId(null) : undefined}
+          onAbrirDados={isMobile ? () => setDadosAbertos(true) : undefined}
+        />
+      </div>
 
       {/* Gestão do lead (14/09/2026) — antes só existia em Leads.tsx; sem
           isso aqui a Adriana não achava a opção de editar o lead nessa tela,
           que é a que ela mais usa no dia a dia. */}
-      {selectedLead && (
+      {selectedLead && !isMobile && (
         <LeadManagementPanel
           lead={selectedLead}
           veiculosMap={veiculosMap}
@@ -556,6 +571,24 @@ export default function Conversas() {
           onPerdido={() => setLeadIdPendenteMotivo(selectedLead.id)}
           onDelete={() => handleDeleteLead(selectedLead.id)}
         />
+      )}
+
+      {/* Celular: dados do lead numa gaveta por cima do chat. */}
+      {selectedLead && isMobile && (
+        <Sheet open={dadosAbertos} onOpenChange={setDadosAbertos}>
+          <SheetContent side="right" className="w-full sm:max-w-md p-0 flex flex-col">
+            <SheetTitle className="sr-only">Dados do lead</SheetTitle>
+            <SheetDescription className="sr-only">Editar os dados do lead</SheetDescription>
+            <LeadManagementPanel
+              lead={selectedLead}
+              veiculosMap={veiculosMap}
+              onFieldUpdate={updateLeadField}
+              onPerdido={() => setLeadIdPendenteMotivo(selectedLead.id)}
+              onDelete={() => handleDeleteLead(selectedLead.id)}
+              className="w-full min-w-0 pt-[calc(env(safe-area-inset-top)+2.5rem)]"
+            />
+          </SheetContent>
+        </Sheet>
       )}
 
       <MotivoPerdaModal

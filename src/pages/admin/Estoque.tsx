@@ -560,9 +560,11 @@ export default function AdminEstoque() {
         </TabsList>
       </Tabs>
 
+      {/* Celular (15/12/2026): a mesma tabela vira um cartão por veículo (foto à
+          esquerda, dados à direita, ações embaixo), sem rolar para o lado. */}
       <div className="bg-white rounded-b-xl shadow-sm border border-t-0 overflow-hidden">
-        <Table>
-          <TableHeader className="bg-slate-50">
+        <Table className="max-md:block">
+          <TableHeader className="bg-slate-50 max-md:hidden">
             <TableRow>
               <TableHead className="w-16">FOTO</TableHead>
               <TableHead>VEÍCULO</TableHead>
@@ -572,14 +574,17 @@ export default function AdminEstoque() {
               <TableHead className="text-right">AÇÕES</TableHead>
             </TableRow>
           </TableHeader>
-          <TableBody>
+          <TableBody className="max-md:block">
             {vehicles.map((v) => {
               // 27/11/2026 (pedido da Adriana): sem as etiquetas "Encalhado" e "Poucas Visualizações";
               // a linha mostra só os dias ("N dias").
               const dias = diasEmEstoque(v)
               return (
-                <TableRow key={v.id} className="hover:bg-slate-50/50">
-                  <TableCell>
+                <TableRow
+                  key={v.id}
+                  className="hover:bg-slate-50/50 max-md:grid max-md:grid-cols-[4rem_1fr] max-md:gap-x-3 max-md:p-3 [&>td]:max-md:p-0 [&>td]:max-md:col-start-2"
+                >
+                  <TableCell className="max-md:!col-start-1 max-md:row-span-4">
                     <div className="w-16 h-12 bg-slate-100 rounded-md border overflow-hidden">
                       {v.fotos?.[0] ? (
                         <img src={v.fotos[0]} className="w-full h-full object-cover" />
@@ -589,7 +594,7 @@ export default function AdminEstoque() {
                     </div>
                   </TableCell>
                   <TableCell>
-                    <div className="flex items-center gap-2 mb-1">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mb-1">
                       <p className="font-bold text-slate-800">
                         {v.marca} {v.modelo} {v.versao}
                       </p>
@@ -662,8 +667,8 @@ export default function AdminEstoque() {
                       )}
                     </div>
                   </TableCell>
-                  <TableCell className="text-right">
-                    <div className="flex justify-end gap-1">
+                  <TableCell className="text-right max-md:!col-start-1 max-md:col-span-2 max-md:mt-2 max-md:border-t max-md:pt-1">
+                    <div className="flex justify-end max-md:justify-between gap-1">
                       <Button
                         variant="ghost"
                         size="icon"

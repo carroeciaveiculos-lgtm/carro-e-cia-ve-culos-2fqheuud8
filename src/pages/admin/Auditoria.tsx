@@ -58,7 +58,7 @@ export default function Auditoria() {
   }
 
   return (
-    <div className="p-6 max-w-7xl mx-auto w-full space-y-6 animate-in fade-in">
+    <div className="p-3 md:p-6 max-w-7xl mx-auto w-full space-y-6 animate-in fade-in">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold flex items-center gap-2 text-slate-800">

@@ -67,7 +67,7 @@ export default function Configuracoes() {
   }
 
   return (
-    <div className="p-6 max-w-5xl mx-auto space-y-6">
+    <div className="p-3 md:p-6 max-w-5xl mx-auto space-y-6">
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-slate-800">Configurações do Sistema</h1>
         <p className="text-slate-500">
@@ -122,8 +122,7 @@ export default function Configuracoes() {
                     className="min-h-[100px]"
                   />
                   <p className="text-xs text-slate-500">
-                    Nota: Migre suas configurações de IA para a tela "Regras de IA" (menu
-                    lateral).
+                    Nota: Migre suas configurações de IA para a tela "Regras de IA" (menu lateral).
                   </p>
                 </div>
                 <div className="space-y-2">

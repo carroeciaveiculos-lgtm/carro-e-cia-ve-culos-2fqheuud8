@@ -346,7 +346,58 @@ export default function Agendamentos() {
         </div>
       </div>
 
-      <div className="bg-white rounded-lg border overflow-x-auto">
+      {/* Celular (15/12/2026): um cartão por agendamento em vez da tabela de 6 colunas. */}
+      <div className="md:hidden space-y-2">
+        {loading && <p className="text-center text-slate-400 py-8 text-sm">Carregando...</p>}
+        {!loading && daLista.length === 0 && (
+          <p className="text-center text-slate-400 py-8 text-sm bg-white rounded-lg border">
+            Nenhum agendamento aqui.
+            {periodo !== 'todos' && ' Passados e cancelados aparecem em "Todos".'}
+          </p>
+        )}
+        {daLista.map((a) => (
+          <div key={a.id} className="bg-white rounded-lg border p-3 space-y-2">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <div className="text-sm font-semibold text-slate-800">
+                  {new Date(a.data_hora).toLocaleString('pt-BR', {
+                    timeZone: 'America/Sao_Paulo',
+                    weekday: 'short',
+                    day: '2-digit',
+                    month: '2-digit',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })}
+                  <span className="ml-2 text-xs font-normal text-slate-500 capitalize">
+                    {a.tipo}
+                  </span>
+                </div>
+                <div className="font-medium text-slate-800 truncate">
+                  {a.leads?.nome || 'Sem nome'}
+                </div>
+                {a.leads?.telefone && (
+                  <div className="text-xs text-slate-400">{a.leads.telefone}</div>
+                )}
+                <div className="text-xs text-slate-500 truncate">
+                  {a.veiculos ? `${a.veiculos.marca} ${a.veiculos.modelo}` : 'Sem veículo'}
+                </div>
+              </div>
+              <Badge variant="outline" className={cn('shrink-0', STATUS_COLOR[a.status] || '')}>
+                {STATUS_LABEL[a.status] || a.status}
+              </Badge>
+            </div>
+            <div className="flex justify-end">
+              <AcoesAgendamento
+                status={a.status}
+                desabilitado={atualizando === a.id}
+                onMudar={(status) => atualizarStatus(a.id, status)}
+              />
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="hidden md:block bg-white rounded-lg border overflow-x-auto">
         <Table>
           <TableHeader>
             <TableRow>
