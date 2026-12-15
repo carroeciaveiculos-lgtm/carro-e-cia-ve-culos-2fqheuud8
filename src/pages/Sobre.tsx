@@ -2,10 +2,10 @@ import { useEffect, useState } from 'react'
 import { SEO } from '@/components/SEO'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { MapPin, Mail, Clock, MessageCircle, Star, Users } from 'lucide-react'
+import { MapPin, Mail, Clock, MessageCircle, Phone, Star, Users } from 'lucide-react'
 import { supabase } from '@/lib/supabase/client'
 import { getWhatsAppLink } from '@/lib/whatsapp'
-import { DEFAULT_BRAND } from '@/lib/brand'
+import { DEFAULT_BRAND, contatoPublicoDaEquipe } from '@/lib/brand'
 
 export default function Sobre() {
   const [equipe, setEquipe] = useState<any[]>([])
@@ -13,12 +13,7 @@ export default function Sobre() {
   const [loadingTeam, setLoadingTeam] = useState(true)
 
   useEffect(() => {
-    const AUTHORIZED_TEAM = [
-      'Luiz Fernando',
-      'Adriana Araújo',
-      'Gabriel Araújo',
-      'Roberto Junior',
-    ]
+    const AUTHORIZED_TEAM = ['Luiz Fernando', 'Adriana Araújo', 'Gabriel Araújo', 'Roberto Junior']
     supabase
       .from('usuarios')
       .select('id, nome, role')
@@ -232,10 +227,7 @@ export default function Sobre() {
               </p>
               <Button className="w-full bg-[#25D366] hover:bg-[#128C7E] text-white mt-auto" asChild>
                 <a
-                  href={getWhatsAppLink(
-                    'Olá Luiz! Vim pelo site e gostaria de mais informações.',
-                    '5534984080000',
-                  )}
+                  href={getWhatsAppLink('Olá! Vim pelo site e gostaria de falar com o Luiz.')}
                   target="_blank"
                   rel="noopener noreferrer"
                 >
@@ -333,24 +325,41 @@ export default function Sobre() {
                   <p className="text-sm text-primary font-semibold uppercase tracking-wider mb-6">
                     {membro.role || 'Consultor'}
                   </p>
-                  <Button
-                    className="w-full bg-[#25D366] hover:bg-[#128C7E] text-white mt-auto"
-                    asChild
-                  >
-                    <a
-                      href={getWhatsAppLink(
-                        `Olá ${membro.nome}, gostaria de falar sobre veículos!`,
-                        DEFAULT_BRAND.team.find(
-                          (t) => t.name.toLowerCase().trim() === membro.nome?.toLowerCase().trim(),
-                        )?.whatsapp,
-                      )}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      <MessageCircle className="w-4 h-4 mr-2" /> Falar com{' '}
-                      {membro.nome.split(' ')[0]}
-                    </a>
-                  </Button>
+                  {(() => {
+                    // 15/12/2026 (Dryka): celular da loja só para ligação; celular pessoal da
+                    // Adriana nunca aparece; sem número próprio, cai no WhatsApp da equipe (4177).
+                    const contato = contatoPublicoDaEquipe(
+                      DEFAULT_BRAND.team.find(
+                        (t) => t.name.toLowerCase().trim() === membro.nome?.toLowerCase().trim(),
+                      )?.whatsapp ?? '',
+                    )
+                    const primeiro = membro.nome.split(' ')[0]
+                    if (contato.tipo === 'ligacao')
+                      return (
+                        <Button className="w-full mt-auto" variant="outline" asChild>
+                          <a href={`tel:+${contato.numero}`}>
+                            <Phone className="w-4 h-4 mr-2" /> Ligar para {primeiro}
+                          </a>
+                        </Button>
+                      )
+                    return (
+                      <Button
+                        className="w-full bg-[#25D366] hover:bg-[#128C7E] text-white mt-auto"
+                        asChild
+                      >
+                        <a
+                          href={getWhatsAppLink(
+                            `Olá ${membro.nome}, gostaria de falar sobre veículos!`,
+                            contato.tipo === 'whatsapp' ? contato.numero : undefined,
+                          )}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          <MessageCircle className="w-4 h-4 mr-2" /> Falar com {primeiro}
+                        </a>
+                      </Button>
+                    )
+                  })()}
                 </Card>
               ))}
             </div>

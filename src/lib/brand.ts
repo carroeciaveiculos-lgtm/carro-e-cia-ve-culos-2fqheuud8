@@ -47,8 +47,9 @@ export const DEFAULT_BRAND: BrandConfig = {
     {
       name: 'Luiz Fernando',
       role: 'CEO & Fundador',
-      whatsapp: '5534984080000',
-      whatsappDisplay: '(34) 98408-0000',
+      // 15/12/2026 (Dryka): o contato do Luiz no site passa a ser o WhatsApp da equipe (4177).
+      whatsapp: '5534997384177',
+      whatsappDisplay: '(34) 99738-4177',
       email: 'luiz@carroeciamotors.com.br',
     },
     {

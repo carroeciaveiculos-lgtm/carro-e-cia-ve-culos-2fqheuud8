@@ -112,7 +112,8 @@ Isso quebra sincronizações de estoque, automações de leads, disparos de What
 | `avaliar-qualidade-anuncios`    | Cron / Server-to-Server | Avaliação de qualidade de anúncios                                         |
 | `fipe-atualizar-estoque`        | Cron (diário 07h)       | FIPE do estoque (09/10/2026): valida `x-internal-secret` no código         |
 | `clara-retomada-cron`           | Cron (a cada 10 min)    | Retomada da Clara (11/11/2026): valida `x-internal-secret` no código       |
-| `simulador-clara-cron`          | Cron (a cada 1 min)     | Clara manda o modelo `simulacao_site_clara` a quem simulou e, desde 15/12/2026, `site_contato_adriana` a quem preencheu os outros formulários do site (só com o modelo APROVADO), se não escreveu em 5 min; valida `x-internal-secret` |
+| `create-whatsapp-template`      | Browser autenticado (`true`) | Envia modelo novo à Meta. Aceita login de admin_master/setor Marketing ou, desde 15/12/2026, chamada interna com `x-internal-secret` (Authorization com a chave anon passa o gateway) |
+| `simulador-clara-cron`          | Cron (a cada 1 min)     | Clara manda o modelo `simulacao_site_adriana` (enquanto não aprovado, `simulacao_site_clara`) a quem simulou e, desde 15/12/2026, `site_contato_adriana` a quem preencheu os outros formulários do site (só com o modelo APROVADO), se não escreveu em 5 min; valida `x-internal-secret` |
 | `follow-up-2h-cron`            | Cron (de hora em hora)  | Retorno rápido 2h/4h/6h + template (24/11/2026): valida `x-internal-secret` |
 | `fipe-auditoria-modelo-versao`  | Cron (dia 15)           | Auditoria mensal de nomes compostos de modelo; valida `x-internal-secret`  |
 

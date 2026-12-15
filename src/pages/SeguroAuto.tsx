@@ -145,8 +145,10 @@ const SCHEMA = {
 export default function SeguroAuto() {
   const gabrielWpp =
     'https://wa.me/5534992000300?text=Olá Gabriel! Comprei um veículo na Carro e Cia e quero cotar o seguro agora.'
+  // 15/12/2026 (Dryka): o botão da Adriana também vai para o Gabriel (seguro auto), não mais para
+  // o celular pessoal dela.
   const adrianaWpp =
-    'https://wa.me/5534984080220?text=Olá Adriana! Quero cotar o seguro do meu veículo.'
+    'https://wa.me/5534992000300?text=Olá! Quero cotar o seguro do meu veículo com a equipe da Adriana.'
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -216,9 +218,9 @@ export default function SeguroAuto() {
                 href={adrianaWpp}
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label="Falar com Adriana sobre seguros pelo WhatsApp"
+                aria-label="Falar com a equipe da Adriana sobre seguros pelo WhatsApp"
               >
-                Prefiro falar com a Adriana →
+                Falar com a equipe da Adriana →
               </a>
             </Button>
           </div>
@@ -511,7 +513,7 @@ export default function SeguroAuto() {
               className="text-base px-8 h-14 bg-transparent border-white text-white hover:bg-white hover:text-blue-700 w-full sm:w-auto rounded-xl font-bold"
             >
               <a href={adrianaWpp} target="_blank" rel="noopener noreferrer">
-                Prefiro falar com a Adriana
+                Falar com a equipe da Adriana
               </a>
             </Button>
           </div>
