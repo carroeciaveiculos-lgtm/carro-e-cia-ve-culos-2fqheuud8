@@ -11,6 +11,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { ShareVehicleDialog } from '@/components/estoque/ShareVehicleDialog'
 import {
   Select,
   SelectContent,
@@ -30,7 +31,6 @@ import {
   Phone,
   MessageCircle,
   Share2,
-  Copy,
   Loader2,
 } from 'lucide-react'
 import { useIsMobile } from '@/hooks/use-mobile'
@@ -54,8 +54,6 @@ import { SEO } from '@/components/SEO'
 import {
   handleCommercialCTA,
   handleShareCTA,
-  getShareText,
-  getShareUrl,
   getVehicleDescription,
   getVehicleDiferenciais,
 } from '@/lib/cta-router'
@@ -70,6 +68,7 @@ import { coverPositionRef, onCoverPositionLoad } from '@/lib/image-cover-positio
 import { buildVehicleTitle, getVersaoComplementar } from '@/lib/vehicle-title'
 import { SimulacaoContatoCampos } from '@/components/SimulacaoContatoCampos'
 import { contatoValido, registrarSimulacaoComLead } from '@/services/simulacao-lead'
+import { VEICULO_CAMPOS_PUBLICOS } from '@/lib/veiculo-campos-publicos'
 
 function extractFirstPhoto(fotos: any): string | null {
   if (!Array.isArray(fotos)) return null
@@ -119,7 +118,7 @@ export default function Veiculo() {
       const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
         id || '',
       )
-      let query = supabase.from('veiculos').select('*')
+      let query = supabase.from('veiculos').select(VEICULO_CAMPOS_PUBLICOS)
       if (isUUID) {
         query = query.eq('id', id)
       } else {
@@ -130,7 +129,7 @@ export default function Veiculo() {
         setVehicle(data)
         const { data: simData } = await supabase
           .from('veiculos')
-          .select('*')
+          .select(VEICULO_CAMPOS_PUBLICOS)
           .eq('marca', data.marca)
           .eq('status', 'disponivel')
           .neq('id', data.id)
@@ -187,8 +186,6 @@ export default function Veiculo() {
   const photos = getVehiclePhotos(vehicle.fotos)
   const videos = getVehicleVideos(vehicle.videos, vehicle.fotos)
   const primaryPhoto = extractFirstPhoto(vehicle.fotos)
-
-  const shareUrl = getShareUrl(vehicle)
 
   const simValue = vehicle.preco_venda - (parseFloat(simEntrada) || 0)
   const simParcela = simValue > 0 ? (simValue * 1.5) / parseInt(simParcelas) : 0
@@ -628,40 +625,12 @@ export default function Veiculo() {
         )}
       </div>
 
-      <Dialog open={showDesktopShare} onOpenChange={setShowDesktopShare}>
-        <DialogContent className="sm:max-w-[425px]">
-          <DialogHeader>
-            <DialogTitle>Compartilhar Veículo</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4 py-4">
-            <div>
-              <label className="text-sm font-bold mb-2 block">Link do Anúncio</label>
-              <Input value={shareUrl} readOnly className="bg-muted font-mono text-sm" />
-            </div>
-            <div className="flex gap-3">
-              <Button
-                variant="outline"
-                className="flex-1"
-                onClick={() => {
-                  navigator.clipboard.writeText(shareUrl)
-                  trackCTAClick('Compartilhar Veículo (Copiado)', '/veiculo')
-                }}
-              >
-                <Copy className="w-4 h-4 mr-2" /> Copiar Link
-              </Button>
-              <Button asChild className="flex-1 bg-[#25D366] hover:bg-[#20bd5a] text-white">
-                <a
-                  href={`https://wa.me/?text=${encodeURIComponent(getShareText(vehicle))}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <MessageCircle className="w-4 h-4 mr-2" /> WhatsApp
-                </a>
-              </Button>{' '}
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <ShareVehicleDialog
+        vehicle={vehicle}
+        open={showDesktopShare}
+        onOpenChange={setShowDesktopShare}
+        source="/veiculo"
+      />
 
       {/* Fixed Bottom CTAs for Mobile */}
       <div className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-background border-t shadow-[0_-4px_12px_rgba(0,0,0,0.05)] p-3 grid grid-cols-2 gap-3 pb-safe">

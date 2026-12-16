@@ -25,6 +25,7 @@ import { VehicleCard } from '@/components/VehicleCard'
 import { CheckCircle2, FilterX, Search } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { handleCommercialCTA } from '@/lib/cta-router'
+import { VEICULO_CAMPOS_PUBLICOS } from '@/lib/veiculo-campos-publicos'
 
 export default function CarrosSeminovosUberaba() {
   const [vehicles, setVehicles] = useState<any[]>([])
@@ -37,7 +38,7 @@ export default function CarrosSeminovosUberaba() {
   useEffect(() => {
     supabase
       .from('veiculos')
-      .select('*')
+      .select(VEICULO_CAMPOS_PUBLICOS)
       .eq('status', 'disponivel')
       .order('created_at', { ascending: false })
       .then(({ data }) => {

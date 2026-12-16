@@ -303,7 +303,8 @@ const ShareRedirect = () => {
       'spider',
     ].some((p) => ua.includes(p))
     if (!isBot) {
-      window.location.replace(`/estoque/${slug}`)
+      // 16/12/2026: em produção quem responde /s/ é o worker (worker/index.ts); isto é só reserva.
+      window.location.replace(`/estoque/${slug}?utm_source=compartilhamento&utm_medium=link`)
     }
   }, [slug])
   return null

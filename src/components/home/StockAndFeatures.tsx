@@ -5,6 +5,7 @@ import { VehicleCard } from '@/components/VehicleCard'
 import { supabase } from '@/lib/supabase/client'
 import { CheckCircle2, MapPin, Search, Star } from 'lucide-react'
 import { Skeleton } from '@/components/ui/skeleton'
+import { VEICULO_CAMPOS_PUBLICOS } from '@/lib/veiculo-campos-publicos'
 
 export function StockAndFeatures() {
   const [vehicles, setVehicles] = useState<any[]>([])
@@ -13,7 +14,7 @@ export function StockAndFeatures() {
   useEffect(() => {
     supabase
       .from('veiculos')
-      .select('*')
+      .select(VEICULO_CAMPOS_PUBLICOS)
       .eq('status', 'disponivel')
       .order('created_at', { ascending: false })
       .limit(6)

@@ -66,6 +66,11 @@ export function getCanalBadge(origem?: string | null, source?: string | null): C
       className: 'bg-blue-100 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300',
     }
   if (o.includes('manual')) return { label: 'Manual', className: 'bg-muted text-muted-foreground' }
+  if (o === 'site_compartilhamento')
+    return {
+      label: 'Compartilhamento',
+      className: 'bg-teal-100 text-teal-700 dark:bg-teal-950/50 dark:text-teal-300',
+    }
   if (o === 'site_simulador')
     return {
       label: 'Simulador',
