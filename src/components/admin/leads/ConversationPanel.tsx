@@ -53,6 +53,7 @@ import { useAuth } from '@/hooks/use-auth'
 import { usePermissoes } from '@/hooks/use-permissoes'
 import { getOriginIcon } from '@/lib/lead-origin'
 import { uploadToR2 } from '@/lib/r2-upload'
+import { ACCEPT_IMAGEM_COM_HEIC, converterHeicParaJpeg } from '@/lib/heic-to-jpeg'
 import { LeadFormModal } from '@/components/admin/leads/LeadFormModal'
 import { rotuloVariavel } from '@/lib/whatsapp-templates-labels'
 import { primeiroNome } from '@/lib/primeiro-nome'
@@ -565,7 +566,7 @@ export function ConversationPanel({
   // Achado 23/08/2026 (a pedido da Adriana): o painel nunca teve como o
   // atendente mandar uma foto pro cliente — send-whatsapp já sabia mandar
   // imagem (a Clara usa isso pra fotos de veículo), só faltava essa UI.
-  const enviarImagem = async (file: File) => {
+  const enviarImagem = async (arquivo: File) => {
     if (!lead?.telefone) {
       toast({ title: 'Lead sem telefone cadastrado', variant: 'destructive' })
       return
@@ -578,6 +579,8 @@ export function ConversationPanel({
     if (!confirmarEnvioSemEntrega()) return
     setEnviandoImagem(true)
     try {
+      // HEIC/HEIF (iPhone) vira JPEG no navegador: a Meta só aceita JPEG/PNG.
+      const file = await converterHeicParaJpeg(arquivo)
       const ext = file.name.split('.').pop() || 'jpg'
       const fileName = `${Date.now()}_${crypto.randomUUID().slice(0, 8)}.${ext}`
       // Bucket 'media' (padrão de uploadToR2) — get-r2-presigned-url só
@@ -1014,7 +1017,7 @@ export function ConversationPanel({
           <input
             id="conversation-panel-image-input"
             type="file"
-            accept="image/*"
+            accept={ACCEPT_IMAGEM_COM_HEIC}
             className="hidden"
             onChange={(e) => {
               const file = e.target.files?.[0]
