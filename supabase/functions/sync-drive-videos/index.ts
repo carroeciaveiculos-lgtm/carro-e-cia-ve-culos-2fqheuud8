@@ -1,5 +1,6 @@
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts'
 import { corsHeaders } from '../_shared/cors.ts'
+import { isFuncionarioAtivoOuInterno } from '../_shared/funcionario-auth.ts'
 
 // Corrigido 03/09/2026: esta function fazia download do Drive + upload pro
 // R2 diretamente, mas a Supabase Edge Function tem só 2s de CPU por chamada
@@ -14,6 +15,14 @@ const WORKER_URL = 'https://sync-drive-videos-worker.lgacomerciodeveiculos.worke
 
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
+
+  // Bloco C (16/12/2026): só funcionário ativo do painel (ou chamada interna).
+  if (!(await isFuncionarioAtivoOuInterno(req))) {
+    return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+      status: 401,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    })
+  }
 
   const authHeader = req.headers.get('Authorization')
   if (!authHeader) {

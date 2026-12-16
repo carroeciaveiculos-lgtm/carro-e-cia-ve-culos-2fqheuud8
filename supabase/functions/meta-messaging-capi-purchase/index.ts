@@ -1,4 +1,5 @@
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts'
+import { isInternalRequestAuthorized, unauthorizedResponse } from '../_shared/internal-auth.ts'
 import { enviarEventoMensagem } from '../_shared/meta-messaging-capi.ts'
 
 const corsHeaders = {
@@ -15,6 +16,9 @@ const corsHeaders = {
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
 
+  // Bloco C (16/12/2026): só o gatilho do banco, com a senha interna, pode chamar.
+  if (!isInternalRequestAuthorized(req)) return unauthorizedResponse(corsHeaders)
+
   try {
     const { lead_id, telefone, ctwa_clid, veiculo_interesse, valor_veiculo } = await req.json()
 
@@ -30,10 +34,10 @@ Deno.serve(async (req) => {
     // Leads que fecharam sem nunca ter capturado ctwa_clid (organico, ou
     // fechados antes dessa coluna existir) nao tem como mandar esse evento.
     if (!ctwa_clid) {
-      return new Response(
-        JSON.stringify({ success: false, skipped: 'sem_ctwa_clid', lead_id }),
-        { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
-      )
+      return new Response(JSON.stringify({ success: false, skipped: 'sem_ctwa_clid', lead_id }), {
+        status: 200,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
     }
 
     const resultado = await enviarEventoMensagem({

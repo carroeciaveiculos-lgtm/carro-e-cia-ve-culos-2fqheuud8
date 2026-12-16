@@ -1,4 +1,5 @@
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts'
+import { isInternalRequestAuthorized, unauthorizedResponse } from '../_shared/internal-auth.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -8,6 +9,9 @@ const corsHeaders = {
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
+
+  // Bloco C (16/12/2026): só o gatilho do banco, com a senha interna, pode chamar.
+  if (!isInternalRequestAuthorized(req)) return unauthorizedResponse(corsHeaders)
 
   try {
     const { vehicle_id, marca, modelo, versao, ano_modelo, preco_venda, status, slug } =

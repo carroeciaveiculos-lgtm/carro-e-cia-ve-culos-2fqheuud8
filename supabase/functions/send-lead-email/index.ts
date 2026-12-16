@@ -16,12 +16,22 @@ Deno.serve(async (req) => {
   }
 
   const body = await req.json()
-  const nome = body.nome ?? ''
-  const telefone = body.telefone ?? ''
-  const email = body.email ?? 'Nao informado'
-  const mensagem = body.mensagem ?? 'Sem mensagem'
-  const origem = body.origem ?? ''
-  const veiculo = body.veiculo ?? 'Nao informado'
+  // Bloco C (16/12/2026): o formulário é público; o texto do visitante não pode virar
+  // HTML (link ou botão falso) dentro do e-mail que a equipe recebe.
+  const esc = (v: unknown) =>
+    String(v ?? '')
+      .slice(0, 2000)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;')
+  const nome = esc(body.nome ?? '')
+  const telefone = esc(body.telefone ?? '')
+  const email = esc(body.email ?? 'Nao informado')
+  const mensagem = esc(body.mensagem ?? 'Sem mensagem')
+  const origem = esc(body.origem ?? '')
+  const veiculo = esc(body.veiculo ?? 'Nao informado')
 
   const htmlBody =
     '<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto">' +
