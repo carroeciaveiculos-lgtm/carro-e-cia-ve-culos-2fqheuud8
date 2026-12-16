@@ -53,13 +53,17 @@ export async function getValidNapistaToken(
 ): Promise<{ token: string | null; sellerId: string | null; error: string | null }> {
   const { data: cred, error } = await supabase
     .from('napista_credentials')
-    .select('access_token, refresh_token, expires_at, seller_id')
+    .select('id, access_token, refresh_token, expires_at, seller_id')
     .order('updated_at', { ascending: false })
     .limit(1)
     .maybeSingle()
 
   if (error || !cred) {
-    return { token: null, sellerId: null, error: 'Sem credenciais do NaPista. Autentique primeiro em /napista-auth.' }
+    return {
+      token: null,
+      sellerId: null,
+      error: 'Sem credenciais do NaPista. Autentique primeiro em /napista-auth.',
+    }
   }
 
   const now = new Date()
@@ -98,7 +102,9 @@ export async function getValidNapistaToken(
       expires_at: newExpiresAt,
       updated_at: new Date().toISOString(),
     })
-    .eq('access_token', cred.access_token)
+    // Filtra pelo id, não pelo token: o filtro vai no endereço da chamada e
+    // o endereço fica gravado no registro do Supabase (achado 16/12/2026).
+    .eq('id', cred.id)
 
   return { token: tokenData.access_token, sellerId: cred.seller_id, error: null }
 }

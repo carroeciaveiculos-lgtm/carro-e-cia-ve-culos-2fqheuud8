@@ -75,3 +75,12 @@ export const motivoParaNaoDesativar = async (
   }
   return null
 }
+
+/**
+ * Bloco B (16/12/2026): só funcionário ATIVO entra no painel.
+ * Pergunta ao banco (função eh_funcionario_ativo) se quem está logado é funcionário ativo.
+ */
+export const verificarFuncionarioAtivo = async () => {
+  const { data, error } = await supabase.rpc('eh_funcionario_ativo' as never)
+  return { data: data === true, error }
+}

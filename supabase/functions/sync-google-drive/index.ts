@@ -2,6 +2,7 @@ import 'jsr:@supabase/functions-js/edge-runtime.d.ts'
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 import { S3Client, PutObjectCommand } from 'npm:@aws-sdk/client-s3@3'
 import { corsHeaders } from '../_shared/cors.ts'
+import { isFuncionarioAtivoOuInterno } from '../_shared/funcionario-auth.ts'
 import { getAccessToken, listDriveItems, downloadDriveFile } from '../_shared/google-drive.ts'
 
 const ROOT_FOLDER_ID = '1D6UAaVY7k_Hy1gKVmjQY-sDISchOhwEY'
@@ -299,6 +300,14 @@ async function processVehicle(
 Deno.serve(async (req: Request) => {
   const startTime = Date.now()
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
+
+  // Bloco C (16/12/2026): só funcionário ativo do painel (ou chamada interna).
+  if (!(await isFuncionarioAtivoOuInterno(req))) {
+    return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+      status: 401,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    })
+  }
 
   try {
     const clientEmail = Deno.env.get('DRIVE_CLIENT_EMAIL')

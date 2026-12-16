@@ -153,9 +153,7 @@ const ML_ATTR_LABELS: Record<string, string> = {
 export function traduzirErroSyncML(rawMessage: string): string {
   const missingMatch = /Missing mandatory attribute\(s\): (.+)/i.exec(rawMessage)
   if (missingMatch) {
-    const labels = missingMatch[1]
-      .split(',')
-      .map((id) => ML_ATTR_LABELS[id.trim()] || id.trim())
+    const labels = missingMatch[1].split(',').map((id) => ML_ATTR_LABELS[id.trim()] || id.trim())
     return `Faltam informações obrigatórias no cadastro pro Mercado Livre: ${labels.join(', ')}.`
   }
 
@@ -245,7 +243,7 @@ export async function getValidMLToken(
 ): Promise<{ token: string | null; error: string | null }> {
   const { data: cred, error } = await supabase
     .from('ml_credentials')
-    .select('access_token, refresh_token, expires_at')
+    .select('id, access_token, refresh_token, expires_at')
     .order('updated_at', { ascending: false })
     .limit(1)
     .maybeSingle()
@@ -292,7 +290,9 @@ export async function getValidMLToken(
       expires_at: newExpiresAt,
       updated_at: new Date().toISOString(),
     })
-    .eq('access_token', cred.access_token)
+    // Filtra pelo id, não pelo token: o filtro vai no endereço da chamada e
+    // o endereço fica gravado no registro do Supabase (achado 16/12/2026).
+    .eq('id', cred.id)
 
   return { token: tokenData.access_token, error: null }
 }
