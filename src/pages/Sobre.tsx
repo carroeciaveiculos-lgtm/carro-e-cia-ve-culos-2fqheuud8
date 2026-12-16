@@ -401,9 +401,9 @@ export default function Sobre() {
                 <Clock className="w-4 h-4 text-primary" /> Horário
               </h4>
               <p className="text-sm text-muted-foreground">
-                Seg-Sex: 9h - 18h
+                Seg-Sex: 8h - 18h
                 <br />
-                Sáb: 9h - 14h
+                Sáb: 8h - 12h
               </p>
             </div>
           </div>

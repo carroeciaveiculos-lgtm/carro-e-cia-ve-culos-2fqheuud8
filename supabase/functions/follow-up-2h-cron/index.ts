@@ -138,6 +138,22 @@ Deno.serve(async (req) => {
         if (!ultimaDoCliente) continue
         const desde = ultimaDoCliente.created_at
 
+        // 15/12/2026 (Dryka): a Clara agora continua ligada depois de passar o cliente à equipe
+        // e pede que ele aguarde o retorno no horário comercial. Nesse caso não cobra
+        // "ainda por aqui?" — o cliente está esperando a equipe, não sumiu.
+        const { data: passadoEquipe } = await supabase
+          .from('conversation_history')
+          .select('id')
+          .eq('lead_id', lead.id)
+          .eq('sender', 'internal_note')
+          .gt('created_at', desde)
+          .or(
+            'message_text.eq.atendimento_humano_solicitado,message_text.like.encaminhado_parceiro:%',
+          )
+          .limit(1)
+          .maybeSingle()
+        if (passadoEquipe) continue
+
         const { data: marcadores } = await supabase
           .from('conversation_history')
           .select('message_text, created_at')

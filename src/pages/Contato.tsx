@@ -173,7 +173,7 @@ export default function Contato() {
                     </li>
                   )}
                   <li className="flex items-center gap-2">
-                    <Clock className="w-4 h-4" /> Seg-Sex, 9h-18h
+                    <Clock className="w-4 h-4" /> Seg-Sex, 8h-18h
                   </li>
                 </ul>
               </Card>
@@ -308,11 +308,11 @@ export default function Contato() {
               <ul className="space-y-2 mb-6 text-muted-foreground">
                 <li className="flex justify-between">
                   <span>Segunda a Sexta</span>{' '}
-                  <span className="font-medium text-foreground">9:00 - 18:00</span>
+                  <span className="font-medium text-foreground">8:00 - 18:00</span>
                 </li>
                 <li className="flex justify-between">
                   <span>Sábado</span>{' '}
-                  <span className="font-medium text-foreground">9:00 - 14:00</span>
+                  <span className="font-medium text-foreground">8:00 - 12:00</span>
                 </li>
                 <li className="flex justify-between">
                   <span>Domingo e Feriados</span>{' '}

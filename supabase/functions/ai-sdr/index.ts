@@ -4,6 +4,13 @@ import { corsHeaders } from '../_shared/cors.ts'
 import { GeminiClient, CRM_FUNCTIONS } from '../_shared/gemini-client.ts'
 import { nomeDigitadoValido, nomeAtualPareceReal } from './nome-lead.ts'
 import { aplicarAvisoLgpd } from './aviso-lgpd.ts'
+import {
+  ajustarFerramentasHandoff,
+  INSTRUCAO_APOS_PASSAR_EQUIPE,
+  INSTRUCAO_JA_PASSADO,
+  MARCADOR_ATENDIMENTO_HUMANO,
+  MARCADOR_ENCAMINHADO_PREFIXO,
+} from './handoff.ts'
 
 // 12/12/2026: declarada aqui (e não em _shared/gemini-client.ts) para o deploy afetar só o ai-sdr.
 const SALVAR_NOME_LEAD = {
@@ -18,7 +25,9 @@ const SALVAR_NOME_LEAD = {
     required: ['nome'],
   },
 }
-const FERRAMENTAS_DA_CLARA = [...CRM_FUNCTIONS, SALVAR_NOME_LEAD]
+// 15/12/2026: descrições de solicitar_atendimento_humano e tipo_interesse_especial ajustadas
+// para a Clara continuar no atendimento depois de passar à equipe (ver handoff.ts).
+const FERRAMENTAS_DA_CLARA = ajustarFerramentasHandoff([...CRM_FUNCTIONS, SALVAR_NOME_LEAD])
 import { COLUNAS_VEICULO_SEGURAS } from '../_shared/veiculo-safe-fields.ts'
 import { enviarContatoBrevo } from '../_shared/brevo.ts'
 import { recalcularAiScore } from '../_shared/lead-score.ts'
@@ -115,7 +124,8 @@ async function getSystemPrompt(leadId?: string, veiculoInteresse?: string | null
     .select('prompt_text')
     .eq('slug', 'sdr_whatsapp')
     .maybeSingle()
-  const basePrompt = promptConfig?.prompt_text || `Você é a ${PERSONA}, SDR digital da Carro e Cia Motors.`
+  const basePrompt =
+    promptConfig?.prompt_text || `Você é a ${PERSONA}, SDR digital da Carro e Cia Motors.`
   // Fixo (14/08/2026, regra da Adriana): antes lia whatsapp_number do
   // social_configuracoes, que guarda o celular pessoal dela (usado pros
   // alertas internos de agendamento/relatório) — a Clara estava se
@@ -236,7 +246,8 @@ O cliente chegou por um anúncio da Meta. Título: "${anuncio.anuncio_titulo ?? 
   return `${basePrompt}${memoryContext}
 Data e hora atuais (horário de Brasília): ${agoraBR}. Use isso pra calcular datas relativas como "amanhã", "sexta-feira" etc — nunca invente uma data sem se basear nisso. Ao chamar agendar_visita, sempre mande data_hora em ISO 8601 com o fuso de Brasília (-03:00).
 ${waNumber ? `O número oficial de WhatsApp da loja é: ${waNumber}. Se for necessário enviar um link direto, use https://wa.me/${waNumber}` : ''}
-Ferramentas disponíveis: use consultar_estoque pra verificar veículos disponíveis antes de falar sobre eles; use agendar_visita quando o cliente confirmar dia e horário de visita/avaliação; use salvar_email_lead assim que o cliente informar um e-mail em qualquer momento da conversa, mesmo que já tenha lead criado; se a ficha disser que o e-mail AINDA NÃO foi informado e o cliente demonstrar interesse real (pediu proposta, simulação, financiamento, marcou visita ou enviou um documento), peça o e-mail UMA vez, de forma natural, explicando que é para enviar a proposta ou a confirmação — se ele não quiser dar, não insista nem peça de novo; use salvar_nome_lead quando o cliente disser como se chama (ex: "meu nome é Paulo Prado") e o nome atual no cadastro (veja a ficha) parecer apelido, emoji, nome de perfil ou de empresa — passe o nome como ele falou, nunca invente e nunca use o nome do perfil; use enviar_midia_veiculo quando fizer sentido mandar foto ou vídeo de um veículo específico já consultado (chame no máximo 1 vez por veículo por resposta — nunca repita se o cliente só reforçar o mesmo pedido em seguida); use enviar_opcoes_rapidas quando fizer sentido oferecer 2-3 escolhas curtas pro cliente tocar em vez de digitar (ex: "manhã ou tarde?"), só quando cada opção couber em até 20 caracteres; use enviar_localizacao_loja quando o cliente perguntar o endereço ou como chegar até a loja; use solicitar_atendimento_humano quando o lead estiver qualificado e pronto pra avançar, ou pedir explicitamente para falar com uma pessoa; use atualizar_estagio_lead pra refletir o andamento da conversa no funil, reavaliar a temperatura (frio/morno/quente) sempre que o interesse do lead mudar, e SEMPRE que identificar qual veículo (marca/modelo/ano) o cliente quer — mesmo que ele já tenha mencionado isso logo na primeira mensagem (ex: veio de um anúncio de um carro específico) — chame com veiculo_interesse assim que confirmar qual é, e de novo se o cliente trocar de interesse no meio da conversa. Depois que o cliente já demonstrou interesse num veículo específico, chame atualizar_estagio_lead de novo com forma_pagamento (à vista, financiamento, ou troca — com carro de valor menor ou maior que o veículo de interesse) assim que ele mencionar como pretende pagar, e veiculo_troca_descricao se ele descrever o carro que vai dar de entrada. Ao chamar criar_lead_crm, escolha o tipo com cuidado — se o cliente disser que quer seguro do carro, consórcio, financiamento ou consignação, use tipo seguro_auto/consorcio/financiamento/consignacao: isso encaminha automaticamente o lead pro responsável (Gabriel pra seguro, equipe de consórcio, Roberto Junior pra financiamento e consignação), então avise o cliente que alguém vai entrar em contato em breve. Se o lead já existir (a conversa já está rolando, não é um cadastro novo) e o cliente pedir um desses assuntos, use atualizar_estagio_lead com tipo_interesse_especial em vez de criar_lead_crm — dispara o mesmo aviso automático e encerra sua participação nesse atendimento.
+Ferramentas disponíveis: use consultar_estoque pra verificar veículos disponíveis antes de falar sobre eles; use agendar_visita quando o cliente confirmar dia e horário de visita/avaliação; use salvar_email_lead assim que o cliente informar um e-mail em qualquer momento da conversa, mesmo que já tenha lead criado; se a ficha disser que o e-mail AINDA NÃO foi informado e o cliente demonstrar interesse real (pediu proposta, simulação, financiamento, marcou visita ou enviou um documento), peça o e-mail UMA vez, de forma natural, explicando que é para enviar a proposta ou a confirmação — se ele não quiser dar, não insista nem peça de novo; use salvar_nome_lead quando o cliente disser como se chama (ex: "meu nome é Paulo Prado") e o nome atual no cadastro (veja a ficha) parecer apelido, emoji, nome de perfil ou de empresa — passe o nome como ele falou, nunca invente e nunca use o nome do perfil; use enviar_midia_veiculo quando fizer sentido mandar foto ou vídeo de um veículo específico já consultado (chame no máximo 1 vez por veículo por resposta — nunca repita se o cliente só reforçar o mesmo pedido em seguida); use enviar_opcoes_rapidas quando fizer sentido oferecer 2-3 escolhas curtas pro cliente tocar em vez de digitar (ex: "manhã ou tarde?"), só quando cada opção couber em até 20 caracteres; use enviar_localizacao_loja quando o cliente perguntar o endereço ou como chegar até a loja; use solicitar_atendimento_humano quando o lead estiver qualificado e pronto pra avançar, ou pedir explicitamente para falar com uma pessoa; use atualizar_estagio_lead pra refletir o andamento da conversa no funil, reavaliar a temperatura (frio/morno/quente) sempre que o interesse do lead mudar, e SEMPRE que identificar qual veículo (marca/modelo/ano) o cliente quer — mesmo que ele já tenha mencionado isso logo na primeira mensagem (ex: veio de um anúncio de um carro específico) — chame com veiculo_interesse assim que confirmar qual é, e de novo se o cliente trocar de interesse no meio da conversa. Depois que o cliente já demonstrou interesse num veículo específico, chame atualizar_estagio_lead de novo com forma_pagamento (à vista, financiamento, ou troca — com carro de valor menor ou maior que o veículo de interesse) assim que ele mencionar como pretende pagar, e veiculo_troca_descricao se ele descrever o carro que vai dar de entrada. Ao chamar criar_lead_crm, escolha o tipo com cuidado — se o cliente disser que quer seguro do carro, consórcio, financiamento ou consignação, use tipo seguro_auto/consorcio/financiamento/consignacao: isso encaminha automaticamente o lead pro responsável (Gabriel pra seguro, equipe de consórcio, Roberto Junior pra financiamento e consignação), então avise o cliente que o responsável vai entrar em contato no horário comercial da loja. Se o lead já existir (a conversa já está rolando, não é um cadastro novo) e o cliente pedir um desses assuntos, use atualizar_estagio_lead com tipo_interesse_especial em vez de criar_lead_crm — dispara o mesmo aviso automático.
+PASSAR À EQUIPE NÃO ENCERRA SEU ATENDIMENTO: depois de solicitar_atendimento_humano ou de encaminhar seguro/consórcio/financiamento/consignação, você continua respondendo o cliente. Diga que a equipe já foi avisada e que o retorno acontece dentro do horário comercial da loja (o da REGRA DE AGENDAMENTO; fora dele, no próximo horário de atendimento), sem prometer hora exata, peça que ele aguarde e siga tirando as dúvidas dele. Não se despeça como se a conversa tivesse acabado.
 REGRA CRÍTICA: nunca diga "agendado", "confirmado" ou "marcado" sem ANTES ter chamado a função correspondente (ex: agendar_visita) na mesma resposta — se a data/horário ainda não estiver 100% definida, pergunte de novo em vez de dar a confirmação por feita.${avisoConvite}${notaVeiculoAnuncio}${notaTextoAnuncio}${notaFicha}${avisoFrustracao}`
 }
 
@@ -275,7 +286,8 @@ async function executeFunction(name: string, args: any, leadId: string): Promise
     // acento) -- antes so filtrava por Modelo, entao um carro descrito por
     // versao/acabamento (ex: "automatico", "hibrido") nunca era encontrado.
     const termoModeloVersao = [args.modelo, args.versao].filter(Boolean).join(' ')
-    if (termoModeloVersao) q = q.ilike('busca_normalizada', `%${normalizarTextoBusca(termoModeloVersao)}%`)
+    if (termoModeloVersao)
+      q = q.ilike('busca_normalizada', `%${normalizarTextoBusca(termoModeloVersao)}%`)
     if (args.preco_max) q = q.lte('preco_venda', args.preco_max)
     const { data, error } = await q.limit(args.limite || 5)
     if (error) return { error: error.message }
@@ -291,7 +303,9 @@ async function executeFunction(name: string, args: any, leadId: string): Promise
     // checagem como segunda linha de defesa.
     const dataParsed = new Date(dataHora)
     if (isNaN(dataParsed.getTime()) || dataParsed.getTime() < Date.now() - 60 * 60 * 1000) {
-      return { error: `data_hora inválida ou no passado: ${dataHora}. Confirme a data certa com o cliente e tente de novo.` }
+      return {
+        error: `data_hora inválida ou no passado: ${dataHora}. Confirme a data certa com o cliente e tente de novo.`,
+      }
     }
 
     // 11/11/2026 (caso Dryka Digital): a Clara chamou agendar_visita 3 vezes em ~4 min para o MESMO
@@ -387,7 +401,8 @@ async function executeFunction(name: string, args: any, leadId: string): Promise
     const update: Record<string, string> = {}
 
     if (args.status !== undefined) {
-      if (!statusPermitidos.includes(args.status)) return { error: `status inválido: ${args.status}` }
+      if (!statusPermitidos.includes(args.status))
+        return { error: `status inválido: ${args.status}` }
       // 22/09/2026 (achado em auditoria: 73 de 75 leads marcados "perdido"
       // não tinham motivo registrado — incluindo casos onde o cliente
       // seguia claramente interessado, mas a própria Clara não conseguia
@@ -496,26 +511,74 @@ async function executeFunction(name: string, args: any, leadId: string): Promise
     return {
       ok: true,
       ...update,
-      ...(args.tipo_interesse_especial ? { tipo_interesse_especial: args.tipo_interesse_especial } : {}),
+      ...(args.tipo_interesse_especial
+        ? { tipo_interesse_especial: args.tipo_interesse_especial }
+        : {}),
     }
   }
 
   if (name === 'solicitar_atendimento_humano') {
-    const { data: leadAtualizado, error } = await supabase
+    // 15/12/2026 (Dryka): passar à equipe NÃO desliga mais a Clara (antes gravava
+    // ai_enabled=false e ela nunca voltava sozinha). Ela segue atendendo e pede ao cliente
+    // que aguarde a equipe no horário comercial. Quem pausa é a equipe, ao responder por
+    // texto no painel (send-whatsapp + clara-retomada-cron, sem mudança).
+    const { data: leadAtual, error } = await supabase
       .from('leads')
-      .update({ ai_enabled: false })
-      .eq('id', leadId)
       .select('nome, telefone')
+      .eq('id', leadId)
       .single()
     if (error) return { error: error.message }
-    const texto = `🙋 Atendimento passado para humano\n\nNome: ${leadAtualizado?.nome || 'não informado'}\nTelefone: ${leadAtualizado?.telefone || 'não informado'}\nMotivo: ${args.motivo || 'não informado'}\n\nAcesse o CRM para continuar o atendimento.`
+
+    // Não repete o aviso à equipe enquanto ninguém da equipe responder: se já existe pedido
+    // depois da última mensagem de um atendente, só orienta a Clara a seguir.
+    const { data: ultimaDaEquipe } = await supabase
+      .from('conversation_history')
+      .select('created_at')
+      .eq('lead_id', leadId)
+      .eq('sender', 'human')
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle()
+    let pedidoAnterior = supabase
+      .from('conversation_history')
+      .select('id')
+      .eq('lead_id', leadId)
+      .eq('sender', 'internal_note')
+      .eq('message_text', MARCADOR_ATENDIMENTO_HUMANO)
+      .gt('created_at', new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString())
+    if (ultimaDaEquipe?.created_at)
+      pedidoAnterior = pedidoAnterior.gt('created_at', ultimaDaEquipe.created_at)
+    const { data: jaPedido } = await pedidoAnterior.limit(1).maybeSingle()
+    if (jaPedido) {
+      return {
+        ok: true,
+        ja_solicitado: true,
+        clara_continua: true,
+        instrucao: INSTRUCAO_JA_PASSADO,
+      }
+    }
+
+    await supabase
+      .from('conversation_history')
+      .insert({
+        lead_id: leadId,
+        sender: 'internal_note',
+        message_text: MARCADOR_ATENDIMENTO_HUMANO,
+      })
+
+    const texto = `🙋 Atendimento passado para humano\n\nNome: ${leadAtual?.nome || 'não informado'}\nTelefone: ${leadAtual?.telefone || 'não informado'}\nMotivo: ${args.motivo || 'não informado'}\n\nA Clara continua respondendo o cliente e pediu que ele aguarde o retorno da equipe no horário comercial. Quando alguém responder por texto pelo CRM, ela pausa sozinha.`
     // 11/11/2026: mesmos canais do agendamento (WhatsApp, sino do painel e e-mail).
     await avisarEquipe({
       tipo: 'atendimento_humano',
       titulo: '🙋 Atendimento passado para humano',
       texto,
     }).catch((err) => console.error('Erro ao notificar atendimento humano:', err))
-    return { ok: true, motivo: args.motivo || null }
+    return {
+      ok: true,
+      motivo: args.motivo || null,
+      clara_continua: true,
+      instrucao: INSTRUCAO_APOS_PASSAR_EQUIPE,
+    }
   }
 
   if (name === 'enviar_opcoes_rapidas') {
@@ -547,15 +610,27 @@ async function executeFunction(name: string, args: any, leadId: string): Promise
     if (opcoesJaEnviadas) {
       return {
         ja_enviado: true,
-        aviso: 'Essa mesma pergunta com botões já foi enviada nesta conversa. NÃO envie de novo — responda em texto normal.',
+        aviso:
+          'Essa mesma pergunta com botões já foi enviada nesta conversa. NÃO envie de novo — responda em texto normal.',
       }
     }
 
-    const { data: lead } = await supabase.from('leads').select('telefone').eq('id', leadId).maybeSingle()
+    const { data: lead } = await supabase
+      .from('leads')
+      .select('telefone')
+      .eq('id', leadId)
+      .maybeSingle()
     if (!lead?.telefone) return { error: 'Lead sem telefone' }
 
     const res = await supabase.functions.invoke('send-whatsapp', {
-      body: { action: 'buttons', to: lead.telefone, text: texto, buttons: opcoes, leadId, origem: 'clara' },
+      body: {
+        action: 'buttons',
+        to: lead.telefone,
+        text: texto,
+        buttons: opcoes,
+        leadId,
+        origem: 'clara',
+      },
     })
     if (res.error) return { error: res.error.message || 'Falha ao enviar botões' }
     await supabase
@@ -580,11 +655,16 @@ async function executeFunction(name: string, args: any, leadId: string): Promise
     if (localizacaoJaEnviada) {
       return {
         ja_enviado: true,
-        aviso: 'A localização da loja já foi enviada nesta conversa. NÃO envie de novo — se o cliente perguntar o endereço de novo, responda em texto normal.',
+        aviso:
+          'A localização da loja já foi enviada nesta conversa. NÃO envie de novo — se o cliente perguntar o endereço de novo, responda em texto normal.',
       }
     }
 
-    const { data: lead } = await supabase.from('leads').select('telefone').eq('id', leadId).maybeSingle()
+    const { data: lead } = await supabase
+      .from('leads')
+      .select('telefone')
+      .eq('id', leadId)
+      .maybeSingle()
     if (!lead?.telefone) return { error: 'Lead sem telefone' }
 
     // Coordenada achada em 19/09/2026 no embed do Google Maps do próprio site
@@ -654,11 +734,19 @@ async function executeFunction(name: string, args: any, leadId: string): Promise
     if (!lead?.telefone) return { error: 'Lead sem telefone' }
 
     const fotos: string[] = Array.isArray(veiculo.fotos) ? veiculo.fotos.slice(0, 5) : []
-    const videos: string[] = args.incluir_video && Array.isArray(veiculo.videos) ? veiculo.videos.slice(0, 1) : []
+    const videos: string[] =
+      args.incluir_video && Array.isArray(veiculo.videos) ? veiculo.videos.slice(0, 1) : []
     let enviados = 0
     for (const url of fotos) {
       const res = await supabase.functions.invoke('send-whatsapp', {
-        body: { action: 'image', to: lead.telefone, documentUrl: url, leadId, text: `${veiculo.marca} ${veiculo.modelo}`, origem: 'clara' },
+        body: {
+          action: 'image',
+          to: lead.telefone,
+          documentUrl: url,
+          leadId,
+          text: `${veiculo.marca} ${veiculo.modelo}`,
+          origem: 'clara',
+        },
       })
       if (!res.error) enviados++
     }
@@ -705,10 +793,16 @@ async function executeFunction(name: string, args: any, leadId: string): Promise
       .maybeSingle()
     if (error || !veiculo) return { error: error?.message || 'Veículo não encontrado' }
     if (veiculo.status !== 'disponivel' || !veiculo.exibir_no_site) {
-      return { error: 'Esse veículo não está disponível no catálogo (vendido, reservado ou oculto).' }
+      return {
+        error: 'Esse veículo não está disponível no catálogo (vendido, reservado ou oculto).',
+      }
     }
 
-    const { data: lead } = await supabase.from('leads').select('telefone').eq('id', leadId).maybeSingle()
+    const { data: lead } = await supabase
+      .from('leads')
+      .select('telefone')
+      .eq('id', leadId)
+      .maybeSingle()
     if (!lead?.telefone) return { error: 'Lead sem telefone' }
 
     const res = await supabase.functions.invoke('send-whatsapp', {
@@ -853,7 +947,11 @@ async function registrarEmailNoBrevo(
 // um assunto que ela não domina — encaminharParaParceiro agora também manda
 // o cliente pro WhatsApp certo por link e desliga a IA pra esse lead, igual
 // já acontecia em solicitar_atendimento_humano.
-const PARCEIROS_ENCAMINHAMENTO: Record<string, { nome: string; telefone: string; assunto: string }> = {
+// 15/12/2026 (Dryka): não desliga mais a IA — ver handoff.ts.
+const PARCEIROS_ENCAMINHAMENTO: Record<
+  string,
+  { nome: string; telefone: string; assunto: string }
+> = {
   seguro_auto: { nome: 'Gabriel', telefone: '5534992000300', assunto: 'Seguro Auto' },
   consorcio: { nome: 'Equipe Consórcio', telefone: '5534998037651', assunto: 'Consórcio' },
   // Roberto Junior (Vendas) — mesmo contato do rodapé do site (src/lib/brand.ts),
@@ -896,9 +994,14 @@ async function encaminharParaParceiro(lead: any, tipo: string) {
       await sendWhatsApp(lead.telefone, linkTexto)
     }
 
-    // Desliga a IA pra esse lead — a Clara não deve mais responder depois de
-    // encaminhar, mesmo mecanismo de solicitar_atendimento_humano.
-    await supabase.from('leads').update({ ai_enabled: false }).eq('id', lead.id)
+    // 15/12/2026 (Dryka): a Clara NÃO se desliga mais depois de encaminhar — continua
+    // atendendo e pede que o cliente aguarde o responsável no horário comercial. Só deixa
+    // um marcador (o follow-up-2h-cron usa para não cobrar o cliente enquanto ele espera).
+    await supabase.from('conversation_history').insert({
+      lead_id: lead.id,
+      sender: 'internal_note',
+      message_text: `${MARCADOR_ENCAMINHADO_PREFIXO}${tipo}`,
+    })
   } catch (err) {
     console.error('Erro ao encaminhar lead pra parceiro:', err)
   }
@@ -978,7 +1081,13 @@ function normalizarTelefoneBR(valor: string): string {
 
 // Parâmetros de template não aceitam quebra de linha, tab nem 4+ espaços seguidos.
 function limparParametroTemplate(valor: string): string {
-  return (valor || '').replace(/[\n\r\t]+/g, ' ').replace(/ {2,}/g, ' ').trim().slice(0, 200) || '-'
+  return (
+    (valor || '')
+      .replace(/[\n\r\t]+/g, ' ')
+      .replace(/ {2,}/g, ' ')
+      .trim()
+      .slice(0, 200) || '-'
+  )
 }
 
 function escaparHtml(valor: string): string {
@@ -1070,7 +1179,10 @@ async function avisarEquipe(opts: {
 
   const tarefas: Promise<unknown>[] = destinos.map((to) =>
     (async () => {
-      if (opts.template && (await enviarTemplateWhatsApp(to, opts.template.nome, opts.template.parametros))) {
+      if (
+        opts.template &&
+        (await enviarTemplateWhatsApp(to, opts.template.nome, opts.template.parametros))
+      ) {
         return
       }
       await sendWhatsApp(to, opts.texto)
@@ -1152,7 +1264,8 @@ async function alertarSePossivelConfirmacaoSemAcao(
 // final às vezes vem vazia — e isso ia direto pro cliente como mensagem em
 // branco. Fallback usa a mesma frase que o próprio prompt já pede pra esse
 // cenário (seção "Acesso ao estoque").
-const MENSAGEM_FALLBACK_ESTOQUE = 'Deixe-me verificar com nosso estoque em tempo real e já te retorno! 🚗'
+const MENSAGEM_FALLBACK_ESTOQUE =
+  'Deixe-me verificar com nosso estoque em tempo real e já te retorno! 🚗'
 
 function textoOuFallback(texto: string): string {
   if (texto && texto.trim()) return texto
@@ -1510,10 +1623,9 @@ Deno.serve(async (req) => {
         .select('id')
 
       if (!lockAdquirido || lockAdquirido.length === 0) {
-        return new Response(
-          JSON.stringify({ success: true, skipped: 'already_processing' }),
-          { headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
-        )
+        return new Response(JSON.stringify({ success: true, skipped: 'already_processing' }), {
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        })
       }
 
       try {
@@ -1602,10 +1714,7 @@ Deno.serve(async (req) => {
           { headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
         )
       } finally {
-        await supabase
-          .from('leads')
-          .update({ ai_processing_started_at: null })
-          .eq('id', lead_id)
+        await supabase.from('leads').update({ ai_processing_started_at: null }).eq('id', lead_id)
       }
     }
 

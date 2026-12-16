@@ -181,7 +181,7 @@ export function Footer() {
               <li className="flex gap-3">
                 <Clock className="w-5 h-5 text-primary shrink-0" />
                 <span className="text-muted-foreground">
-                  Horário: Seg-Sex 08:00-18:00 · Sáb 08:00-13:00
+                  Horário: Seg-Sex 08:00-18:00 · Sáb 08:00-12:00
                 </span>
               </li>
               <li className="flex gap-3">

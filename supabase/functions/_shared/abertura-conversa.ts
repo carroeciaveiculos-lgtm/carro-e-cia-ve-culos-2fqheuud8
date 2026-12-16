@@ -72,22 +72,26 @@ export function limparTexto(bruto: string, max = 700): string {
 // Texto de reserva se a IA falhar ou devolver preço: simples e seguro, sem afirmar estoque.
 export function mensagemReserva(f: Fatos): string {
   const nome = primeiroNome(f.nome)
-  const saudacao = nome === SAUDACAO_SEM_NOME ? 'Oi!' : `Oi, ${nome}!`
+  const saudacao = nome === SAUDACAO_SEM_NOME ? 'Olá!' : `Olá, ${nome}!`
   if (f.veiculo) {
-    return `${saudacao} Aqui é a Clara, da Carro e Cia Veículos, de Uberaba 😊 Vi que você se interessou pelo ${f.veiculo}. Posso te ajudar com mais informações?`
+    return `${saudacao} Tudo bem? Aqui é a Adriana, da Carro e Cia. Vi seu interesse no ${f.veiculo}. Será um prazer conversar com você! Me conta: o que você gostaria de saber sobre esse veículo?`
   }
-  return `${saudacao} Aqui é a Clara, da Carro e Cia Veículos, de Uberaba 😊 Me conta: que tipo de carro você procura?`
+  return `${saudacao} Tudo bem? Aqui é a Adriana, da Carro e Cia. Será um prazer conversar com você! Me conta: que tipo de carro você está procurando?`
 }
 
+// 16/12/2026 (Dryka): abertura no modelo dela — "Olá, <nome>! Tudo bem? Aqui é a Adriana, da
+// Carro e Cia. Vi seu interesse no <veículo>… Será um prazer conversar com você! Me conta: o que
+// você gostaria de saber sobre esse veículo?". A pergunta final é o ponto mais importante: aberta,
+// acolhedora, sem pressão para vender. Nunca "como posso te ajudar?".
 const ESTRUTURA: Record<CasoAbertura, string> = {
   veiculo:
-    'Cumprimente pelo primeiro nome, se apresente como Clara da Carro e Cia Veículos (Uberaba), cite o veículo de interesse e faça UMA pergunta sobre como a pessoa pretende pagar (financiar, dar carro na troca ou à vista), a menos que a forma de pagamento já esteja nos fatos.',
+    'Siga este modelo: "Olá, <primeiro nome>! Tudo bem? Aqui é a Adriana, da Carro e Cia. Vi seu interesse no <veículo>. Será um prazer conversar com você! Me conta: o que você gostaria de saber sobre esse veículo?". Termine SEMPRE com essa pergunta final, exatamente assim. Única exceção: se os fatos disserem que o veículo NÃO está mais disponível, não diga que está e termine com "Me conta: quer que eu te mostre opções parecidas?".',
   simulacao:
-    'Cumprimente pelo primeiro nome, se apresente como Clara, diga que recebeu a simulação de financiamento do veículo e faça UMA pergunta para avançar a análise (por exemplo, se tem entrada ou carro na troca). Não cite valores nem parcelas.',
+    'Siga este modelo: "Olá, <primeiro nome>! Tudo bem? Aqui é a Adriana, da Carro e Cia. Recebemos a simulação de financiamento que você fez no nosso site para o <veículo>. Será um prazer conversar com você! Me conta: o que você gostaria de saber sobre esse veículo?". Não cite valores nem parcelas. Termine SEMPRE com essa pergunta final.',
   sem_veiculo:
-    'Cumprimente pelo primeiro nome, se apresente como Clara da Carro e Cia Veículos (Uberaba) e faça UMA pergunta aberta: que tipo de carro procura e em qual faixa de valor pensou.',
+    'Siga este modelo: "Olá, <primeiro nome>! Tudo bem? Aqui é a Adriana, da Carro e Cia. Será um prazer conversar com você! Me conta: que tipo de carro você está procurando?". Nunca pergunte "como posso te ajudar?".',
   retomada:
-    'Cumprimente pelo primeiro nome, se apresente como Clara e retome o que já foi conversado (use o histórico e o resumo), sem repetir perguntas que o cliente já respondeu. Faça UMA pergunta curta para continuar de onde parou.',
+    'Cumprimente pelo primeiro nome, se apresente como Adriana, da Carro e Cia, e retome o que já foi conversado (use o histórico e o resumo), sem repetir perguntas que o cliente já respondeu. Termine com UMA pergunta aberta no tom "Me conta: …", nunca "como posso te ajudar?".',
 }
 
 export function montarInstrucao(f: Fatos): { instrucao: string; usados: string[] } {
@@ -145,7 +149,7 @@ export function montarInstrucao(f: Fatos): { instrucao: string; usados: string[]
 ${ESTRUTURA[caso]}
 
 Regras obrigatórias:
-- No máximo 3 frases curtas e UMA única pergunta.
+- No máximo 4 frases curtas e UMA única pergunta, no fim.
 - Tom caloroso e natural, no máximo 2 emojis.
 - NUNCA cite preço, parcela ou valor em reais.
 - Só diga que o veículo está disponível se os fatos confirmarem. Se estiver indisponível ou sem confirmação, não afirme e ofereça ajudar a encontrar um parecido.
