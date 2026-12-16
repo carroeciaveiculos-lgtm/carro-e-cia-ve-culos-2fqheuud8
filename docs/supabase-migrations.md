@@ -72,3 +72,12 @@ que já deu errado, pra não reinvestigar do zero.
   cron duplicados foram encontrados, criados assim (alguém tentou
   renomear/reagendar um job existente e criou um novo em vez de alterar o
   original, sem desligar o antigo).
+
+- **Existem duas tabelas `veiculos`** (achado 16/12/2026): `public.veiculos` (a do sistema) e
+  `operacional.veiculos` (vazia, sem acesso do visitante). Consultar `pg_policies` só por
+  `tablename` mistura as políticas das duas e já gerou um falso alarme de "política removida".
+  Sempre filtrar `schemaname = 'public'` (ou usar `pg_policy` com `'public.veiculos'::regclass`).
+- **Visitante (`anon`) em `public.veiculos` só lê colunas do anúncio** desde
+  `20261216143904_veiculos_colunas_publicas_visitante.sql`. `select('*')` como visitante dá
+  "permission denied"; coluna nova precisa de GRANT novo e de entrar em
+  `src/lib/veiculo-campos-publicos.ts`.

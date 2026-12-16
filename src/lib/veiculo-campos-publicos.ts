@@ -1,5 +1,5 @@
 // 16/12/2026 — INCIDENTE LGPD. O visitante do site (sem login) só pode ler estas colunas de
-// `veiculos`: a migration 20261216140100_veiculos_colunas_publicas_visitante.sql tira dele a
+// `veiculos`: a migration 20261216143904_veiculos_colunas_publicas_visitante.sql tira dele a
 // leitura de proprietario_* (CPF, RG, endereço, telefones...), placa, chassi, renavam,
 // preco_minimo, notas_internas, responsavel_id e alterado_por.
 //
