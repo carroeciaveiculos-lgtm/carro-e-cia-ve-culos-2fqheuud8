@@ -28,6 +28,8 @@ import { getOriginIcon } from '@/lib/lead-origin'
 import { ETAPAS_LEAD, etapaDoLead } from '@/lib/lead-etapas'
 import { useAuth } from '@/hooks/use-auth'
 import { useCrmTheme } from '@/hooks/use-crm-theme'
+import { NovaConversaDialog } from '@/components/admin/leads/NovaConversaDialog'
+import { buscarLeadPorId } from '@/services/nova-conversa'
 import { ChaveGeralClara } from '@/components/admin/leads/ChaveGeralClara'
 import { TemaToggle } from '@/components/admin/leads/TemaToggle'
 import { ConversationPanel } from '@/components/admin/leads/ConversationPanel'
@@ -47,25 +49,6 @@ import { useIsMobile } from '@/hooks/use-mobile'
 // Venda.IA (13/08/2026) — abas "Atendendo" x "IA", lista à esquerda + chat.
 // Quantas conversas a lista mostra de início; "Carregar mais" abre outras 50.
 const POR_PAGINA = 50
-
-// Botão que ainda não tem função: aparece (como no Skalo), desligado e com a dica "Em breve".
-function BotaoEmBreve({
-  icone,
-  dica,
-  rotulo,
-}: {
-  icone: React.ReactNode
-  dica: string
-  rotulo: string
-}) {
-  return (
-    <span title={`Em breve — ${dica}`}>
-      <Button variant="outline" size="icon" className="h-8 w-8" disabled aria-label={rotulo}>
-        {icone}
-      </Button>
-    </span>
-  )
-}
 
 export default function Conversas() {
   const { user } = useAuth()
@@ -99,6 +82,9 @@ export default function Conversas() {
   // para não brigar com o clique da pessoa na lista.
   const [searchParams] = useSearchParams()
   const [claraParada, setClaraParada] = useState(false)
+  const [novaConversaAberta, setNovaConversaAberta] = useState(false)
+  // Lead aberto pelo "Iniciar nova conversa": aparece na lista mesmo sem mensagem.
+  const [leadNovoId, setLeadNovoId] = useState<string | null>(null)
   const leadIdDoLink = searchParams.get('lead_id')
   const linkJaAplicado = useRef(false)
 
@@ -118,7 +104,9 @@ export default function Conversas() {
       .channel('conversas-leads-changes')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'leads' }, (payload) => {
         if (payload.eventType === 'INSERT') {
-          setLeads((prev) => [payload.new, ...prev])
+          setLeads((prev) =>
+            prev.some((l) => l.id === payload.new.id) ? prev : [payload.new, ...prev],
+          )
         } else if (payload.eventType === 'UPDATE') {
           setLeads((prev) => prev.map((l) => (l.id === payload.new.id ? payload.new : l)))
         } else if (payload.eventType === 'DELETE') {
@@ -215,7 +203,7 @@ export default function Conversas() {
       leads
         // Só quem já trocou mensagem... e o lead aberto por link (`?lead_id=`, vindo do botão do card do
         // Kanban), mesmo sem nenhuma mensagem, para a equipe poder iniciar a conversa por template.
-        .filter((l) => ultimaMsgPorLead[l.id] || l.id === leadIdDoLink)
+        .filter((l) => ultimaMsgPorLead[l.id] || l.id === leadIdDoLink || l.id === leadNovoId)
         .map((l) => ({
           ...l,
           _ultimaMsg: ultimaMsgPorLead[l.id] ?? {
@@ -226,7 +214,7 @@ export default function Conversas() {
         }))
         .sort((a, b) => new Date(b._ultimaMsg.em).getTime() - new Date(a._ultimaMsg.em).getTime())
     )
-  }, [leads, ultimaMsgPorLead, leadIdDoLink])
+  }, [leads, ultimaMsgPorLead, leadIdDoLink, leadNovoId])
 
   const naoLida = (lead: any) => temMensagemNova(lead, ultimaMsgPorLead[lead.id])
 
@@ -301,6 +289,20 @@ export default function Conversas() {
     setAtualizando(false)
   }
 
+  // Abre a conversa de um lead vindo do "Iniciar nova conversa" (novo ou já existente).
+  const abrirLeadDaNovaConversa = async (id: string) => {
+    let lead = leads.find((l) => l.id === id)
+    if (!lead) {
+      const { data } = await buscarLeadPorId(id)
+      if (!data) return
+      lead = data
+      setLeads((prev) => (prev.some((l) => l.id === id) ? prev : [data, ...prev]))
+    }
+    setLeadNovoId(id)
+    setTab(lead.ai_enabled === false ? 'humano' : 'ia')
+    setSelectedLeadId(id)
+  }
+
   const selectedLead = leads.find((l) => l.id === selectedLeadId) || null
 
   if (loading) {
@@ -352,11 +354,16 @@ export default function Conversas() {
               >
                 <FileText className="w-4 h-4" />
               </Button>
-              <BotaoEmBreve
-                icone={<MessageSquarePlus className="w-4 h-4" />}
-                dica="iniciar uma conversa nova com um contato."
-                rotulo="Iniciar nova conversa"
-              />
+              <Button
+                variant="outline"
+                size="icon"
+                className="h-8 w-8"
+                onClick={() => setNovaConversaAberta(true)}
+                title="Iniciar nova conversa"
+                aria-label="Iniciar nova conversa"
+              >
+                <MessageSquarePlus className="w-4 h-4" />
+              </Button>
               <TemaToggle tema={tema} onAlternar={alternarTema} />
             </div>
           </div>
@@ -626,6 +633,11 @@ export default function Conversas() {
         }}
       />
       <TemplatesDialog aberto={templatesAberto} onClose={() => setTemplatesAberto(false)} />
+      <NovaConversaDialog
+        open={novaConversaAberta}
+        onOpenChange={setNovaConversaAberta}
+        onAbrir={abrirLeadDaNovaConversa}
+      />
     </div>
   )
 }
