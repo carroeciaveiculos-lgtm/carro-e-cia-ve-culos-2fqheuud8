@@ -163,7 +163,10 @@ Deno.serve(async (req) => {
         const pular = (motivo: string) =>
           resultados.push({ lead_id: lead.id, fluxo: fluxo.nome, acao: motivo })
 
-        if (!lead.telefone || isEquipePhone(lead.telefone)) {
+        // 16/12/2026: telefone de formulário vem sem o 55; normaliza antes de comparar com os
+        // números da equipe (antes o celular pessoal da Adriana passava pela trava).
+        const telNormalizado = variantesTelefone(lead.telefone || '').at(-1) || ''
+        if (!lead.telefone || isEquipePhone(telNormalizado)) {
           pular('sem_telefone_ou_equipe')
           continue
         }
