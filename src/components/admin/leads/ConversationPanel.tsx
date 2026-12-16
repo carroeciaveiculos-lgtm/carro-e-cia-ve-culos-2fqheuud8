@@ -347,8 +347,14 @@ export function ConversationPanel({
       .eq('status', 'APPROVED')
       .neq('idioma', 'en_US')
       .order('nome')
-    if (data) setTemplates(data)
-    const aprovados = data ?? []
+    // 15/12/2026 (Dryka, padrão "Adriana"): quando a versão com Adriana de um modelo já está
+    // aprovada (ex.: atendimento_luiz_adriana), a antiga que diz "Clara" sai da lista de envio.
+    const nomesAprovados = new Set((data ?? []).map((t) => t.nome))
+    const aprovados = (data ?? []).filter((t) => {
+      const base = t.nome.replace(/_clara$/, '')
+      return t.nome.endsWith('_adriana') || !nomesAprovados.has(`${base}_adriana`)
+    })
+    setTemplates(aprovados)
 
     // 07/12/2026: template recém-criado fica PENDING na Meta e sumia da tela (parecia que não
     // tinha salvo). Mostra os não aprovados numa seção à parte, só para acompanhamento.

@@ -8,7 +8,7 @@ import { classificarOrigem, lerDataBanco } from '@/lib/dashboard-metricas'
 /** Mesmos 30 minutos e 7 dias da função leads_sem_clara_verificar do banco. */
 export const CLARA_ESPERA_MIN = 30
 export const CLARA_JANELA_DIAS = 7
-/** Prazo padrão para a equipe responder um lead novo (escolha provisória, 15/12). */
+/** Prazo para a equipe responder um lead novo: 2 h (confirmado pela Dryka em 15/12/2026). */
 export const PRAZO_RESPOSTA_HUMANA_H = 2
 
 export const PREFIXO_NOTA_CLARA_SEM_TELEFONE = '💡 Sugestão da Clara (lead sem telefone)'

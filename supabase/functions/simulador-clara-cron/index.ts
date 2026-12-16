@@ -26,6 +26,8 @@ const JANELA_MAX_MIN = 60
 type Fluxo = {
   nome: string
   template: string
+  /** Versão nova do modelo (ex.: com "Adriana"): usada assim que estiver APROVADA; até lá vale `template`. */
+  templatePreferido?: string
   logTipo: string
   /** Filtro de origem em sintaxe PostgREST `or`. */
   origens: string
@@ -35,6 +37,8 @@ const FLUXOS: Fluxo[] = [
   {
     nome: 'simulador',
     template: 'simulacao_site_clara',
+    // 15/12/2026 (Dryka): a abertura passa a se apresentar como Adriana.
+    templatePreferido: 'simulacao_site_adriana',
     logTipo: 'simulador_clara_template',
     origens: 'origem.eq.site_simulador',
     exigeAprovado: false,
@@ -117,6 +121,17 @@ Deno.serve(async (req) => {
     let analisados = 0
 
     for (const fluxo of FLUXOS) {
+      let modelo = fluxo.template
+      if (fluxo.templatePreferido) {
+        const { data: novo } = await supabase
+          .from('whatsapp_templates')
+          .select('status')
+          .eq('nome', fluxo.templatePreferido)
+          .maybeSingle()
+        if (novo?.status === 'APPROVED') modelo = fluxo.templatePreferido
+      }
+      const nomeApresentacao = modelo.endsWith('_adriana') ? 'Adriana' : 'Clara'
+
       let aprovado = true
       if (fluxo.exigeAprovado) {
         const { data: tpl } = await supabase
@@ -201,7 +216,7 @@ Deno.serve(async (req) => {
         if (fluxo.nome === 'simulador') {
           segundo = limpar(lead.veiculo_interesse || '') || 'veículo que você escolheu'
           texto =
-            `Olá, ${primeiroNome}! Aqui é a Clara, da Carro e Cia Veículos. Recebemos a simulação de ` +
+            `Olá, ${primeiroNome}! Aqui é a ${nomeApresentacao}, da Carro e Cia Veículos. Recebemos a simulação de ` +
             `financiamento que você fez no nosso site para o ${segundo}. Para seguirmos com a análise ` +
             `das condições, é só responder esta mensagem por aqui.`
         } else {
@@ -231,7 +246,7 @@ Deno.serve(async (req) => {
           body: {
             action: 'template',
             to: lead.telefone,
-            templateName: fluxo.template,
+            templateName: modelo,
             components: [
               {
                 type: 'body',
