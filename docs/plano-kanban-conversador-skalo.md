@@ -58,7 +58,7 @@ Legenda: ✅ feito na Fase 1 · 🟡 feito em parte · ⏳ desligado ("Em breve"
 | Atualizar | ✅ |
 | Ver templates | 🟡 código pronto em 09/12 (só leitura); sem teste logado |
 | Tags nas conversas | 🟡 código pronto em 09/12; sem teste logado |
-| Iniciar nova conversa | ⏳ manda mensagem real; precisa de ensaio |
+| Iniciar nova conversa | ✅ 16/12/2026: procura o número (com e sem o 9, função `lead_ativo_por_telefone`) e cria o lead; não manda mensagem (1ª sai por template) |
 | Vendedor, etapa e canal em cada linha | ✅ |
 | "Carregar mais" (50 por vez) | ✅ |
 | Cabeçalho: nome, canal, etapa, telefone | ✅ |
@@ -99,6 +99,8 @@ Legenda: ✅ feito na Fase 1 · 🟡 feito em parte · ⏳ desligado ("Em breve"
 3. Colunas em `leads`: `telefone_secundario`, `instagram`, `ai_desligada_por`.
 
 ## Fase 3 — dar função ao que ficou desligado
+
+**16/12/2026 feitos:** chave global Parar/Liberar IA (`clara_controle`), Iniciar nova conversa, retorno (follow-up) com aviso real. **Falta:** Importar.
 
 Tags (criar/aplicar/filtrar), Selecionar em lote, Importar, Telefone secundário e Instagram, contador de
 conversas e não lidas por lead, busca no texto de toda a conversa (no servidor), "Iniciar com IA",
