@@ -39,11 +39,32 @@
     <style>
       @font-face { font-display: swap; }
     </style>
-    <link
-      rel="preload"
-      as="image"
-      href="https://imagens.carroeciamotors.com.br/logos-e-imagens/fotos/fachada%20da%20loja.jpg"
-    />
+    <!-- 16/12/2026 (pedido da Adriana: site mais rápido no celular): antes havia aqui um preload
+         fixo da foto "fachada da loja.jpg" em TODAS as páginas (inclusive o painel), mas a capa da
+         home já é outra imagem. O navegador baixava a foto antiga com prioridade e a capa real só
+         começava depois do JavaScript (LCP de 3,4 s no celular, medido em 15/12). Agora cada página
+         pede só a imagem que ela mostra no topo, antes do JavaScript carregar. Ao trocar a capa em
+         src/components/home/HomeHero.tsx, troque os nomes aqui também. -->
+    <script>
+      (function () {
+        var p = location.pathname
+        var celular = window.matchMedia('(max-width: 767px)').matches
+        var capa = null
+        if (p === '/') {
+          capa = celular ? '/capa-consignacao-768.webp' : '/capa-consignacao-1536.webp'
+        } else if (p === '/vender-meu-carro') {
+          capa =
+            'https://imagens.carroeciamotors.com.br/logos-e-imagens/fotos/fachada%20da%20loja.jpg'
+        }
+        if (!capa) return
+        var l = document.createElement('link')
+        l.rel = 'preload'
+        l.as = 'image'
+        l.href = capa
+        l.setAttribute('fetchpriority', 'high')
+        document.head.appendChild(l)
+      })()
+    </script>
     <!-- Google Tag Manager (deferred to reduce main-thread blocking) -->
     <script>
       window.addEventListener("DOMContentLoaded", function () {
