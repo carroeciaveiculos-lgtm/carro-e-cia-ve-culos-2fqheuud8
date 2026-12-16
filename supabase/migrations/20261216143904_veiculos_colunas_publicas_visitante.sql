@@ -1,9 +1,11 @@
--- 16/12/2026 — INCIDENTE LGPD, segunda parte. APLICAR SÓ DEPOIS que o site publicado já estiver
+-- APLICADA em 16/12/2026 14:39 UTC (versão real 20261216143904), depois do deploy do PR #174.
+--
+-- 16/12/2026 — INCIDENTE LGPD. APLICAR SÓ DEPOIS que o site publicado já estiver
 -- com o código deste mesmo PR (as telas públicas deixaram de pedir select('*') e passaram a
 -- pedir VEICULO_CAMPOS_PUBLICOS, de src/lib/veiculo-campos-publicos.ts). Se aplicar antes, a
 -- página do veículo e a vitrine da home quebram (erro "permission denied for column").
 --
--- Mesmo sem a política aberta, allow_anon_select_veiculos deixava o visitante ler TODAS as
+-- allow_anon_select_veiculos deixava o visitante ler TODAS as
 -- colunas dos veículos à venda no site, inclusive os dados do proprietário. RLS escolhe linhas,
 -- não colunas — quem esconde coluna é o GRANT. Aqui o papel anon (visitante sem login) perde a
 -- leitura da tabela inteira e ganha de volta só as colunas do anúncio.
