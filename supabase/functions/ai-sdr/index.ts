@@ -558,13 +558,11 @@ async function executeFunction(name: string, args: any, leadId: string): Promise
       }
     }
 
-    await supabase
-      .from('conversation_history')
-      .insert({
-        lead_id: leadId,
-        sender: 'internal_note',
-        message_text: MARCADOR_ATENDIMENTO_HUMANO,
-      })
+    await supabase.from('conversation_history').insert({
+      lead_id: leadId,
+      sender: 'internal_note',
+      message_text: MARCADOR_ATENDIMENTO_HUMANO,
+    })
 
     const texto = `🙋 Atendimento passado para humano\n\nNome: ${leadAtual?.nome || 'não informado'}\nTelefone: ${leadAtual?.telefone || 'não informado'}\nMotivo: ${args.motivo || 'não informado'}\n\nA Clara continua respondendo o cliente e pediu que ele aguarde o retorno da equipe no horário comercial. Quando alguém responder por texto pelo CRM, ela pausa sozinha.`
     // 11/11/2026: mesmos canais do agendamento (WhatsApp, sino do painel e e-mail).
@@ -1377,11 +1375,37 @@ async function sendWhatsApp(
   return (await resTexto.json().catch(() => null))?.messages?.[0]?.id ?? null
 }
 
+// 16/12/2026: chave geral "Parar IA / Liberar IA" (tabela clara_controle, uma linha). Se a
+// leitura falhar, a Clara segue ATIVA (regra da loja: nenhum lead sem atendimento da Clara).
+// deno-lint-ignore no-explicit-any
+async function claraPausadaGlobal(supabase: any): Promise<boolean> {
+  const { data, error } = await supabase
+    .from('clara_controle')
+    .select('ativa')
+    .eq('id', 1)
+    .maybeSingle()
+  if (error) {
+    console.error('clara_controle: leitura falhou, seguindo com a Clara ativa:', error.message)
+    return false
+  }
+  return data?.ativa === false
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
 
   try {
     const body = await req.json()
+
+    // Chave geral parada: nem resposta, nem saudação, nem abertura de portal.
+    if (
+      ['init_conversation', 'abertura_portal', 'continue_conversation'].includes(body?.action) &&
+      (await claraPausadaGlobal(supabase))
+    ) {
+      return new Response(JSON.stringify({ success: true, skipped: 'clara_pausada_global' }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
 
     if (body.action === 'init_conversation') {
       const { lead_id, source, veiculo } = body

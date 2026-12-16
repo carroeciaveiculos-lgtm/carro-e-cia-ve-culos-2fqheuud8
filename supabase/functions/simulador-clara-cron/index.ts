@@ -109,6 +109,22 @@ function assuntoDoFormulario(lead: {
   return assunto || 'o carro que você procura'
 }
 
+// 16/12/2026: chave geral "Parar IA / Liberar IA" (tabela clara_controle, uma linha). Se a
+// leitura falhar, a Clara segue ATIVA (regra da loja: nenhum lead sem atendimento da Clara).
+// deno-lint-ignore no-explicit-any
+async function claraPausadaGlobal(supabase: any): Promise<boolean> {
+  const { data, error } = await supabase
+    .from('clara_controle')
+    .select('ativa')
+    .eq('id', 1)
+    .maybeSingle()
+  if (error) {
+    console.error('clara_controle: leitura falhou, seguindo com a Clara ativa:', error.message)
+    return false
+  }
+  return data?.ativa === false
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
   if (!isInternalRequestAuthorized(req)) return unauthorizedResponse(corsHeaders)
@@ -120,6 +136,11 @@ Deno.serve(async (req) => {
       Deno.env.get('SUPABASE_URL')!,
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
     )
+
+    // Chave geral parada: a Clara não manda a saudação do formulário.
+    if (await claraPausadaGlobal(supabase)) {
+      return json({ success: true, skipped: 'clara_pausada_global' })
+    }
 
     const agora = Date.now()
     const resultados: Array<{ lead_id: string; fluxo: string; acao: string }> = []

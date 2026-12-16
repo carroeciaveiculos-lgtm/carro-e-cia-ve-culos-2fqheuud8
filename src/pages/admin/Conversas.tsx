@@ -28,6 +28,7 @@ import { getOriginIcon } from '@/lib/lead-origin'
 import { ETAPAS_LEAD, etapaDoLead } from '@/lib/lead-etapas'
 import { useAuth } from '@/hooks/use-auth'
 import { useCrmTheme } from '@/hooks/use-crm-theme'
+import { ChaveGeralClara } from '@/components/admin/leads/ChaveGeralClara'
 import { TemaToggle } from '@/components/admin/leads/TemaToggle'
 import { ConversationPanel } from '@/components/admin/leads/ConversationPanel'
 import { LeadManagementPanel } from '@/components/admin/leads/LeadManagementPanel'
@@ -97,6 +98,7 @@ export default function Conversas() {
   // certa (IA ou Atendendo). Roda uma vez só, depois que os leads carregam,
   // para não brigar com o clique da pessoa na lista.
   const [searchParams] = useSearchParams()
+  const [claraParada, setClaraParada] = useState(false)
   const leadIdDoLink = searchParams.get('lead_id')
   const linkJaAplicado = useRef(false)
 
@@ -357,6 +359,20 @@ export default function Conversas() {
               />
               <TemaToggle tema={tema} onAlternar={alternarTema} />
             </div>
+          </div>
+
+          <div
+            className={cn(
+              'flex items-center justify-between gap-2 rounded-md px-2 py-1 text-xs',
+              claraParada && 'bg-red-50 text-red-800 dark:bg-red-950/40 dark:text-red-300',
+            )}
+          >
+            <span className="min-w-0 truncate">
+              {claraParada
+                ? 'A Clara está PARADA para todos os leads.'
+                : 'Clara (IA) para todos os leads:'}
+            </span>
+            <ChaveGeralClara onMudou={(c) => setClaraParada(!c.ativa)} />
           </div>
 
           <div className="relative">

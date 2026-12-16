@@ -22,6 +22,22 @@ const corsHeaders = {
     'authorization, x-client-info, x-supabase-client-platform, apikey, content-type',
 }
 
+// 16/12/2026: chave geral "Parar IA / Liberar IA" (tabela clara_controle, uma linha). Se a
+// leitura falhar, a Clara segue ATIVA (regra da loja: nenhum lead sem atendimento da Clara).
+// deno-lint-ignore no-explicit-any
+async function claraPausadaGlobal(supabase: any): Promise<boolean> {
+  const { data, error } = await supabase
+    .from('clara_controle')
+    .select('ativa')
+    .eq('id', 1)
+    .maybeSingle()
+  if (error) {
+    console.error('clara_controle: leitura falhou, seguindo com a Clara ativa:', error.message)
+    return false
+  }
+  return data?.ativa === false
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
   if (!isInternalRequestAuthorized(req)) return unauthorizedResponse(corsHeaders)
@@ -31,6 +47,13 @@ Deno.serve(async (req) => {
       Deno.env.get('SUPABASE_URL')!,
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
     )
+
+    // Chave geral parada: sem follow-up da Clara.
+    if (await claraPausadaGlobal(supabase)) {
+      return new Response(JSON.stringify({ success: true, skipped: 'clara_pausada_global' }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
 
     // Reativado em 21/09/2026: o achado de 24/08 (template nunca existiu de
     // verdade na conta aprovada) foi confirmado de novo — os 3 nomes
