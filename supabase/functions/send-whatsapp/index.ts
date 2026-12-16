@@ -86,7 +86,12 @@ Deno.serve(async (req) => {
       })
     }
 
-    const cleanTo = String(to).replace(/\D/g, '')
+    // 16/12/2026: formulários do site gravam o telefone como digitado, sem o 55
+    // (ex.: "(34) 9xxxx-xxxx" = 11 dígitos). Sem o código do país a Meta lê "34" como
+    // Espanha e devolve 131026 (não entregue). Número brasileiro de 10/11 dígitos ganha o 55.
+    const soDigitos = String(to).replace(/\D/g, '')
+    const cleanTo =
+      soDigitos.length === 10 || soDigitos.length === 11 ? `55${soDigitos}` : soDigitos
     const waToken = Deno.env.get('WHATSAPP_TOKEN') || Deno.env.get('META_WHATSAPP_ACCESS_TOKEN')!
     const waPhoneId =
       Deno.env.get('WHATSAPP_PHONE_NUMBER_ID') || Deno.env.get('META_PHONE_NUMBER_ID')!
