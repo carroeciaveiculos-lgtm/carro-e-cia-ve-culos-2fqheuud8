@@ -33,9 +33,9 @@ import {
   FileCheck,
 } from 'lucide-react'
 import { trackCTAClick } from '@/lib/tracking'
-import { toast } from 'sonner'
 import { handleImageError, CAR_PLACEHOLDER_IMAGE, getImageUrl } from '@/lib/image-utils'
 import { handleShareCTA } from '@/lib/cta-router'
+import { ShareVehicleDialog } from '@/components/estoque/ShareVehicleDialog'
 import { buildVehicleTitle } from '@/lib/vehicle-title'
 import { getWhatsAppLink } from '@/lib/whatsapp'
 import { coverPositionRef, onCoverPositionLoad } from '@/lib/image-cover-position'
@@ -61,6 +61,8 @@ const TAG_LABELS: Record<string, string> = {
 
 export default function Estoque() {
   const [veiculos, setVeiculos] = useState<any[]>([])
+  // 16/12/2026: veículo cuja janela de compartilhar (computador) está aberta.
+  const [veiculoCompartilhar, setVeiculoCompartilhar] = useState<any | null>(null)
   const [loading, setLoading] = useState(true)
   const [page, setPage] = useState(0)
   const [totalCount, setTotalCount] = useState(0)
@@ -108,8 +110,7 @@ export default function Estoque() {
           ...Array.from(new Set(data.map((v) => v.categoria).filter(Boolean))),
         ])
         const maiorPreco = Math.max(0, ...data.map((v) => v.preco_venda || 0))
-        const ceiling =
-          maiorPreco > 0 ? Math.ceil((maiorPreco * 1.1) / 10000) * 10000 : 1000000
+        const ceiling = maiorPreco > 0 ? Math.ceil((maiorPreco * 1.1) / 10000) * 10000 : 1000000
         setPriceCeiling(ceiling)
         setMaxPrice([ceiling])
       }
@@ -390,9 +391,7 @@ export default function Estoque() {
               <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
                 {veiculos.flatMap((v, vehicleIndex) => {
                   const fotos =
-                    Array.isArray(v.fotos) && v.fotos.length > 0
-                      ? v.fotos
-                      : [CAR_PLACEHOLDER_IMAGE]
+                    Array.isArray(v.fotos) && v.fotos.length > 0 ? v.fotos : [CAR_PLACEHOLDER_IMAGE]
                   const card = (
                     <Card
                       key={v.id}
@@ -435,9 +434,7 @@ export default function Estoque() {
                             e.preventDefault()
                             e.stopPropagation()
                             const shared = await handleShareCTA(v, '/estoque')
-                            if (!shared) {
-                              toast.success('Link de compartilhamento copiado!')
-                            }
+                            if (!shared) setVeiculoCompartilhar(v)
                           }}
                         >
                           <Share2 className="w-4 h-4" />
@@ -619,6 +616,15 @@ export default function Estoque() {
           </div>
         </div>
       </section>
+
+      <ShareVehicleDialog
+        vehicle={veiculoCompartilhar}
+        open={!!veiculoCompartilhar}
+        onOpenChange={(aberto) => {
+          if (!aberto) setVeiculoCompartilhar(null)
+        }}
+        source="/estoque"
+      />
     </main>
   )
 }

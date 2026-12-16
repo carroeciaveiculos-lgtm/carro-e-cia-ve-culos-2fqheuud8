@@ -1,5 +1,6 @@
-# Proxy sharing route to edge function for social media previews
-/s/:slug  https://htpcqdbhktmvppfemnad.supabase.co/functions/v1/og-vehicle?slug=:slug  301
+# 16/12/2026: /s/:slug (link de compartilhamento de veículo) não é mais desviado para a Edge
+# Function og-vehicle no supabase.co (a Supabase transforma página em texto puro no domínio dela).
+# Agora o próprio worker do site responde (worker/index.ts, run_worker_first no wrangler.jsonc).
 
 # Redirect sitemap.xml to the edge function so it's always generated live
 # from the database, instead of a static file that goes stale (achado

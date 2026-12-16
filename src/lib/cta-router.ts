@@ -93,20 +93,29 @@ export const getVehicleDiferenciais = (vehicle: any): string[] => {
   return basic
 }
 
+// 16/12/2026 (pedido da Dryka): texto que acompanha o link compartilhado. A prévia com foto,
+// título e preço vem do próprio link (worker/index.ts); o texto é curto e sem emojis (o
+// redirecionamento do WhatsApp corrompe emoji, ver nota de 30/11 abaixo). Versão fica de fora
+// (pedido da Adriana, 26/08/2026: repetia o Modelo).
 export const getShareText = (vehicle: any) => {
   if (!vehicle) return ''
-  const price = formatCurrency(vehicle.preco_venda || 0)
-  const km = vehicle.quilometragem
-    ? `${vehicle.quilometragem.toLocaleString('pt-BR')} km`
-    : 'Excelente km'
-  const ano = `${vehicle.ano_fabricacao}/${vehicle.ano_modelo}`
-  // Versão removida daqui (pedido da Adriana, 26/08/2026) — repetia o que já
-  // está em Modelo, ficava duplicado na mensagem. Continua usada só nas
-  // integrações que exigem o campo (Mercado Livre, Webmotors, NaPista).
-  const name = `${vehicle.marca} ${vehicle.modelo}`.trim()
-  const url = getShareUrl(vehicle)
+  const ano = vehicle.ano_modelo || vehicle.ano_fabricacao || ''
+  const name = `${vehicle.marca || ''} ${vehicle.modelo || ''} ${ano}`.replace(/\s+/g, ' ').trim()
+  const detalhes: string[] = []
+  if (vehicle.is_zero_km) detalhes.push('0 km')
+  else if (!vehicle.nao_exibir_km && Number(vehicle.quilometragem) > 0)
+    detalhes.push(`${Number(vehicle.quilometragem).toLocaleString('pt-BR')} km`)
+  if (Number(vehicle.preco_venda) > 0)
+    detalhes.push(
+      new Intl.NumberFormat('pt-BR', {
+        style: 'currency',
+        currency: 'BRL',
+        maximumFractionDigits: 0,
+      }).format(Number(vehicle.preco_venda)),
+    )
+  const resumo = detalhes.length ? `: ${detalhes.join(', ')}` : ''
   return sanitizeText(
-    `${name} | Ano: ${ano} | KM: ${km} | Preço: ${price}. Venda ou Compre seu carro rápido e seguro. ${url}`,
+    `Olha esse ${name} da Carro e Cia, em Uberaba${resumo}. Fotos e detalhes: ${getShareUrl(vehicle)}`,
   )
 }
 
@@ -131,25 +140,26 @@ export const getCommercialText = (
   )
 }
 
+// Devolve true quando o celular abriu a lista de apps (mesmo se a pessoa desistiu) e false
+// quando não há compartilhamento nativo (computador): aí a tela abre ShareVehicleDialog.
+// 16/12/2026: antes, desistir da lista no celular (AbortError) também devolvia false e a página
+// do veículo abria a janela de computador por cima; e no computador o texto era copiado em
+// silêncio.
 export const handleShareCTA = async (vehicle: any, source: string) => {
   if (!vehicle) return false
-  const shareText = getShareText(vehicle)
-  const shareUrl = getShareUrl(vehicle)
   trackCTAClick('Compartilhar Veículo', source)
-  if (navigator.share) {
-    try {
-      await navigator.share({
-        title: `${vehicle.marca} ${vehicle.modelo}`,
-        text: shareText,
-        url: shareUrl,
-      })
-      return true
-    } catch (err) {
-      console.error('Error sharing', err)
-      return false
-    }
-  } else {
-    navigator.clipboard.writeText(shareText)
+  if (typeof navigator === 'undefined' || !navigator.share) return false
+  try {
+    // Só texto, com o link dentro: passar url E text faz alguns apps (WhatsApp no Android)
+    // mandarem o link duas vezes.
+    await navigator.share({
+      title: `${vehicle.marca} ${vehicle.modelo}`,
+      text: getShareText(vehicle),
+    })
+    return true
+  } catch (err: any) {
+    if (err?.name === 'AbortError') return true
+    console.error('Erro ao compartilhar', err)
     return false
   }
 }

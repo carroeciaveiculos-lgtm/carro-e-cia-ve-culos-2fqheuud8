@@ -758,7 +758,11 @@ Deno.serve(async (req: Request) => {
                     textoAnuncio = referral.body ? String(referral.body).slice(0, 1500) : null
                   } else if (refMatch) {
                     const [, pagina, ctaType, veiculo, utmSource, utmCampaign, gclid] = refMatch
-                    origemDetectada = 'site_whatsapp'
+                    // 16/12/2026 (pedido da Dryka): quem chegou ao site por um link de veículo
+                    // compartilhado (/s/<slug> leva com utm_source=compartilhamento) vira origem
+                    // própria, para ela saber quanto o compartilhamento traz.
+                    origemDetectada =
+                      utmSource === 'compartilhamento' ? 'site_compartilhamento' : 'site_whatsapp'
                     campanhaDetectada = ctaType || pagina || null
                     veiculoDoAnuncio = veiculo || null
                     utmSourceDetectado = utmSource || null

@@ -36,6 +36,7 @@ const ORIGENS: Record<string, string> = {
   instagram_ads: 'Instagram Ads',
   whatsapp_organico: 'WhatsApp',
   site_whatsapp: 'Site (WhatsApp)',
+  site_compartilhamento: 'Site (link compartilhado)',
   site_formulario: 'Site (formulário)',
   site_consignacao: 'Site (consignação)',
   site_simulador: 'Site (simulador)',

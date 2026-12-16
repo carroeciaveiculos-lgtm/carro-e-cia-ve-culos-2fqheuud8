@@ -10,7 +10,15 @@
     "assets": {
         "directory": "./dist",
         "binding": "ASSETS",
-        "not_found_handling": "single-page-application"
+        "not_found_handling": "single-page-application",
+        // 16/12/2026: link de compartilhamento (/s/*) e página do carro (/estoque/*) passam pelo
+        // worker antes, para o WhatsApp/Facebook receberem a prévia com foto e preço.
+        "run_worker_first": ["/s/*", "/estoque/*"]
+    },
+    // Valores PÚBLICOS (os mesmos do site, ver deploy.yml): o worker lê só colunas do anúncio.
+    "vars": {
+        "SUPABASE_URL": "https://htpcqdbhktmvppfemnad.supabase.co",
+        "SUPABASE_PUBLISHABLE_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh0cGNxZGJoa3RtdnBwZmVtbmFkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU5MzA0MzMsImV4cCI6MjA5MTUwNjQzM30.6Yu_iOYb7gs2wXrBc60fHCt3Nud1-PRK17SamqzJj2k"
     },
     "compatibility_flags": [
         "nodejs_compat"
