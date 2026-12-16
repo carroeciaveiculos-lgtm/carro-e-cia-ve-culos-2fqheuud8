@@ -48,6 +48,7 @@ import { Sheet, SheetContent, SheetTitle, SheetDescription } from '@/components/
 import { useIsMobile } from '@/hooks/use-mobile'
 import { MotivoPerdaModal } from '@/components/admin/leads/MotivoPerdaModal'
 import { VendaFechadaModal } from '@/components/admin/leads/VendaFechadaModal'
+import { AgendamentoManualModal } from '@/components/admin/leads/AgendamentoManualModal'
 import { LeadFormModal } from '@/components/admin/leads/LeadFormModal'
 import { LeadManagementPanel } from '@/components/admin/leads/LeadManagementPanel'
 import { getOriginIcon } from '@/lib/lead-origin'
@@ -132,6 +133,8 @@ export default function AdminLeads() {
 
   const [leadIdPendenteMotivo, setLeadIdPendenteMotivo] = useState<string | null>(null)
   const [leadIdPendenteVenda, setLeadIdPendenteVenda] = useState<string | null>(null)
+  // Lead arrastado para "Agendamentos" esperando os dados do agendamento (16/12/2026).
+  const [leadIdPendenteAgendamento, setLeadIdPendenteAgendamento] = useState<string | null>(null)
 
   // Link vindo do Conversador ("Abrir no pipeline"): /admin/crm?lead_id=<id> já abre o lead.
   // Roda uma vez só, depois que os leads carregam.
@@ -715,6 +718,30 @@ export default function AdminLeads() {
         }}
       />
 
+      <AgendamentoManualModal
+        lead={leads.find((l) => l.id === leadIdPendenteAgendamento) ?? null}
+        veiculosMap={veiculosMap}
+        onCancel={() => setLeadIdPendenteAgendamento(null)}
+        onConcluido={async (agendamento) => {
+          const leadId = leadIdPendenteAgendamento
+          if (!leadId) return
+          setLeads((prev) =>
+            prev.map((l) => (l.id === leadId ? { ...l, status: 'agendamento' } : l)),
+          )
+          if (agendamento) {
+            // O modal já gravou o agendamento e a etapa; só atualiza o selo do card.
+            setAgendamentosMap((prev) => ({
+              ...prev,
+              [leadId]: { lead_id: leadId, ...agendamento },
+            }))
+          } else {
+            // "Só mover o card": o lead já tinha agendamento ativo.
+            await supabase.from('leads').update({ status: 'agendamento' }).eq('id', leadId)
+          }
+          setLeadIdPendenteAgendamento(null)
+        }}
+      />
+
       {selecionando && !selectedLead && (
         <BarraSelecao
           ids={[...selecionados]}
@@ -751,6 +778,14 @@ export default function AdminLeads() {
               // 15/09/2026) -- ver MotivoPerdaModal. Cancelar não move o card.
               if (status === 'perdido') {
                 setLeadIdPendenteMotivo(leadId)
+                return
+              }
+              // "Agendamentos" pede os dados combinados com o cliente (16/12/2026);
+              // o modal grava. Cancelar não move o card.
+              if (status === 'agendamento') {
+                if (leads.find((l) => l.id === leadId)?.status !== 'agendamento') {
+                  setLeadIdPendenteAgendamento(leadId)
+                }
                 return
               }
               // "Venda fechada" pede o carro vendido (15/12/2026); o modal grava.

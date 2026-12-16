@@ -185,6 +185,11 @@ verify_jwt = false
 [functions.aviso-lead-novo]
 verify_jwt = false
 
+# 16/12/2026: aviso à equipe quando um colaborador registra agendamento pelo Kanban. Só o
+# navegador logado chama; a função confere dentro se é funcionário ativo.
+[functions.aviso-agendamento-manual]
+verify_jwt = true
+
 # 13/12/2026: avisos de lead novo por push. Chamada pela regra do banco (x-internal-secret) E pelo
 # painel logado; a sessão do usuário é validada dentro da função (auth.getUser).
 [functions.push-avisos]

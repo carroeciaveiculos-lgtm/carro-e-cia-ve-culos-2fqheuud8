@@ -120,3 +120,88 @@ export const resumirAgendamentos = (
     taxaComparecimento: comResultado > 0 ? Math.round((visitas / comResultado) * 100) : null,
   }
 }
+
+/**
+ * Agendamento manual (16/12/2026, pedido da Adriana): quando o colaborador
+ * arrasta o lead para "Agendamentos" no Kanban, ele preenche o que combinou
+ * com o cliente. Grava o agendamento e move o lead para a etapa, na mesma
+ * ordem que a Clara faz em `agendar_visita` (ai-sdr). Se a gravação do
+ * agendamento falhar, o lead NÃO muda de etapa.
+ *
+ * Depois de gravar, chama a função `aviso-agendamento-manual`, que avisa a
+ * equipe no WhatsApp e no sino do painel como o aviso da Clara.
+ *
+ * Atenção: o agendamento entra nos mesmos robôs dos da Clara — o lembrete ao
+ * cliente pelo WhatsApp 1 a 3 h antes (`lembrete-agendamento-cron`) e, se
+ * ficar sem resultado 2 h depois do horário, vira "Não compareceu" com
+ * mensagem de remarcar (`agendamento-no-show-cron`).
+ */
+export type NovoAgendamentoManual = {
+  leadId: string
+  /** Data e hora no horário da loja já convertidas para ISO (com -03:00). */
+  dataHora: string
+  tipo: 'visita' | 'avaliacao'
+  veiculoId: string | null
+  observacoes: string | null
+}
+
+export const criarAgendamentoManual = async (novo: NovoAgendamentoManual) => {
+  const { data, error } = await supabase
+    .from('agendamentos_visita')
+    .insert({
+      lead_id: novo.leadId,
+      data_hora: novo.dataHora,
+      tipo: novo.tipo,
+      veiculo_id: novo.veiculoId,
+      observacoes: novo.observacoes,
+    })
+    .select('id')
+    .single()
+  if (error) return { error }
+  const { error: erroLead } = await supabase
+    .from('leads')
+    .update({ status: 'agendamento' })
+    .eq('id', novo.leadId)
+  // Aviso à equipe no WhatsApp e no sino, igual ao da Clara (pedido da Adriana, 16/12/2026).
+  // Falha no aviso não desfaz o agendamento: só fica no log da função.
+  if (data?.id) {
+    supabase.functions
+      .invoke('aviso-agendamento-manual', { body: { agendamento_id: data.id } })
+      .then(({ error: erroAviso }) => {
+        if (erroAviso) console.error('Aviso de agendamento manual falhou:', erroAviso)
+      })
+  }
+  return { error: erroLead }
+}
+
+/**
+ * Quantos agendamentos ativos já existem no mesmo período (manhã até 11:59,
+ * tarde a partir de 12:00) do dia escolhido. A capacidade que a Adriana
+ * passou em 19/09/2026 é de 3 por período; a Clara bloqueia acima disso, o
+ * formulário manual só avisa (quem combinou com o cliente decide).
+ */
+export const contarAgendadosNoPeriodo = async (dia: string, hora: string) => {
+  const manha = Number(hora.slice(0, 2)) < 12
+  const inicio = new Date(`${dia}T${manha ? '00:00:00' : '12:00:00'}-03:00`).toISOString()
+  const fim = new Date(`${dia}T${manha ? '11:59:59' : '23:59:59'}-03:00`).toISOString()
+  const { count, error } = await supabase
+    .from('agendamentos_visita')
+    .select('id', { count: 'exact', head: true })
+    .eq('status', 'agendado')
+    .gte('data_hora', inicio)
+    .lte('data_hora', fim)
+  return { count: count ?? 0, manha, error }
+}
+
+/** Agendamento ainda em aberto do lead (status "agendado"), o mais próximo. */
+export const getAgendamentoAtivoDoLead = async (leadId: string) => {
+  const { data, error } = await supabase
+    .from('agendamentos_visita')
+    .select('id, data_hora, tipo')
+    .eq('lead_id', leadId)
+    .eq('status', 'agendado')
+    .order('data_hora', { ascending: true })
+    .limit(1)
+    .maybeSingle()
+  return { data, error }
+}
