@@ -70,6 +70,7 @@ import { coverPositionRef, onCoverPositionLoad } from '@/lib/image-cover-positio
 import { buildVehicleTitle, getVersaoComplementar } from '@/lib/vehicle-title'
 import { SimulacaoContatoCampos } from '@/components/SimulacaoContatoCampos'
 import { contatoValido, registrarSimulacaoComLead } from '@/services/simulacao-lead'
+import { VEICULO_CAMPOS_PUBLICOS } from '@/lib/veiculo-campos-publicos'
 
 function extractFirstPhoto(fotos: any): string | null {
   if (!Array.isArray(fotos)) return null
@@ -119,7 +120,7 @@ export default function Veiculo() {
       const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
         id || '',
       )
-      let query = supabase.from('veiculos').select('*')
+      let query = supabase.from('veiculos').select(VEICULO_CAMPOS_PUBLICOS)
       if (isUUID) {
         query = query.eq('id', id)
       } else {
@@ -130,7 +131,7 @@ export default function Veiculo() {
         setVehicle(data)
         const { data: simData } = await supabase
           .from('veiculos')
-          .select('*')
+          .select(VEICULO_CAMPOS_PUBLICOS)
           .eq('marca', data.marca)
           .eq('status', 'disponivel')
           .neq('id', data.id)
