@@ -128,6 +128,9 @@ export const resumirAgendamentos = (
  * ordem que a Clara faz em `agendar_visita` (ai-sdr). Se a gravação do
  * agendamento falhar, o lead NÃO muda de etapa.
  *
+ * Depois de gravar, chama a função `aviso-agendamento-manual`, que avisa a
+ * equipe no WhatsApp e no sino do painel como o aviso da Clara.
+ *
  * Atenção: o agendamento entra nos mesmos robôs dos da Clara — o lembrete ao
  * cliente pelo WhatsApp 1 a 3 h antes (`lembrete-agendamento-cron`) e, se
  * ficar sem resultado 2 h depois do horário, vira "Não compareceu" com
@@ -143,18 +146,31 @@ export type NovoAgendamentoManual = {
 }
 
 export const criarAgendamentoManual = async (novo: NovoAgendamentoManual) => {
-  const { error } = await supabase.from('agendamentos_visita').insert({
-    lead_id: novo.leadId,
-    data_hora: novo.dataHora,
-    tipo: novo.tipo,
-    veiculo_id: novo.veiculoId,
-    observacoes: novo.observacoes,
-  })
+  const { data, error } = await supabase
+    .from('agendamentos_visita')
+    .insert({
+      lead_id: novo.leadId,
+      data_hora: novo.dataHora,
+      tipo: novo.tipo,
+      veiculo_id: novo.veiculoId,
+      observacoes: novo.observacoes,
+    })
+    .select('id')
+    .single()
   if (error) return { error }
   const { error: erroLead } = await supabase
     .from('leads')
     .update({ status: 'agendamento' })
     .eq('id', novo.leadId)
+  // Aviso à equipe no WhatsApp e no sino, igual ao da Clara (pedido da Adriana, 16/12/2026).
+  // Falha no aviso não desfaz o agendamento: só fica no log da função.
+  if (data?.id) {
+    supabase.functions
+      .invoke('aviso-agendamento-manual', { body: { agendamento_id: data.id } })
+      .then(({ error: erroAviso }) => {
+        if (erroAviso) console.error('Aviso de agendamento manual falhou:', erroAviso)
+      })
+  }
   return { error: erroLead }
 }
 
