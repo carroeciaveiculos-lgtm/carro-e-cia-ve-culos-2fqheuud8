@@ -1,4 +1,4 @@
--- Desfaz o Bloco B (20261216161000). Rodar inteiro, como migration.
+-- Desfaz o Bloco B (20261216161508). Rodar inteiro, como migration.
 
 -- 5. Regras voltam ao original ("qualquer logado")
 alter policy allow_auth_all_access_log on public.access_log using (true) with check (true);

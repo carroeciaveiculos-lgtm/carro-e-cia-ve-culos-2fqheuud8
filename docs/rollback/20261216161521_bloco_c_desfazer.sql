@@ -1,4 +1,4 @@
--- Desfaz 20261216162000 (gatilhos da Meta voltam a chamar sem senha interna).
+-- Desfaz 20261216161521 (gatilhos da Meta voltam a chamar sem senha interna).
 -- ATENÇÃO: só desfaça junto com a volta das funções meta-capi-postback e
 -- meta-messaging-capi-purchase para a versão sem checagem, senão as vendas param de ir para a Meta.
 create or replace function public.notify_vehicle_sold_capi()

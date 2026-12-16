@@ -1,7 +1,7 @@
 -- Bloco B da auditoria de acesso (16/12/2026, autorizado pela Adriana: "autorizo 1 2 3 e 4").
 -- Antes: qualquer conta com login lia/alterava ~108 tabelas, mesmo funcionário inativo
 -- ou conta sem cadastro de funcionário. Depois: só funcionário ATIVO (tabela usuarios).
--- Desfazer: docs/rollback/20261216161000_bloco_b_desfazer.sql
+-- Desfazer: docs/rollback/20261216161508_bloco_b_desfazer.sql
 
 -- 1. Quem é funcionário ativo -------------------------------------------------
 create or replace function public.eh_funcionario_ativo()
