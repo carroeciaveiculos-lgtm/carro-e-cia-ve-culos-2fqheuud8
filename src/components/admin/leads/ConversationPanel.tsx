@@ -20,6 +20,8 @@ import { Badge } from '@/components/ui/badge'
 import { getCanalBadge } from '@/lib/lead-canal'
 import { etapaDoLead } from '@/lib/lead-etapas'
 import { getUltimaPausaIa } from '@/services/leads'
+import { EVENTO_FOLLOWUPS, criarFollowup, dataHoraDoRetorno } from '@/services/followups'
+import { mensagemErroAmigavel } from '@/lib/friendly-error'
 import {
   MessageCircle,
   Phone,
@@ -201,6 +203,9 @@ export function ConversationPanel({
   const [novosExemplos, setNovosExemplos] = useState<Record<number, string>>({})
   const [salvandoTemplate, setSalvandoTemplate] = useState(false)
   const [followupDate, setFollowupDate] = useState<Date | undefined>(new Date())
+  const [followupHora, setFollowupHora] = useState('09:00')
+  const [followupAberto, setFollowupAberto] = useState(false)
+  const [agendandoFollowup, setAgendandoFollowup] = useState(false)
   const [enviandoImagem, setEnviandoImagem] = useState(false)
   const [nomeAtendente, setNomeAtendente] = useState('')
 
@@ -606,15 +611,44 @@ export function ConversationPanel({
     }
   }
 
+  // 16/12/2026: o retorno passa a ter HORA e vira aviso de verdade (sino + celular) na hora
+  // combinada, pela rotina avisar_followups_vencidos(). Antes gravava sem conferir o erro e
+  // mostrava "sucesso" mesmo quando falhava.
   const scheduleFollowup = async () => {
     if (!lead || !followupDate) return
-    await supabase.from('followups').insert({
-      lead_id: lead.id,
-      data_agendada: followupDate.toISOString(),
-      responsavel_id: user?.id,
-      lembrete: 'Retorno de contato programado',
+    const quando = dataHoraDoRetorno(followupDate, followupHora)
+    if (!quando) {
+      toast({ title: 'Informe a hora do retorno (ex.: 09:00).', variant: 'destructive' })
+      return
+    }
+    if (quando.getTime() < Date.now() - 60 * 1000) {
+      toast({
+        title: 'Essa data e hora já passaram. Escolha um horário futuro.',
+        variant: 'destructive',
+      })
+      return
+    }
+    setAgendandoFollowup(true)
+    const { error } = await criarFollowup({
+      leadId: lead.id,
+      quando,
+      responsavelId: user?.id ?? null,
     })
-    toast({ title: 'Follow-up agendado com sucesso!' })
+    setAgendandoFollowup(false)
+    if (error) {
+      toast({
+        title: 'Não foi possível agendar o retorno',
+        description: mensagemErroAmigavel(error),
+        variant: 'destructive',
+      })
+      return
+    }
+    setFollowupAberto(false)
+    window.dispatchEvent(new Event(EVENTO_FOLLOWUPS))
+    toast({
+      title: 'Retorno agendado',
+      description: `Você será avisado em ${quando.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}.`,
+    })
   }
 
   if (!lead) {
@@ -948,7 +982,7 @@ export function ConversationPanel({
             </Label>
           </div>
           <div className="flex-1" />
-          <Popover>
+          <Popover open={followupAberto} onOpenChange={setFollowupAberto}>
             <PopoverTrigger asChild>
               <Button
                 variant="ghost"
@@ -966,13 +1000,26 @@ export function ConversationPanel({
                 onSelect={setFollowupDate}
                 initialFocus
               />
-              <div className="p-2 border-t">
+              <div className="p-2 border-t space-y-2">
+                <div className="flex items-center gap-2">
+                  <Label htmlFor="followup-hora" className="text-xs text-muted-foreground">
+                    Hora
+                  </Label>
+                  <Input
+                    id="followup-hora"
+                    type="time"
+                    className="h-8"
+                    value={followupHora}
+                    onChange={(e) => setFollowupHora(e.target.value)}
+                  />
+                </div>
                 <Button
                   size="sm"
                   className="w-full bg-blue-600 hover:bg-blue-700"
                   onClick={scheduleFollowup}
+                  disabled={agendandoFollowup || !followupDate}
                 >
-                  Agendar Retorno
+                  {agendandoFollowup ? 'Agendando...' : 'Agendar Retorno'}
                 </Button>
               </div>
             </PopoverContent>

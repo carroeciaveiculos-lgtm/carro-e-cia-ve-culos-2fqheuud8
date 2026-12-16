@@ -20,6 +20,12 @@ import { usePermissoes } from '@/hooks/use-permissoes'
 import type { Tag } from '@/lib/lead-tags'
 import { adicionarTagAoLead, removerTagDoLead, mensagemErroTag } from '@/services/tags'
 import { TagChip } from './TagChip'
+import {
+  EVENTO_FOLLOWUPS,
+  dataDoFollowup,
+  listarFollowupsDoLead,
+  marcarFollowupConcluido,
+} from '@/services/followups'
 
 // Blocos da ficha do lead no estilo da tela "Editar Lead" do Skalo (09/12/2026).
 // Campos que ainda não têm coluna no banco aparecem desligados, com a dica "Em breve".
@@ -428,27 +434,36 @@ export function FichaTags({ leadId }: { leadId: string }) {
   )
 }
 
-// Tarefas do lead: lê os follow-ups já agendados (tabela followups).
+// Tarefas do lead: os retornos (follow-ups) agendados pelo calendário da conversa. Desde
+// 16/12/2026 o responsável é avisado na hora (sino + celular) e pode marcar como feito aqui.
 export function FichaTarefas({ leadId }: { leadId: string }) {
+  const { toast } = useToast()
   const [itens, setItens] = useState<
-    { id: string; data_agendada: string; lembrete: string | null }[]
+    { id: string; data_agendada: string; lembrete: string | null; concluido: boolean | null }[]
   >([])
 
   useEffect(() => {
     let ativo = true
-    supabase
-      .from('followups')
-      .select('id, data_agendada, lembrete')
-      .eq('lead_id', leadId)
-      .order('data_agendada', { ascending: false })
-      .limit(10)
-      .then(({ data }) => {
+    const carregar = () =>
+      listarFollowupsDoLead(leadId).then(({ data }) => {
         if (ativo) setItens((data as any[]) ?? [])
       })
+    carregar()
+    window.addEventListener(EVENTO_FOLLOWUPS, carregar)
     return () => {
       ativo = false
+      window.removeEventListener(EVENTO_FOLLOWUPS, carregar)
     }
   }, [leadId])
+
+  const alternar = async (id: string, concluido: boolean) => {
+    const { error } = await marcarFollowupConcluido(id, concluido)
+    if (error) {
+      toast({ title: 'Não foi possível atualizar o retorno', variant: 'destructive' })
+      return
+    }
+    setItens((lista) => lista.map((i) => (i.id === id ? { ...i, concluido } : i)))
+  }
 
   return (
     <div className={cartao}>
@@ -461,10 +476,22 @@ export function FichaTarefas({ leadId }: { leadId: string }) {
       ) : (
         <ul className="space-y-1.5 text-xs">
           {itens.map((i) => (
-            <li key={i.id} className="flex justify-between gap-2">
-              <span className="truncate">{i.lembrete || 'Retorno de contato'}</span>
+            <li key={i.id} className="flex items-center justify-between gap-2">
+              <label className="flex items-center gap-1.5 min-w-0 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={!!i.concluido}
+                  onChange={(e) => alternar(i.id, e.target.checked)}
+                  title="Marcar como feito"
+                />
+                <span
+                  className={cn('truncate', i.concluido && 'line-through text-muted-foreground')}
+                >
+                  {i.lembrete || 'Retorno de contato'}
+                </span>
+              </label>
               <span className="text-muted-foreground shrink-0">
-                {formatarDataHora(i.data_agendada)}
+                {formatarDataHora(dataDoFollowup(i.data_agendada).toISOString())}
               </span>
             </li>
           ))}
