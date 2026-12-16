@@ -14,6 +14,10 @@ import { primeiroNome as primeiroNomeLead } from '../_shared/abertura-portal.ts'
 //   escrito com/sem o 9º dígito; nem para número da equipe; nem com a Clara desligada no lead.
 // Chamada pelo cron do banco a cada minuto, com x-internal-secret.
 // `{ dry_run: true }` lista quem receberia e NÃO envia.
+// 16/12/2026 (autorizado pela Dryka, "autorizo 6"): rodada manual única para alcançar os leads de
+// formulário que chegaram antes da aprovação do modelo: `{ repescagem_formularios: true }` usa
+// janela de 24 h e só o fluxo dos formulários. As travas são as mesmas (um envio por lead, não
+// manda para quem já conversou). O cron de cada minuto continua com 60 min.
 
 const ESPERA_MIN = 5
 const JANELA_MAX_MIN = 60
@@ -110,7 +114,8 @@ Deno.serve(async (req) => {
   if (!isInternalRequestAuthorized(req)) return unauthorizedResponse(corsHeaders)
 
   try {
-    const { dry_run } = await req.json().catch(() => ({}))
+    const { dry_run, repescagem_formularios } = await req.json().catch(() => ({}))
+    const janelaMaxMin = repescagem_formularios === true ? 24 * 60 : JANELA_MAX_MIN
     const supabase = createClient(
       Deno.env.get('SUPABASE_URL')!,
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
@@ -121,6 +126,7 @@ Deno.serve(async (req) => {
     let analisados = 0
 
     for (const fluxo of FLUXOS) {
+      if (repescagem_formularios === true && fluxo.nome !== 'formulario_site') continue
       let modelo = fluxo.template
       if (fluxo.templatePreferido) {
         const { data: novo } = await supabase
@@ -148,7 +154,7 @@ Deno.serve(async (req) => {
           'id, nome, telefone, veiculo_interesse, observacoes, tipo, origem, ai_enabled, created_at',
         )
         .or(fluxo.origens)
-        .gte('created_at', new Date(agora - JANELA_MAX_MIN * 60_000).toISOString())
+        .gte('created_at', new Date(agora - janelaMaxMin * 60_000).toISOString())
         .lte('created_at', new Date(agora - ESPERA_MIN * 60_000).toISOString())
       if (error) throw error
       analisados += leads?.length || 0
