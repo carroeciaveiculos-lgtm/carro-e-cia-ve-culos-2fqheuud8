@@ -18,9 +18,10 @@ Não responde se a IA do lead está desligada, se um atendente já escreveu, se 
 no WhatsApp ou se a Clara já respondeu naquela conversa.
 
 Texto (sem link, sem telefone, sem convite para sair da OLX, como mandam os termos do chat da OLX de
-29/10/2024): "Olá, {nome}! Aqui é a Clara, assistente virtual da Carro e Cia Veículos. Recebemos sua
-mensagem sobre o {veículo}. Nossa equipe vai te responder por aqui o mais rápido possível. Se quiser,
-já pode deixar suas dúvidas nesta conversa."
+29/10/2024; ao cliente a IA se apresenta como "Adriana", regra de 15/12/2026, com a abertura padrão de
+16/12/2026): "Olá, {nome}! Aqui é a Adriana, da Carro e Cia. Vi seu interesse no {veículo}, anunciado na
+OLX. Será um prazer conversar com você! Me conta: o que você gostaria de saber sobre esse veículo?"
+A resposta seguinte do cliente fica com a equipe, pelo chat da OLX (fase 1 não conversa).
 
 **Onde.** `supabase/functions/olx-chat-webhook/` (`index.ts` + `resposta-clara.ts`), tabela
 `olx_chats` (chatId ↔ lead; RLS sem policy, só service role). Dois gatilhos:

@@ -6,7 +6,8 @@
 //
 // O QUE: UMA mensagem fixa por conversa (não é texto livre da IA). Sem link, sem telefone, sem
 // convite para sair da OLX: os termos do chat da OLX (29/10/2024) proíbem levar o usuário a outra
-// plataforma. A Clara se apresenta como assistente virtual.
+// plataforma. Ao cliente a IA se apresenta como "Adriana" (regra da Adriana, 15/12/2026) e usa a
+// abertura padrão dela (16/12/2026).
 //
 // ENVIO: POST https://apps.olx.com.br/autoservice/v1/chat/send, campos textMessage, messageId e
 // chatId (https://developers.olx.com.br/chat/send_message.html, lida em 17/12/2026). A página não
@@ -21,11 +22,11 @@ export const ERROS_WHATSAPP_BLOQUEIO = ['131049', '130472']
 export function textoRespostaClara(nome: string | null, veiculo: string | null): string {
   const primeiroNome = (nome ?? '').trim().split(/\s+/)[0]
   const saudacao = primeiroNome && !/^lead\b/i.test(nome ?? '') ? `Olá, ${primeiroNome}!` : 'Olá!'
-  const sobre = veiculo && !/^Anúncio OLX/i.test(veiculo) ? ` sobre o ${veiculo}` : ''
+  const veiculoTxt =
+    veiculo && !/^Anúncio OLX/i.test(veiculo) ? `Vi seu interesse no ${veiculo}, anunciado na OLX.` : 'Vi seu interesse no nosso anúncio na OLX.'
   return (
-    `${saudacao} Aqui é a Clara, assistente virtual da Carro e Cia Veículos. ` +
-    `Recebemos sua mensagem${sobre}. Nossa equipe vai te responder por aqui o mais rápido possível. ` +
-    `Se quiser, já pode deixar suas dúvidas nesta conversa.`
+    `${saudacao} Aqui é a Adriana, da Carro e Cia. ${veiculoTxt} ` +
+    `Será um prazer conversar com você! Me conta: o que você gostaria de saber sobre esse veículo?`
   )
 }
 
