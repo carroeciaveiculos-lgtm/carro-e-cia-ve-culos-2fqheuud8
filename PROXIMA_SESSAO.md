@@ -8,7 +8,7 @@ Referência do `main` ao fechar a sessão de 12/12: `d5b0d18` (merge do PR #133;
 - Levantamento: 24 itens do menu levam a telas reais; 54/54 funções chamadas pelo painel publicadas. Faltavam: Iniciar nova conversa, Importar, follow-up sem aviso, Autonomia (5 "Não implementado"), Parar/Liberar IA, rodízio, resgate 12 h, canais 16x33, busca na conversa.
 - Feito (autorizado "toda a lista única e a sua sugestão"): (3) follow-up com hora + aviso no sino e push (`avisar_followups_vencidos`, cron `followups-aviso-cron-job` 5 min; `push-avisos` aceita `followup_id`); (5a) chave geral `clara_controle` checada em ai-sdr, clara-retomada-cron, re-engagement-cron, simulador-clara-cron (falha de leitura = Clara segue ativa); (1) Iniciar nova conversa (`lead_ativo_por_telefone`, sem mensagem). Achado: `leads.tipo` é obrigatório e o "Novo Lead" do Kanban nunca mandava → sempre falhava (0 leads `manual`); corrigido com `tipo: 'compra'`.
 - Testes: SQL das 3 migrations em produção dentro de transação abortada (nada ficou); navegador com backend falso (gerente e operador). Sem teste com login real.
-- Migrations a aplicar (em ordem, com o sim): 20261216203000, 20261216204500, 20261216210000, 20261216211500 (artigos). Depois renomear para a versão real.
+- Migrations a aplicar (em ordem, com o sim): 20261216203000, 20261216204500, 20261216210200, 20261216211500 (artigos). Depois renomear para a versão real.
 - Falta: (2) Importar planilha — aguarda a Dryka dizer a origem e as colunas.
 
 ## 15/12/2026 — painel adaptado para celular (branch `claude/project-thread-6kc4om`, PR aguardando o "sim" da Adriana)

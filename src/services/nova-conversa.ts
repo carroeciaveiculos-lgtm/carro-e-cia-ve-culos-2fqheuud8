@@ -7,7 +7,7 @@ import { supabase } from '@/lib/supabase/client'
 const db = supabase as any
 
 // Lead ATIVO com esse telefone (com e sem o 9º dígito), mesmo que seja de outro vendedor.
-// Função do banco lead_ativo_por_telefone (migration 20261216210000).
+// Função do banco lead_ativo_por_telefone (migration 20261216210200).
 export const buscarLeadAtivoPorTelefone = async (telefone: string) => {
   const { data, error } = await db.rpc('lead_ativo_por_telefone', { p_telefone: telefone })
   const linha = Array.isArray(data) ? data[0] : null
