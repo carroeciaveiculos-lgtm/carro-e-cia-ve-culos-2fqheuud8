@@ -118,14 +118,40 @@ jobs:
           set -euo pipefail
           D="$RUNNER_TEMP/backup/banco"
           mkdir -p "$D"
+          # Esconde do log a senha que está dentro do endereço (o GitHub só
+          # esconde o segredo inteiro, não pedaços dele).
+          pw=$(python3 -c 'import sys,urllib.parse as u; p=u.urlsplit(sys.argv[1]).password or ""; print(p); print(u.unquote(p))' "$SUPABASE_DB_URL")
+          while IFS= read -r linha; do [ -n "$linha" ] && echo "::add-mask::$linha"; done <<< "$pw"
+          LOG="$RUNNER_TEMP/dump.log"
+          # Em falha mostra só as últimas linhas do erro, sem o endereço do banco.
+          erro_dump() {
+            # Resumo do erro na anotação (lida pelo Claude pela API), sem endereço
+            # nem senha do banco.
+            resumo=$(python3 - "$LOG" "$SUPABASE_DB_URL" <<'PY'
+          import re, sys, urllib.parse as u
+          txt = open(sys.argv[1], errors='replace').read()
+          url = sys.argv[2]
+          pw = u.urlsplit(url).password or ''
+          for seg in {url, pw, u.unquote(pw)}:
+              if seg:
+                  txt = txt.replace(seg, '***')
+          txt = re.sub(r'postgres(ql)?://\S+', '<banco>', txt)
+          linhas = [l.strip() for l in txt.splitlines() if l.strip()][-4:]
+          print(' | '.join(linhas)[:600])
+          PY
+            )
+            echo "::error::$1: $resumo"
+            exit 1
+          }
           # Método oficial (supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore).
-          supabase db dump --remote="$SUPABASE_DB_URL" -f "$D/roles.sql" --role-only > /dev/null 2>&1 || { echo '::error::Falha ao copiar cargos'; exit 1; }
-          supabase db dump --remote="$SUPABASE_DB_URL" -f "$D/schema.sql" > /dev/null 2>&1 || { echo '::error::Falha ao copiar estrutura'; exit 1; }
+          supabase db dump --remote="$SUPABASE_DB_URL" -f "$D/roles.sql" --role-only > "$LOG" 2>&1 || erro_dump 'Falha ao copiar cargos'
+          supabase db dump --remote="$SUPABASE_DB_URL" -f "$D/schema.sql" > "$LOG" 2>&1 || erro_dump 'Falha ao copiar estrutura'
           supabase db dump --remote="$SUPABASE_DB_URL" -f "$D/data.sql" --use-copy --data-only \
-            -x 'storage.buckets_vectors' -x 'storage.vector_indexes' > /dev/null 2>&1 || { echo '::error::Falha ao copiar dados'; exit 1; }
+            -x 'storage.buckets_vectors' -x 'storage.vector_indexes' > "$LOG" 2>&1 || erro_dump 'Falha ao copiar dados'
           for f in roles schema data; do
             [ -s "$D/$f.sql" ] || { echo "::error::$f.sql vazio"; exit 1; }
           done
+          rm -f "$LOG"
           du -sh "$D" | awk '{print "Banco: " $1}'
 
       - name: Copiar arquivos do Storage
