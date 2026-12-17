@@ -80,6 +80,32 @@ jobs:
             done
           fi
           if [ -n "$falta" ]; then echo "::error::Segredos não cadastrados:$falta"; exit 1; fi
+          # Confere o formato do endereço do banco sem mostrar nada dele.
+          problema=$(python3 - "$SUPABASE_DB_URL" <<'PY'
+          import sys, urllib.parse as u
+          v = sys.argv[1].strip()
+          if '=' in v.split('://')[0]:
+              print('o valor começa com "NOME=": cole só o endereço, a partir de postgresql://'); sys.exit()
+          if not v.startswith(('postgresql://', 'postgres://')):
+              print('o valor não começa com postgresql://'); sys.exit()
+          if '[' in v or ']' in v:
+              print('o endereço ainda tem colchetes [ ]: tire os colchetes e deixe só a senha'); sys.exit()
+          resto = v.split('://', 1)[1]
+          if resto.count('@') != 1:
+              print('a senha tem caractere especial (@ # / ? : %) que quebra o endereço: troque a senha do banco por uma só com letras e números'); sys.exit()
+          try:
+              p = u.urlsplit(v); p.port
+          except ValueError:
+              print('a senha tem caractere especial (@ # / ? : %) que quebra o endereço: troque a senha do banco por uma só com letras e números'); sys.exit()
+          if not p.password: print('o endereço está sem a senha'); sys.exit()
+          if not p.hostname or 'pooler.supabase.com' not in p.hostname:
+              print('use o endereço do Session pooler (termina em pooler.supabase.com:5432)'); sys.exit()
+          if p.port != 5432: print('use a porta 5432 (Session pooler), não 6543'); sys.exit()
+          if any(c in p.password for c in '#/?'):
+              print('a senha tem caractere especial (@ # / ? : %) que quebra o endereço: troque a senha do banco por uma só com letras e números'); sys.exit()
+          PY
+          )
+          if [ -n "$problema" ]; then echo "::error::SUPABASE_DB_URL: $problema"; exit 1; fi
           if [ "${#BACKUP_SENHA}" -lt 12 ]; then echo '::error::BACKUP_SENHA precisa de 12+ caracteres'; exit 1; fi
           echo "Origem: $ORIGEM | Ensaio: $ENSAIO"
           echo 'pronto=true' >> "$GITHUB_OUTPUT"
