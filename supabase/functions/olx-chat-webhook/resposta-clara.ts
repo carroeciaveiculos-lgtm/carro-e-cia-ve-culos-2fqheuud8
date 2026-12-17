@@ -30,6 +30,10 @@ export function textoRespostaClara(nome: string | null, veiculo: string | null):
   )
 }
 
+export function temLink(texto: string | null | undefined): boolean {
+  return /(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|net|org|io|app|link|ly)(\.br)?\b)/i.test(texto ?? '')
+}
+
 type Decisao = { responder: boolean; motivo: string }
 
 // Regra pura (testável sem banco).
@@ -40,7 +44,10 @@ export function decidirRespostaChat(entrada: {
   ultimoErroWhatsapp: string | null
   clienteRespondeuWhatsapp: boolean
   humanoAtendeu: boolean
+  mensagemCliente?: string | null
 }): Decisao {
+  // Mensagem com link costuma ser propaganda de fornecedor, não comprador (caso real em 17/12/2026).
+  if (temLink(entrada.mensagemCliente)) return { responder: false, motivo: 'mensagem_com_link' }
   if (entrada.jaRespondeu) return { responder: false, motivo: 'ja_respondeu_neste_chat' }
   if (entrada.aiEnabled === false) return { responder: false, motivo: 'ia_desligada' }
   if (entrada.humanoAtendeu) return { responder: false, motivo: 'humano_ja_atendeu' }
@@ -54,7 +61,7 @@ export function decidirRespostaChat(entrada: {
 
 export async function responderPeloChatOlx(
   supabase: any,
-  p: { chatId: string; messageId: string; leadId: string },
+  p: { chatId: string; messageId: string; leadId: string; mensagemCliente?: string | null },
 ): Promise<{ status: string; motivo: string }> {
   const { data: chat } = await supabase
     .from('olx_chats')
@@ -85,6 +92,7 @@ export async function responderPeloChatOlx(
     ultimoErroWhatsapp: ultimoBot?.erro_codigo ?? null,
     clienteRespondeuWhatsapp: linhas.some((h) => h.sender === 'client'),
     humanoAtendeu: linhas.some((h) => h.sender === 'human'),
+    mensagemCliente: p.mensagemCliente ?? null,
   })
   if (!d.responder) return { status: 'ignorado', motivo: d.motivo }
 

@@ -136,10 +136,18 @@ Deno.serve(async (req: Request) => {
           },
           { onConflict: 'chat_id' },
         )
+        // A mensagem do comprador aparece no Conversador como NOTA INTERNA (não como 'client'): assim o
+        // painel não tenta responder por WhatsApp algo que veio do chat da OLX. Resposta: pelo app da OLX.
+        await supabase.from('conversation_history').insert({
+          lead_id: leadId,
+          sender: 'internal_note',
+          message_text: `Mensagem do cliente no chat da OLX (responda pelo chat da OLX): ${(mensagem ?? '(sem texto)').slice(0, 1000)}`,
+        })
         clara = await responderPeloChatOlx(supabase, {
           chatId,
           messageId: texto(msg.messageId) ?? chatId,
           leadId,
+          mensagemCliente: mensagem,
         })
       } catch (e) {
         console.error('[olx-chat-webhook] resposta da Clara:', e instanceof Error ? e.message : e)
