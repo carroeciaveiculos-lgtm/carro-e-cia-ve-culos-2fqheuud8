@@ -42,7 +42,7 @@ Legenda: ✅ feito na Fase 1 · 🟡 feito em parte · ⏳ desligado ("Em breve"
 | "Carregar mais" por coluna (30 por vez) | ✅ |
 | Gerenciar Tags | ✅ no ar em 09/12 (PR #93; tabelas `tags`/`lead_tags`, migration `20261209140038`) |
 | Selecionar (lote) | 🟡 código pronto em 09/12 (etapa, responsável, tag; **sem** Fechado/Perdido); **sem teste logado** |
-| Importar | ⏳ |
+| Importar | ✅ 17/12 (CSV, modelo = exportação de Relatórios → Leads; source importacao_planilha, Clara desligada) |
 | Tags no card | ✅ no ar (PR #93) |
 | "Nova mensagem" no card e na Lista | 🟡 código pronto em 09/12 (`lead-nao-lida.ts`); sem teste logado |
 | Tags na Lista | 🟡 código pronto em 09/12; sem teste logado |
@@ -100,7 +100,7 @@ Legenda: ✅ feito na Fase 1 · 🟡 feito em parte · ⏳ desligado ("Em breve"
 
 ## Fase 3 — dar função ao que ficou desligado
 
-**16/12/2026 feitos:** chave global Parar/Liberar IA (`clara_controle`), Iniciar nova conversa, retorno (follow-up) com aviso real. **Falta:** Importar.
+**16/12/2026 feitos:** chave global Parar/Liberar IA (`clara_controle`), Iniciar nova conversa, retorno (follow-up) com aviso real. **17/12:** Importar (planilha CSV, src/lib/planilha-leads.ts).
 
 Tags (criar/aplicar/filtrar), Selecionar em lote, Importar, Telefone secundário e Instagram, contador de
 conversas e não lidas por lead, busca no texto de toda a conversa (no servidor), "Iniciar com IA",

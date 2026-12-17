@@ -50,6 +50,7 @@ import { MotivoPerdaModal } from '@/components/admin/leads/MotivoPerdaModal'
 import { VendaFechadaModal } from '@/components/admin/leads/VendaFechadaModal'
 import { AgendamentoManualModal } from '@/components/admin/leads/AgendamentoManualModal'
 import { LeadFormModal } from '@/components/admin/leads/LeadFormModal'
+import { ImportarLeadsDialog } from '@/components/admin/leads/ImportarLeadsDialog'
 import { LeadManagementPanel } from '@/components/admin/leads/LeadManagementPanel'
 import { getOriginIcon } from '@/lib/lead-origin'
 import { getCanalBadge } from '@/lib/lead-canal'
@@ -125,6 +126,7 @@ export default function AdminLeads() {
   // "Focar pipeline": o funil ocupa a tela toda (como no Skalo). Esc sai.
   const [focado, setFocado] = useState(false)
   const [novoLeadAberto, setNovoLeadAberto] = useState(false)
+  const [importarAberto, setImportarAberto] = useState(false)
   const [etapaNovoLead, setEtapaNovoLead] = useState<string | undefined>(undefined)
 
   const [usuariosMap, setUsuariosMap] = useState<Record<string, string>>({})
@@ -653,14 +655,18 @@ export default function AdminLeads() {
           <span className="hidden xl:inline">Atualizar</span>
         </Button>
 
-        <span className="hidden md:contents">
-          <BotaoEmBreve
-            icone={<Upload className="w-4 h-4" />}
-            dica="importar leads de uma planilha."
+        {podeAtribuir && (
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-8 gap-1.5 hidden md:inline-flex"
+            onClick={() => setImportarAberto(true)}
+            title="Importar leads de uma planilha (CSV)"
           >
+            <Upload className="w-4 h-4" />
             Importar
-          </BotaoEmBreve>
-        </span>
+          </Button>
+        )}
 
         <Button
           size="sm"
@@ -673,6 +679,12 @@ export default function AdminLeads() {
           <Plus className="w-4 h-4" /> Novo Lead
         </Button>
       </div>
+
+      <ImportarLeadsDialog
+        open={importarAberto}
+        onOpenChange={setImportarAberto}
+        onImportado={loadLeads}
+      />
 
       <LeadFormModal
         open={novoLeadAberto}

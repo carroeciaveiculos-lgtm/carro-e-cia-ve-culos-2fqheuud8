@@ -46,7 +46,7 @@ Deno.serve(async (req) => {
     .from('leads')
     .select('id')
     .not('status', 'in', '(fechado,perdido)')
-    .or('source.is.null,source.neq.skalo_import')
+    .or('source.is.null,source.not.in.(skalo_import,importacao_planilha)')
     .gte('created_at', desde)
     .limit(LIMITE)
   if (error) return json({ error: error.message }, 500)

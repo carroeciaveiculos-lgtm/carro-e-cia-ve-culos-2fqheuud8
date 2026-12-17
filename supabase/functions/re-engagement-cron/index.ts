@@ -7,13 +7,14 @@ import { buscarLeadsSemWhatsapp } from '../_shared/numero-sem-whatsapp.ts'
 
 // Leads que nunca recebem o reengajamento automático (07/12/2026):
 // - skalo_import: leads importados do Skalo;
+// - importacao_planilha: leads do botão "Importar" da tela Leads (17/12/2026);
 // - napista, webmotors, olx, mercadolivre: leads de portal. O modelo `reengajamento_frio` seria
 //   a PRIMEIRA mensagem da loja para quem só preencheu o portal (o texto é para quem já conversou).
 //   A equipe faz o 1º contato até existir a boas-vindas de portal (Fase 2,
 //   docs/plano-paridade-skalo.md). Decisão da Adriana em 07/12/2026 (opção A).
 // `.or` com `source.is.null`: `not.in` sozinho também descartaria os leads com source vazio.
 const FILTRO_SOURCE_SEM_REENGAJAMENTO =
-  'source.is.null,source.not.in.(skalo_import,napista,webmotors,olx,mercadolivre)'
+  'source.is.null,source.not.in.(skalo_import,importacao_planilha,napista,webmotors,olx,mercadolivre)'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
