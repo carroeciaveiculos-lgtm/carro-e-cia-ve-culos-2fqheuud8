@@ -94,7 +94,7 @@ jobs:
           corpo=$(jq -nc --arg id "$EXEC_ID_PEDIDO" --arg o "$ORIGEM" --argjson e "$ENSAIO" \
             '{acao:"inicio", origem:$o, ensaio:$e} + (if $id != "" then {execucao_id:$id} else {} end)')
           resp=$(curl -s --max-time 30 -X POST "$SUPABASE_URL/functions/v1/backup-aviso" \
-            -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" -H 'Content-Type: application/json' -d "$corpo")
+            -H "apikey: $SUPABASE_SERVICE_ROLE_KEY" -H "x-backup-key: $SUPABASE_SERVICE_ROLE_KEY" -H 'Content-Type: application/json' -d "$corpo")
           id=$(echo "$resp" | jq -r '.execucao_id // empty')
           if [ -z "$id" ]; then echo '::error::backup-aviso não registrou o início'; exit 1; fi
           echo "execucao_id=$id" >> "$GITHUB_OUTPUT"
@@ -191,7 +191,7 @@ jobs:
             --argjson e "$ENSAIO" \
             '{acao:"fim", execucao_id:$id, arquivo_chave:$chave, tamanho_bytes:$tam, sha256:$sha, arquivos_storage:$qtd, ensaio:$e}')
           resp=$(curl -s --max-time 120 -X POST "$SUPABASE_URL/functions/v1/backup-aviso" \
-            -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" -H 'Content-Type: application/json' -d "$corpo")
+            -H "apikey: $SUPABASE_SERVICE_ROLE_KEY" -H "x-backup-key: $SUPABASE_SERVICE_ROLE_KEY" -H 'Content-Type: application/json' -d "$corpo")
           echo "E-mail: $(echo "$resp" | jq -r '.email_status // "sem resposta"')"
           [ "$(echo "$resp" | jq -r '.ok')" = 'true' ] || { echo '::error::backup-aviso não registrou o fim'; exit 1; }
 
@@ -202,4 +202,4 @@ jobs:
             --arg erro "Robô parou em: ${{ steps.cripto.outcome == 'success' && 'guardar/avisar' || 'copiar/criptografar' }}" \
             '{acao:"erro", execucao_id:$id, erro:$erro, ensaio:$e}')
           curl -s --max-time 30 -X POST "$SUPABASE_URL/functions/v1/backup-aviso" \
-            -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" -H 'Content-Type: application/json' -d "$corpo" > /dev/null || true
+            -H "apikey: $SUPABASE_SERVICE_ROLE_KEY" -H "x-backup-key: $SUPABASE_SERVICE_ROLE_KEY" -H 'Content-Type: application/json' -d "$corpo" > /dev/null || true

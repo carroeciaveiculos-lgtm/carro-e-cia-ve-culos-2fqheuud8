@@ -7,8 +7,8 @@ import { constantTimeEqual } from '../_shared/hmac-validator.ts'
 import { isInternalRequestAuthorized } from '../_shared/internal-auth.ts'
 
 // Backup diário (17/12/2026). Chamada SÓ pelo robô do GitHub
-// (.github/workflows/backup-diario.yml), com a chave de serviço ou o
-// x-internal-secret. Visitante e painel não entram.
+// (.github/workflows/backup-diario.yml), com a chave de serviço em x-backup-key
+// ou o x-internal-secret. Visitante e painel não entram.
 //
 // acao 'inicio' → cria/atualiza a linha em backups_execucoes (status rodando)
 // acao 'fim'    → grava tamanho/arquivo e manda o e-mail (anexo criptografado
@@ -30,12 +30,27 @@ const json = (body: unknown, status = 200) =>
     headers: { 'Content-Type': 'application/json' },
   })
 
-function autorizado(req: Request): boolean {
+// Aceita a chave de serviço em qualquer formato (JWT antigo "service_role" ou a
+// chave nova "sb_secret_..."), enviada em x-backup-key. Em vez de comparar com
+// SUPABASE_SERVICE_ROLE_KEY (que é a antiga e não bate com a nova — 401 do 1º
+// ensaio, 17/12), pergunta ao Auth do próprio projeto se a chave abre a área de
+// administração. Só chave de serviço válida passa.
+async function autorizado(req: Request): Promise<boolean> {
   if (isInternalRequestAuthorized(req)) return true
+  const chave = req.headers.get('x-backup-key') ?? ''
   const esperado = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
-  const auth = req.headers.get('Authorization') ?? ''
-  if (!esperado || !auth.startsWith('Bearer ')) return false
-  return constantTimeEqual(auth.slice(7), esperado)
+  if (!chave) return false
+  if (esperado && constantTimeEqual(chave, esperado)) return true
+  const url = Deno.env.get('SUPABASE_URL') ?? ''
+  const cab: Record<string, string> = { apikey: chave }
+  if (chave.startsWith('eyJ')) cab.Authorization = `Bearer ${chave}`
+  try {
+    const r = await fetch(`${url}/auth/v1/admin/users?page=1&per_page=1`, { headers: cab })
+    await r.body?.cancel()
+    return r.status === 200
+  } catch {
+    return false
+  }
 }
 
 function r2() {
@@ -89,7 +104,7 @@ async function enviarEmail(
 
 Deno.serve(async (req: Request) => {
   if (req.method !== 'POST') return json({ ok: false, erro: 'metodo' }, 405)
-  if (!autorizado(req)) return json({ ok: false, erro: 'Unauthorized' }, 401)
+  if (!(await autorizado(req))) return json({ ok: false, erro: 'Unauthorized' }, 401)
 
   const db = createClient(
     Deno.env.get('SUPABASE_URL') ?? '',
