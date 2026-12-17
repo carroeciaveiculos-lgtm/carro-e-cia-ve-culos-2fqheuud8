@@ -33,7 +33,7 @@ porque o repositório é público). Ela foi avisada do risco de LGPD de mandar a
 ## Segredos
 
 GitHub (Settings → Secrets → Actions): `SUPABASE_DB_URL` (string do **Session pooler**, o runner
-do GitHub não tem IPv6), `SUPABASE_SERVICE_ROLE_KEY`, `BACKUP_SENHA` (16+ caracteres; quem perder,
+do GitHub não tem IPv6), `SUPABASE_SERVICE_ROLE_KEY`, `BACKUP_SENHA` (12+ caracteres, mínimo pedido pela Adriana em 17/12; quem perder,
 perde o backup), `R2_BACKUP_ACCESS_KEY_ID`, `R2_BACKUP_SECRET_ACCESS_KEY`, `R2_BACKUP_ENDPOINT`.
 Variável opcional `R2_BACKUP_BUCKET` (padrão `carroecia-backups`).
 

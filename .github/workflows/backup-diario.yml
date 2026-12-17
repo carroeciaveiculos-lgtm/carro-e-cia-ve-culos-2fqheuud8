@@ -80,7 +80,7 @@ jobs:
             done
           fi
           if [ -n "$falta" ]; then echo "::error::Segredos não cadastrados:$falta"; exit 1; fi
-          if [ "${#BACKUP_SENHA}" -lt 16 ]; then echo '::error::BACKUP_SENHA precisa de 16+ caracteres'; exit 1; fi
+          if [ "${#BACKUP_SENHA}" -lt 12 ]; then echo '::error::BACKUP_SENHA precisa de 12+ caracteres'; exit 1; fi
           echo "Origem: $ORIGEM | Ensaio: $ENSAIO"
           echo 'pronto=true' >> "$GITHUB_OUTPUT"
 
