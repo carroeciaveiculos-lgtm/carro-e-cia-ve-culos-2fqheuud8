@@ -2,7 +2,7 @@ import 'jsr:@supabase/functions-js/edge-runtime.d.ts'
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 import { constantTimeEqual } from '../_shared/hmac-validator.ts'
 import { registrarLeadPortal } from '../_shared/lead-portal.ts'
-import { responderPeloChatOlx } from './resposta-clara.ts'
+import { pareceProapaganda, responderPeloChatOlx } from './resposta-clara.ts'
 
 // Recebe as mensagens do CHAT da OLX (webhook OLX → CRM) e as grava como lead.
 //
@@ -138,10 +138,17 @@ Deno.serve(async (req: Request) => {
         )
         // A mensagem do comprador aparece no Conversador como NOTA INTERNA (não como 'client'): assim o
         // painel não tenta responder por WhatsApp algo que veio do chat da OLX. Resposta: pelo app da OLX.
+        const propaganda = pareceProapaganda(mensagem)
+        if (propaganda) {
+          // Liga o aviso laranja no Conversador. Não muda status: a equipe confirma e marca perdido.
+          await supabase.from('leads').update({ possivel_propaganda: true }).eq('id', leadId)
+        }
         await supabase.from('conversation_history').insert({
           lead_id: leadId,
           sender: 'internal_note',
-          message_text: `Mensagem do cliente no chat da OLX (responda pelo chat da OLX): ${(mensagem ?? '(sem texto)').slice(0, 1000)}`,
+          message_text: propaganda
+            ? `POSSÍVEL PROPAGANDA de fornecedor no chat da OLX (a Adriana não responde): ${(mensagem ?? '(sem texto)').slice(0, 1000)}`
+            : `Mensagem do cliente no chat da OLX (responda pelo chat da OLX): ${(mensagem ?? '(sem texto)').slice(0, 1000)}`,
         })
         clara = await responderPeloChatOlx(supabase, {
           chatId,

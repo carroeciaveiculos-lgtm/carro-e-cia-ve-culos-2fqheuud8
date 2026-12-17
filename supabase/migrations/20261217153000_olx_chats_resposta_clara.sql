@@ -21,3 +21,28 @@ create table if not exists public.olx_chats (
 create index if not exists olx_chats_lead_id_idx on public.olx_chats (lead_id);
 alter table public.olx_chats enable row level security;
 revoke all on public.olx_chats from anon, authenticated;
+
+-- Aviso laranja no Conversador para lead que parece propaganda de fornecedor (pedido da Adriana,
+-- 17/12/2026). Marcado pelo olx-chat-webhook; a equipe confirma e marca o lead como perdido.
+alter table public.leads add column if not exists possivel_propaganda boolean not null default false;
+
+-- Leads já existentes do chat da OLX com a mesma regra do código (link, ou 2+ sinais de venda).
+update public.leads l
+set possivel_propaganda = true
+where l.origem = 'olx'
+  and l.observacoes ilike '%Chat da OLX:%'
+  and (
+    l.observacoes ~* '(https?://|www\.)'
+    or (
+      (l.observacoes ~* '\mescalar\M')::int
+      + (l.observacoes ~* 'sem precisar')::int
+      + (l.observacoes ~* 'sua equipe')::int
+      + (l.observacoes ~* 'automa(ç|c)(ã|a)o|automatiz')::int
+      + (l.observacoes ~* '\mplataforma\M')::int
+      + (l.observacoes ~* 'demonstra(ç|c)(ã|a)o')::int
+      + (l.observacoes ~* 'nossa (solu(ç|c)(ã|a)o|ferramenta|empresa)')::int
+      + (l.observacoes ~* 'aumentar (suas|as) vendas')::int
+      + (l.observacoes ~* 'mais leads|gerar leads')::int
+      + (l.observacoes ~* '\mparceria\M')::int
+    ) >= 2
+  );

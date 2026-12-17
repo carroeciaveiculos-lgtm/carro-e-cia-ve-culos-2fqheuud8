@@ -2483,6 +2483,7 @@ export type Database = {
           google_ads_customer_id: string | null
           id: string
           motivo_perda: string | null
+          possivel_propaganda: boolean
           nome: string
           notas_internas: string | null
           observacoes: string | null
@@ -2539,6 +2540,7 @@ export type Database = {
           google_ads_customer_id?: string | null
           id?: string
           motivo_perda?: string | null
+          possivel_propaganda?: boolean
           nome: string
           notas_internas?: string | null
           observacoes?: string | null
@@ -2595,6 +2597,7 @@ export type Database = {
           google_ads_customer_id?: string | null
           id?: string
           motivo_perda?: string | null
+          possivel_propaganda?: boolean
           nome?: string
           notas_internas?: string | null
           observacoes?: string | null

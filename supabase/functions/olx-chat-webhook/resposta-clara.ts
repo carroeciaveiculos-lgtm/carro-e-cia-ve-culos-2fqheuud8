@@ -23,7 +23,9 @@ export function textoRespostaClara(nome: string | null, veiculo: string | null):
   const primeiroNome = (nome ?? '').trim().split(/\s+/)[0]
   const saudacao = primeiroNome && !/^lead\b/i.test(nome ?? '') ? `Olá, ${primeiroNome}!` : 'Olá!'
   const veiculoTxt =
-    veiculo && !/^Anúncio OLX/i.test(veiculo) ? `Vi seu interesse no ${veiculo}, anunciado na OLX.` : 'Vi seu interesse no nosso anúncio na OLX.'
+    veiculo && !/^Anúncio OLX/i.test(veiculo)
+      ? `Vi seu interesse no ${veiculo}, anunciado na OLX.`
+      : 'Vi seu interesse no nosso anúncio na OLX.'
   return (
     `${saudacao} Aqui é a Adriana, da Carro e Cia. ${veiculoTxt} ` +
     `Será um prazer conversar com você! Me conta: o que você gostaria de saber sobre esse veículo?`
@@ -31,7 +33,31 @@ export function textoRespostaClara(nome: string | null, veiculo: string | null):
 }
 
 export function temLink(texto: string | null | undefined): boolean {
-  return /(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|net|org|io|app|link|ly)(\.br)?\b)/i.test(texto ?? '')
+  return /(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|net|org|io|app|link|ly)(\.br)?\b)/i.test(
+    texto ?? '',
+  )
+}
+
+// Sinais de propaganda de fornecedor (não de comprador). Caso real em 17/12/2026: "Imagine escalar seu
+// estoque de veículos no OLX sem precisar aumentar sua equipe...". Regra: tem link, ou 2+ sinais.
+const SINAIS_PROPAGANDA = [
+  /\bescalar\b/i,
+  /sem precisar/i,
+  /sua equipe/i,
+  /automa[çc][ãa]o|automatiz/i,
+  /\bplataforma\b/i,
+  /\bCRM\b/,
+  /demonstra[çc][ãa]o/i,
+  /nossa (solu[çc][ãa]o|ferramenta|empresa)/i,
+  /aumentar (suas|as) vendas/i,
+  /mais leads|gerar leads/i,
+  /\bparceria\b/i,
+]
+
+export function pareceProapaganda(texto: string | null | undefined): boolean {
+  if (temLink(texto)) return true
+  const t = texto ?? ''
+  return SINAIS_PROPAGANDA.filter((r) => r.test(t)).length >= 2
 }
 
 type Decisao = { responder: boolean; motivo: string }
@@ -46,8 +72,9 @@ export function decidirRespostaChat(entrada: {
   humanoAtendeu: boolean
   mensagemCliente?: string | null
 }): Decisao {
-  // Mensagem com link costuma ser propaganda de fornecedor, não comprador (caso real em 17/12/2026).
-  if (temLink(entrada.mensagemCliente)) return { responder: false, motivo: 'mensagem_com_link' }
+  // Propaganda de fornecedor (link ou texto de venda de serviço): a Adriana não responde.
+  if (pareceProapaganda(entrada.mensagemCliente))
+    return { responder: false, motivo: 'possivel_propaganda' }
   if (entrada.jaRespondeu) return { responder: false, motivo: 'ja_respondeu_neste_chat' }
   if (entrada.aiEnabled === false) return { responder: false, motivo: 'ia_desligada' }
   if (entrada.humanoAtendeu) return { responder: false, motivo: 'humano_ja_atendeu' }
