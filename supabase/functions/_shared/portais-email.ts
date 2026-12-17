@@ -44,6 +44,57 @@ export interface LeadDoEmail {
   telefone: string | null
   email: string | null
   veiculo: string | null
+  /** O que o cliente escreveu ao portal, quando o e-mail traz (ver mensagemDoCliente). */
+  mensagem?: string | null
+}
+
+// 17/12/2026 (Dryka): a mensagem que o cliente escreve no portal se perdia, porque o leitor só
+// tirava nome, telefone, e-mail e veículo. Lead real da Webmotors em 17/12 sem nenhum texto do
+// cliente na ficha. Os rótulos abaixo NÃO foram conferidos num e-mail real de cada portal (o
+// texto do e-mail não é guardado, por proteção de dados): sem rótulo conhecido, devolve null e
+// nada muda. Ajustar aqui quando houver um e-mail real de exemplo.
+const ROTULOS_MENSAGEM = [
+  'Mensagem do cliente',
+  'Mensagem do interessado',
+  'Mensagem do comprador',
+  'Mensagem enviada',
+  'Mensagem',
+  'Comentários',
+  'Comentarios',
+  'Comentário',
+  'Comentario',
+  'Observações',
+  'Observacoes',
+  'Observação',
+  'Observacao',
+  'Pergunta',
+  'Dúvida',
+  'Duvida',
+]
+// Linha que começa outro campo do e-mail ("Telefone: ...", "Veículo: ..."): fim da mensagem.
+const RE_OUTRO_ROTULO = /^[A-ZÀ-Úa-zà-ú][\wÀ-ú ()/.-]{1,40}:\s/
+const MAX_MENSAGEM = 1000
+
+/**
+ * Texto que o cliente escreveu, tirado do rótulo "Mensagem:" (ou "Comentário:", "Pergunta:"...).
+ * Pega o resto da linha e as linhas seguintes até uma linha vazia ou outro rótulo.
+ */
+export function mensagemDoCliente(texto: string): string | null {
+  const linhas = (texto ?? '').replace(/\r/g, '').split('\n')
+  for (let i = 0; i < linhas.length; i++) {
+    const linha = linhas[i].trim()
+    const rotulo = ROTULOS_MENSAGEM.find((r) => new RegExp(`^${r}\\s*:`, 'i').test(linha))
+    if (!rotulo) continue
+    const partes = [linha.replace(new RegExp(`^${rotulo}\\s*:\\s*`, 'i'), '')]
+    for (let j = i + 1; j < linhas.length; j++) {
+      const prox = linhas[j].trim()
+      if (!prox || RE_OUTRO_ROTULO.test(prox)) break
+      partes.push(prox)
+    }
+    const msg = partes.join(' ').replace(/\s+/g, ' ').trim()
+    if (msg.length >= 2) return msg.slice(0, MAX_MENSAGEM)
+  }
+  return null
 }
 
 const RE_EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g
@@ -148,7 +199,7 @@ export function extrairLeadDoEmail(
     if (candidato && candidato.length <= 80 && !/[@\d]/.test(candidato)) nome = candidato
   }
 
-  return { nome, telefone, email, veiculo }
+  return { nome, telefone, email, veiculo, mensagem: mensagemDoCliente(t) }
 }
 
 /** Veículo citado no assunto, quando houver. Devolve null se o assunto não segue um padrão conhecido. */

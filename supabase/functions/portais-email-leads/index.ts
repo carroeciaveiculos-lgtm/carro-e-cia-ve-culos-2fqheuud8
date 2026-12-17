@@ -372,6 +372,8 @@ async function lerCaixa(
               telefone: !!triagem.lead.telefone,
               email: !!triagem.lead.email,
               veiculo: !!triagem.lead.veiculo,
+              // Só sim/não: o texto do cliente nunca vai para a amostra.
+              mensagem: !!triagem.lead.mensagem,
             },
             ja_processado: jaTem,
             // O assunto do NaPista traz o nome do cliente ("Fulano está interessado..."): mascara.
@@ -406,10 +408,40 @@ async function lerCaixa(
         email: lead.email,
         veiculoInteresse: lead.veiculo,
         externalId: triagem.tipo === 'lead' ? triagem.externalId : null,
+        // 17/12/2026: a mensagem do cliente vem PRIMEIRO, porque a ficha que a Clara lê corta as
+        // observações em 300 caracteres.
         observacao: chat
           ? 'Cliente escreveu no chat da OLX. O aviso não traz telefone nem e-mail: responder pelo app ou site da OLX.'
-          : `Lead recebido por e-mail do portal ${portal}.${triagem.tipo === 'lead' && triagem.nota ? ` ${triagem.nota}` : ''}`,
+          : `${lead.mensagem ? `Mensagem do cliente no ${nomePortal(portal)}: ${lead.mensagem}\n` : ''}Lead recebido por e-mail do portal ${portal}.${triagem.tipo === 'lead' && triagem.nota ? ` ${triagem.nota}` : ''}`,
       })
+      // 17/12/2026 (Dryka): a mensagem também aparece na conversa (Conversador) como NOTA INTERNA,
+      // não como mensagem do cliente: ela veio do portal, não do WhatsApp, e não abre a janela de 24 h.
+      // Sem nota repetida: se a mesma mensagem já está numa nota do lead (ex.: o mesmo cliente veio
+      // pela API do chat da OLX ou da NaPista e também por e-mail), não grava de novo.
+      let mensagemJaNaConversa = false
+      if (lead.mensagem && res.status === 'reaproveitado') {
+        const { data: notas } = await supabase
+          .from('conversation_history')
+          .select('message_text')
+          .eq('lead_id', res.leadId)
+          .eq('sender', 'internal_note')
+          .order('created_at', { ascending: false })
+          .limit(50)
+        const trecho = lead.mensagem.slice(0, 200)
+        mensagemJaNaConversa = (notas ?? []).some((n) => (n.message_text ?? '').includes(trecho))
+      }
+      if (
+        lead.mensagem &&
+        !mensagemJaNaConversa &&
+        (res.status === 'novo' || res.status === 'reaproveitado')
+      ) {
+        const { error: erroNota } = await supabase.from('conversation_history').insert({
+          lead_id: res.leadId,
+          sender: 'internal_note',
+          message_text: `Mensagem do cliente no ${nomePortal(portal)} (veio por e-mail do portal, não pelo WhatsApp): ${lead.mensagem}`,
+        })
+        if (erroNota) console.error('[portais-email-leads] nota da mensagem:', erroNota.message)
+      }
       if (res.status === 'novo') {
         c.novos++
         p.novos++
@@ -430,6 +462,16 @@ async function lerCaixa(
   } finally {
     await imap.fechar()
   }
+}
+
+const NOMES_PORTAL: Record<string, string> = {
+  napista: 'NaPista',
+  webmotors: 'Webmotors',
+  olx: 'OLX',
+  mercadolivre: 'Mercado Livre',
+}
+function nomePortal(portal: string): string {
+  return NOMES_PORTAL[portal] ?? portal
 }
 
 Deno.serve(async (req) => {
