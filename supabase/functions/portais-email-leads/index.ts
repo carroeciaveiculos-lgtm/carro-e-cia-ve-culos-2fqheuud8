@@ -416,7 +416,25 @@ async function lerCaixa(
       })
       // 17/12/2026 (Dryka): a mensagem também aparece na conversa (Conversador) como NOTA INTERNA,
       // não como mensagem do cliente: ela veio do portal, não do WhatsApp, e não abre a janela de 24 h.
-      if (lead.mensagem && (res.status === 'novo' || res.status === 'reaproveitado')) {
+      // Sem nota repetida: se a mesma mensagem já está numa nota do lead (ex.: o mesmo cliente veio
+      // pela API do chat da OLX ou da NaPista e também por e-mail), não grava de novo.
+      let mensagemJaNaConversa = false
+      if (lead.mensagem && res.status === 'reaproveitado') {
+        const { data: notas } = await supabase
+          .from('conversation_history')
+          .select('message_text')
+          .eq('lead_id', res.leadId)
+          .eq('sender', 'internal_note')
+          .order('created_at', { ascending: false })
+          .limit(50)
+        const trecho = lead.mensagem.slice(0, 200)
+        mensagemJaNaConversa = (notas ?? []).some((n) => (n.message_text ?? '').includes(trecho))
+      }
+      if (
+        lead.mensagem &&
+        !mensagemJaNaConversa &&
+        (res.status === 'novo' || res.status === 'reaproveitado')
+      ) {
         const { error: erroNota } = await supabase.from('conversation_history').insert({
           lead_id: res.leadId,
           sender: 'internal_note',
