@@ -20,7 +20,10 @@ if (!URL_BASE || !CHAVE || !DESTINO) {
   process.exit(1)
 }
 
-const cabecalho = { Authorization: `Bearer ${CHAVE}`, apikey: CHAVE }
+// Chave nova (sb_secret_...) vai só no apikey; a antiga (JWT) também no Authorization.
+const cabecalho = CHAVE.startsWith('eyJ')
+  ? { Authorization: `Bearer ${CHAVE}`, apikey: CHAVE }
+  : { apikey: CHAVE }
 
 async function api(caminho, opcoes = {}) {
   const resp = await fetch(`${URL_BASE}/storage/v1/${caminho}`, {
