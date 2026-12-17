@@ -91,5 +91,11 @@ export function numeroSemEntrega(linhas: Array<Record<string, any>>): AvisoSemEn
 
 /** Assinatura usada para só redesenhar o chat quando algo mudou de verdade. */
 export function assinaturaConversa(linhas: Array<Record<string, any>>) {
-  return linhas.map((m) => `${m.id}:${m.status_envio ?? ''}:${m.reacao ?? ''}`).join('|')
+  // 17/12/2026: inclui edição, exclusão e correção, senão a tela não redesenha após editar.
+  return linhas
+    .map(
+      (m) =>
+        `${m.id}:${m.status_envio ?? ''}:${m.reacao ?? ''}:${m.editada_em ?? ''}:${m.excluida_em ?? ''}:${m.corrigida_em ?? ''}`,
+    )
+    .join('|')
 }

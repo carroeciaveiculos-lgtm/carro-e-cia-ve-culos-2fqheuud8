@@ -1,0 +1,6 @@
+-- 17/12/2026: Central de Ajuda explica editar/excluir nota interna e corrigir mensagem enviada.
+-- Só texto; não repete se já tiver sido aplicado.
+update public.ajuda_conteudos
+set como_utilizar = como_utilizar || E'\n\nEDITAR, EXCLUIR OU CORRIGIR MENSAGENS\n16. Nota interna (amarela) escrita por você: clique nos três pontinhos ao lado do horário e escolha "Editar nota" (corrija e clique em Salvar; aparece "editada" ao lado do horário) ou "Excluir nota" (ela some do chat, mas o registro fica guardado no sistema). Gerente e administrador podem editar ou excluir nota de qualquer pessoa. Notas gravadas antes de 17/12/2026 e avisos automáticos da Clara não têm essa opção.\n17. Mensagem já enviada ao cliente pelo WhatsApp: o WhatsApp não deixa editar nem apagar o que já chegou no celular dele. Nos três pontinhos, "Corrigir mensagem" abre uma janela com o texto; ajuste e clique em "Enviar correção". O cliente recebe uma nova mensagem começando com "Correção:", respondendo à mensagem errada, e a antiga fica riscada no CRM. Só funciona dentro das 24 horas depois da última mensagem do cliente.'
+where id = 'fc2637e9-8d42-4021-b01c-00108961512a'
+  and como_utilizar not like '%EDITAR, EXCLUIR OU CORRIGIR MENSAGENS%';

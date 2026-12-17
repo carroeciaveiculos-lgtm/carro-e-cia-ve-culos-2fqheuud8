@@ -185,6 +185,14 @@ Deno.serve(async (req) => {
       body.text = { body: text }
     }
 
+    // 17/12/2026: "Corrigir mensagem" no chat. A API da Meta não edita nem apaga mensagem já
+    // entregue; a correção vai como RESPOSTA citando a mensagem errada (context.message_id),
+    // para o cliente ver a qual texto ela se refere. Só aceita um wamid bem formado.
+    const responderA = typeof payload.responderA === 'string' ? payload.responderA.trim() : ''
+    if (responderA && /^wamid\.[A-Za-z0-9+/=_-]{10,300}$/.test(responderA)) {
+      body.context = { message_id: responderA }
+    }
+
     const res = await fetch(`https://graph.facebook.com/v20.0/${waPhoneId}/messages`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${waToken}`, 'Content-Type': 'application/json' },

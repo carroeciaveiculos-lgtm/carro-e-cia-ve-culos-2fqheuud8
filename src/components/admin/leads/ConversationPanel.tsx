@@ -75,6 +75,11 @@ import {
 import { assinaturaConversa, numeroSemEntrega } from '@/lib/whatsapp-status'
 import { lerMarcadorArquivo } from '@/lib/lead-arquivo'
 import { ArquivoDoLead } from '@/components/admin/leads/ArquivoDoLead'
+import {
+  editarNotaInterna,
+  excluirNotaInterna,
+  marcarMensagemCorrigida,
+} from '@/services/conversa-mensagens'
 
 interface ConversationPanelProps {
   lead: any
@@ -187,6 +192,13 @@ export function ConversationPanel({
   const [message, setMessage] = useState('')
   const [isInternalNote, setIsInternalNote] = useState(false)
   const [conversation, setConversation] = useState<any[]>([])
+  // 17/12/2026: editar/excluir nota interna e corrigir mensagem já enviada.
+  const [editandoId, setEditandoId] = useState<string | null>(null)
+  const [textoEdicao, setTextoEdicao] = useState('')
+  const [salvandoEdicao, setSalvandoEdicao] = useState(false)
+  const [corrigindo, setCorrigindo] = useState<any>(null)
+  const [textoCorrecao, setTextoCorrecao] = useState('')
+  const [enviandoCorrecao, setEnviandoCorrecao] = useState(false)
   const [isTemplateModalOpen, setIsTemplateModalOpen] = useState(false)
   const preSelecionarTemplate = useRef<string | null>(null)
   const [templates, setTemplates] = useState<any[]>([])
@@ -504,6 +516,129 @@ export function ConversationPanel({
     toast({ title: 'Mensagem NÃO enviada', description: detalhe, variant: 'destructive' })
   }
 
+  // ---- Editar / excluir nota interna e corrigir mensagem enviada (17/12/2026) ----
+  // A trava de verdade está no banco (gatilho conversation_history_trava_edicao); aqui só
+  // decide quais botões aparecem.
+  const podeMexerNaNota = (msg: any) =>
+    msg.sender === 'internal_note' &&
+    !!msg.autor_id &&
+    !msg.excluida_em &&
+    (msg.autor_id === user?.id || nivel === 'admin_master' || nivel === 'gerente')
+
+  // A API do WhatsApp não edita nem apaga mensagem já entregue: dá para "corrigir", mandando
+  // o texto certo como resposta à mensagem errada.
+  const podeCorrigir = (msg: any) => {
+    const t = String(msg.message_text || '')
+    return (
+      msg.sender === 'human' &&
+      !msg.corrigida_em &&
+      !!lead?.telefone &&
+      msg.status_envio !== 'falhou' &&
+      !t.startsWith('[IMAGEM]') &&
+      !t.startsWith('[Documento') &&
+      !t.startsWith('[Card do') &&
+      !t.startsWith('[Localiza') &&
+      !lerMarcadorArquivo(t)
+    )
+  }
+
+  const salvarEdicaoNota = async (id: string) => {
+    const texto = textoEdicao.trim()
+    if (!texto) {
+      toast({ title: 'A nota não pode ficar vazia', variant: 'destructive' })
+      return
+    }
+    setSalvandoEdicao(true)
+    const { data, error } = await editarNotaInterna(id, texto)
+    setSalvandoEdicao(false)
+    if (error || !data?.length) {
+      toast({
+        title: 'Não foi possível editar a nota',
+        description: error
+          ? mensagemErroAmigavel(error)
+          : 'Você não tem permissão para editar esta nota.',
+        variant: 'destructive',
+      })
+      return
+    }
+    setEditandoId(null)
+    setTextoEdicao('')
+    toast({ title: 'Nota editada' })
+    await loadConversation(lead.id)
+  }
+
+  const excluirNota = async (id: string) => {
+    if (
+      !window.confirm('Excluir esta nota interna? Ela some do chat (o registro fica guardado).')
+    ) {
+      return
+    }
+    const { data, error } = await excluirNotaInterna(id)
+    if (error || !data?.length) {
+      toast({
+        title: 'Não foi possível excluir a nota',
+        description: error
+          ? mensagemErroAmigavel(error)
+          : 'Você não tem permissão para excluir esta nota.',
+        variant: 'destructive',
+      })
+      return
+    }
+    toast({ title: 'Nota excluída' })
+    await loadConversation(lead.id)
+  }
+
+  const abrirCorrecao = (msg: any) => {
+    setCorrigindo(msg)
+    setTextoCorrecao(String(msg.message_text || ''))
+  }
+
+  const enviarCorrecao = async () => {
+    const texto = textoCorrecao.trim()
+    if (!corrigindo || !texto || !lead?.telefone) return
+    if (janelaFechadaCorrecao) {
+      toast({
+        title: 'Janela de 24 h encerrada',
+        description: 'O WhatsApp só aceita template agora, então não dá para mandar a correção.',
+        variant: 'destructive',
+      })
+      return
+    }
+    if (!confirmarEnvioSemEntrega()) return
+    setEnviandoCorrecao(true)
+    try {
+      const { data, error } = await supabase.functions.invoke('send-whatsapp', {
+        body: {
+          action: 'text',
+          to: lead.telefone.replace(/\D/g, ''),
+          text: `*Correção:* ${texto}`,
+          leadId: lead.id,
+          origem: 'atendente',
+          responderA: corrigindo.wamid || undefined,
+        },
+      })
+      if (error || data?.error) {
+        await avisarFalhaEnvio(error || { message: data?.error })
+        return
+      }
+      const marca = await marcarMensagemCorrigida(corrigindo.id)
+      if (marca.error) {
+        // A correção já foi enviada; só a etiqueta "corrigida" falhou. Não é grave.
+        toast({
+          title: 'Correção enviada',
+          description: 'Não consegui marcar a mensagem antiga como corrigida.',
+        })
+      } else {
+        toast({ title: 'Correção enviada ao cliente' })
+      }
+      setCorrigindo(null)
+      setTextoCorrecao('')
+      await loadConversation(lead.id)
+    } finally {
+      setEnviandoCorrecao(false)
+    }
+  }
+
   const sendMessage = async () => {
     if (!message.trim() || !lead) return
     try {
@@ -665,6 +800,7 @@ export function ConversationPanel({
     !!ultimaDoCliente &&
     Date.now() - new Date(ultimaDoCliente.created_at).getTime() < 24 * 60 * 60 * 1000
   const janelaFechada = carregouConversa && !!lead.telefone && !janelaAberta && !isInternalNote
+  const janelaFechadaCorrecao = carregouConversa && !!lead.telefone && !janelaAberta
   // 11/12/2026: número que a Meta já recusou (131026/130472) e nunca recebeu nada.
   const avisoEntrega = lead.telefone ? numeroSemEntrega(conversation) : null
   // Não bloqueia: o cliente pode ter trocado de aparelho. Só pede confirmação antes de insistir.
@@ -866,6 +1002,62 @@ export function ConversationPanel({
         </div>
       )}
 
+      <Dialog
+        open={!!corrigindo}
+        onOpenChange={(aberto) => {
+          if (!aberto && !enviandoCorrecao) {
+            setCorrigindo(null)
+            setTextoCorrecao('')
+          }
+        }}
+      >
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Corrigir mensagem enviada</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground">
+            O WhatsApp não permite editar nem apagar uma mensagem que já chegou ao cliente. O texto
+            certo vai como uma nova mensagem, respondendo à errada, começando com
+            &quot;Correção:&quot;. A mensagem antiga fica riscada aqui no CRM.
+          </p>
+          <Textarea
+            value={textoCorrecao}
+            onChange={(e) => setTextoCorrecao(e.target.value)}
+            className="min-h-[120px]"
+            aria-label="Texto corrigido"
+          />
+          {janelaFechadaCorrecao && (
+            <p className="text-sm text-destructive">
+              Passaram-se mais de 24 h desde a última mensagem do cliente: o WhatsApp só aceita
+              template agora, então a correção não pode ser enviada.
+            </p>
+          )}
+          <div className="flex justify-end gap-2">
+            <Button
+              variant="ghost"
+              onClick={() => {
+                setCorrigindo(null)
+                setTextoCorrecao('')
+              }}
+              disabled={enviandoCorrecao}
+            >
+              Cancelar
+            </Button>
+            <Button
+              onClick={enviarCorrecao}
+              disabled={enviandoCorrecao || !textoCorrecao.trim() || janelaFechadaCorrecao}
+            >
+              {enviandoCorrecao ? (
+                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+              ) : (
+                <Send className="w-4 h-4 mr-2" />
+              )}
+              Enviar correção
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
       <LeadFormModal
         open={isEditModalOpen}
         onOpenChange={setIsEditModalOpen}
@@ -877,8 +1069,10 @@ export function ConversationPanel({
         <div className="max-w-3xl mx-auto space-y-4">
           {conversation
             // Marcas que a Clara grava para não repetir mídia: não são notas da equipe.
+            // 17/12/2026: nota excluída pela equipe fica guardada no banco, mas some da tela.
             .filter(
               (m) =>
+                !m.excluida_em &&
                 !(
                   m.sender === 'internal_note' &&
                   String(m.message_text).startsWith('midia_enviada:')
@@ -948,14 +1142,102 @@ export function ConversationPanel({
                         </p>
                       )}
                     </div>
+                  ) : editandoId === msg.id ? (
+                    <div className="flex flex-col gap-2">
+                      <Textarea
+                        value={textoEdicao}
+                        onChange={(e) => setTextoEdicao(e.target.value)}
+                        className="text-sm min-h-[80px] bg-background"
+                        autoFocus
+                        aria-label="Editar nota interna"
+                      />
+                      <div className="flex justify-end gap-2">
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => {
+                            setEditandoId(null)
+                            setTextoEdicao('')
+                          }}
+                          disabled={salvandoEdicao}
+                        >
+                          Cancelar
+                        </Button>
+                        <Button
+                          size="sm"
+                          onClick={() => salvarEdicaoNota(msg.id)}
+                          disabled={salvandoEdicao || !textoEdicao.trim()}
+                        >
+                          {salvandoEdicao && <Loader2 className="w-3 h-3 mr-1 animate-spin" />}
+                          Salvar
+                        </Button>
+                      </div>
+                    </div>
                   ) : (
-                    <p className="text-sm text-foreground whitespace-pre-wrap">
+                    <p
+                      className={cn(
+                        'text-sm text-foreground whitespace-pre-wrap',
+                        msg.corrigida_em && 'text-muted-foreground line-through',
+                      )}
+                    >
                       {msg.message_text}
+                    </p>
+                  )}
+                  {msg.corrigida_em && (
+                    <p className="text-[11px] text-amber-700 dark:text-amber-300 mt-1">
+                      Corrigida: o texto certo foi enviado ao cliente logo depois.
                     </p>
                   )}
                   {!isInternal && msg.sender !== 'client' && <AvisoFalhaMensagem msg={msg} />}
                   {!isInternal && msg.sender !== 'client' && <ReacaoMensagem msg={msg} />}
                   <div className="flex justify-end items-center mt-1 gap-4">
+                    {msg.editada_em && (
+                      <span
+                        className="text-[10px] text-muted-foreground italic"
+                        title={`Editada em ${new Date(msg.editada_em).toLocaleString('pt-BR')}`}
+                      >
+                        editada
+                      </span>
+                    )}
+                    {editandoId !== msg.id && (podeMexerNaNota(msg) || podeCorrigir(msg)) && (
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            className="h-6 w-6 text-muted-foreground"
+                            aria-label="Opções da mensagem"
+                          >
+                            <MoreVertical className="w-3.5 h-3.5" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          {podeMexerNaNota(msg) && (
+                            <>
+                              <DropdownMenuItem
+                                onClick={() => {
+                                  setEditandoId(msg.id)
+                                  setTextoEdicao(String(msg.message_text || ''))
+                                }}
+                              >
+                                <Pencil className="w-4 h-4 mr-2" /> Editar nota
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                className="text-destructive focus:text-destructive"
+                                onClick={() => excluirNota(msg.id)}
+                              >
+                                <Trash2 className="w-4 h-4 mr-2" /> Excluir nota
+                              </DropdownMenuItem>
+                            </>
+                          )}
+                          {podeCorrigir(msg) && (
+                            <DropdownMenuItem onClick={() => abrirCorrecao(msg)}>
+                              <Pencil className="w-4 h-4 mr-2" /> Corrigir mensagem
+                            </DropdownMenuItem>
+                          )}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    )}
                     <span className="text-[10px] text-muted-foreground text-right shrink-0">
                       {new Date(msg.created_at).toLocaleDateString('pt-BR', {
                         day: '2-digit',
