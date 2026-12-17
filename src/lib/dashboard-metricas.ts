@@ -80,7 +80,7 @@ export function classificarOrigem(
 ): string {
   for (const valor of [origem, source]) {
     const v = (valor || '').trim().toLowerCase()
-    if (!v || v === 'skalo_import') continue
+    if (!v || v === 'skalo_import' || v === 'importacao_planilha') continue
     if (ORIGENS[v]) return ORIGENS[v]
     if (v.startsWith('site')) return 'Site'
   }

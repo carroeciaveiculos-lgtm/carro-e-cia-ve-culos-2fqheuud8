@@ -84,6 +84,9 @@ const origemDe = (l: LeadLista) => {
 }
 const codigoDe = (id: string) => id.slice(0, 8)
 const ehSkalo = (l: LeadLista) => (l.source || '') === 'skalo_import'
+// 17/12/2026: lead que entrou pelo "Importar" da tela Leads. Não é lead que chegou agora: fica fora
+// das listas de lead novo, mas entra em "cliente sem resposta" se o cliente escrever.
+const ehImportado = (l: LeadLista) => (l.source || '') === 'importacao_planilha'
 
 interface ResumoMensagens {
   saidas: number
@@ -163,6 +166,7 @@ export function leadsSemClara(
 
     if (
       chegou &&
+      !ehImportado(l) &&
       chegou.getTime() < limiteEspera &&
       chegou.getTime() > limiteJanela &&
       !STATUS_ENCERRADO.includes(l.status || '')
@@ -213,7 +217,8 @@ export function novosSemRespostaHumana(
   const comHumano = new Set(mensagens.filter((m) => m.sender === 'human').map((m) => m.lead_id))
   const saida: TarefaLead[] = []
   for (const l of leads) {
-    if (ehSkalo(l) || !STATUS_NOVO.includes((l.status || '').toLowerCase())) continue
+    if (ehSkalo(l) || ehImportado(l) || !STATUS_NOVO.includes((l.status || '').toLowerCase()))
+      continue
     const chegou = lerDataBanco(l.created_at)
     if (!chegou || chegou.getTime() >= limite || comHumano.has(l.id)) continue
     saida.push({ leadId: l.id, codigo: codigoDe(l.id), origem: origemDe(l), desde: chegou })

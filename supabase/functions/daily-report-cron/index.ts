@@ -26,7 +26,7 @@ Deno.serve(async (req) => {
       .select('id, source, origem, nome')
       .gte('created_at', yesterday)
       // Carga única do Skalo (07/12/2026) não é lead que chegou. `.or`: `.neq` tiraria source vazio.
-      .or('source.is.null,source.neq.skalo_import')
+      .or('source.is.null,source.not.in.(skalo_import,importacao_planilha)')
 
     if (leadsError) throw leadsError
 
@@ -58,7 +58,7 @@ Deno.serve(async (req) => {
         .select('created_at')
         .eq('origem', canal)
         // Lead importado do Skalo não prova que o canal está vivo: esconderia o alerta de silêncio.
-        .or('source.is.null,source.neq.skalo_import')
+        .or('source.is.null,source.not.in.(skalo_import,importacao_planilha)')
         .order('created_at', { ascending: false })
         .limit(1)
         .maybeSingle()

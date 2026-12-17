@@ -21,6 +21,14 @@ import {
 } from '@/components/ui/select'
 import { estimarRegiaoPorTelefone } from '@/lib/ddd-regiao'
 import { buscarTodasAsPaginas } from '@/services/leads'
+import {
+  baixarCsv,
+  COLUNA_SO_EXPORTACAO,
+  COLUNAS_PLANILHA,
+  formatarDataEntrada,
+  montarCsv,
+  nomeDaEtapa,
+} from '@/lib/planilha-leads'
 
 export function RelatorioLeads() {
   const [leadsRaw, setLeadsRaw] = useState<any[]>([])
@@ -93,27 +101,28 @@ export function RelatorioLeads() {
     [leadsComRegiao, regiaoFilter],
   )
 
+  // 17/12/2026: mesmo modelo do "Importar" da tela Leads (src/lib/planilha-leads.ts), uma linha
+  // por lead. Ponto e vírgula + UTF-8 para abrir certo no Excel em português. Observações não saem
+  // (mínimo necessário de dado pessoal no arquivo).
   const exportarCSV = () => {
-    const headers = ['Nome', 'Telefone', 'Região (estimada)', 'Status', 'Origem', 'Vendedor']
     const linhas = leads.map((l) => [
       l.nome || '',
       l.telefone || '',
-      l._regiao,
-      l.status || '',
+      l.email || '',
+      nomeDaEtapa(l.status),
       l.origem || l.source || '',
-      l.responsavel?.nome || 'IA / Não Atribuído',
+      l.responsavel?.nome || '',
+      l.veiculo_interesse || '',
+      l.temperatura || '',
+      l.motivo_perda || '',
+      formatarDataEntrada(l.created_at),
+      '',
+      l._regiao,
     ])
-    const csvContent =
-      'data:text/csv;charset=utf-8,' +
-      [headers, ...linhas]
-        .map((linha) => linha.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(','))
-        .join('\n')
-    const link = document.createElement('a')
-    link.setAttribute('href', encodeURI(csvContent))
-    link.setAttribute('download', 'relatorio_leads.csv')
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
+    baixarCsv(
+      'relatorio_leads.csv',
+      montarCsv([[...COLUNAS_PLANILHA, COLUNA_SO_EXPORTACAO], ...linhas]),
+    )
   }
 
   const chartDataVolume = useMemo(() => {
