@@ -6,10 +6,21 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { useToast } from '@/hooks/use-toast'
 import { supabase } from '@/lib/supabase/client'
-import { Save, Share2, Facebook, Instagram, MessageCircle, Phone, MapPin } from 'lucide-react'
+import {
+  Save,
+  Share2,
+  Facebook,
+  Instagram,
+  MessageCircle,
+  Phone,
+  MapPin,
+  DatabaseBackup,
+} from 'lucide-react'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ContactsConfigPanel } from '@/components/admin/ContactsConfigPanel'
 import { StoreSeoConfigPanel } from '@/components/admin/StoreSeoConfigPanel'
+import { BackupPanel } from '@/components/admin/BackupPanel'
+import { usePermissoes } from '@/hooks/use-permissoes'
 
 export default function Configuracoes() {
   const [loading, setLoading] = useState(false)
@@ -24,6 +35,8 @@ export default function Configuracoes() {
   })
 
   const { toast } = useToast()
+  // Aba Backup só para admin e gerente (a regra de verdade está no banco).
+  const { podeAtribuir: podeVerBackup } = usePermissoes()
 
   useEffect(() => {
     loadConfig()
@@ -86,6 +99,11 @@ export default function Configuracoes() {
           <TabsTrigger value="social" className="flex items-center gap-2">
             <Share2 className="w-4 h-4" /> Integrações
           </TabsTrigger>
+          {podeVerBackup && (
+            <TabsTrigger value="backup" className="flex items-center gap-2">
+              <DatabaseBackup className="w-4 h-4" /> Backup
+            </TabsTrigger>
+          )}
         </TabsList>
 
         <TabsContent value="contatos" className="space-y-6">
@@ -189,6 +207,12 @@ export default function Configuracoes() {
             </CardContent>
           </Card>
         </TabsContent>
+
+        {podeVerBackup && (
+          <TabsContent value="backup">
+            <BackupPanel />
+          </TabsContent>
+        )}
       </Tabs>
     </div>
   )
