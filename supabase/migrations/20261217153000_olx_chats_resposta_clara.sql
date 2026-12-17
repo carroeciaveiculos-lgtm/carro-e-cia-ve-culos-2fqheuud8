@@ -46,3 +46,14 @@ where l.origem = 'olx'
       + (l.observacoes ~* '\mparceria\M')::int
     ) >= 2
   );
+
+-- Conversas do chat da OLX que já viraram lead (o chatId ficou em leads.external_lead_id quando o
+-- lead nasceu do chat). Só liga chat e lead; não envia nada.
+insert into public.olx_chats (chat_id, lead_id, ultima_mensagem_id)
+select distinct on (l.external_lead_id)
+  l.external_lead_id, l.id, substring(p.chave from length('olx-chat:') + 1)
+from public.leads l
+join public.portal_leads_recebidos p on p.lead_id = l.id and p.chave like 'olx-chat:%'
+where l.origem = 'olx' and l.external_lead_id is not null
+order by l.external_lead_id, p.created_at desc
+on conflict (chat_id) do nothing;

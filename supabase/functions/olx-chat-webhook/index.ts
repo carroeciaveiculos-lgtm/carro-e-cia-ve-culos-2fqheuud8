@@ -1,6 +1,7 @@
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts'
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 import { constantTimeEqual } from '../_shared/hmac-validator.ts'
+import { isInternalRequestAuthorized } from '../_shared/internal-auth.ts'
 import { registrarLeadPortal } from '../_shared/lead-portal.ts'
 import { pareceProapaganda, responderPeloChatOlx } from './resposta-clara.ts'
 
@@ -40,14 +41,18 @@ Deno.serve(async (req: Request) => {
   // mensagem do chat não a enxerga: este caminho cobre esse atraso.
   const chaveServico = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
   if (
-    chaveServico &&
-    constantTimeEqual(req.headers.get('Authorization') ?? '', `Bearer ${chaveServico}`)
+    (chaveServico &&
+      constantTimeEqual(req.headers.get('Authorization') ?? '', `Bearer ${chaveServico}`)) ||
+    isInternalRequestAuthorized(req)
   ) {
     const corpo = await req.json().catch(() => null)
     if (corpo?.acao !== 'whatsapp_recusado' || typeof corpo?.lead_id !== 'string') {
       return json({ error: 'ação interna inválida' }, 400)
     }
-    const supabase = createClient(Deno.env.get('SUPABASE_URL')!, chaveServico)
+    const supabase = createClient(
+      Deno.env.get('SUPABASE_URL')!,
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
+    )
     const { data: chat } = await supabase
       .from('olx_chats')
       .select('chat_id, ultima_mensagem_id')
