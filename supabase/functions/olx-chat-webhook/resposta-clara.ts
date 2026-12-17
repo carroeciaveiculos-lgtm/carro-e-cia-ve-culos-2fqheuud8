@@ -97,10 +97,12 @@ export async function responderPeloChatOlx(
     .maybeSingle()
   const { data: lead } = await supabase
     .from('leads')
-    .select('id, nome, telefone, ai_enabled, veiculo_interesse')
+    .select('id, nome, telefone, ai_enabled, veiculo_interesse, possivel_propaganda')
     .eq('id', p.leadId)
     .maybeSingle()
   if (!lead) return { status: 'ignorado', motivo: 'lead_nao_encontrado' }
+  // Marcado como propaganda (por uma mensagem anterior ou pela equipe): nunca responde.
+  if (lead.possivel_propaganda) return { status: 'ignorado', motivo: 'possivel_propaganda' }
 
   const { data: hist } = await supabase
     .from('conversation_history')
