@@ -8,22 +8,19 @@
 -- Continua entrando no vigia como "cliente escreveu e ficou sem resposta".
 -- Nada aqui envia mensagem nem apaga dado.
 
-drop trigger if exists trg_aviso_lead_novo on public.leads;
-create trigger trg_aviso_lead_novo
+create or replace trigger trg_aviso_lead_novo
   after insert on public.leads
   for each row
   when (coalesce(new.source, '') not in ('skalo_import', 'importacao_planilha'))
   execute function public.notificar_aviso_lead_novo();
 
-drop trigger if exists trigger_notify_lead_fechado_insert on public.leads;
-create trigger trigger_notify_lead_fechado_insert
+create or replace trigger trigger_notify_lead_fechado_insert
   after insert on public.leads
   for each row
   when (coalesce(new.source, '') not in ('skalo_import', 'importacao_planilha'))
   execute function public.notify_lead_fechado_capi();
 
-drop trigger if exists trg_push_lead_novo on public.leads;
-create trigger trg_push_lead_novo
+create or replace trigger trg_push_lead_novo
   after insert on public.leads
   for each row
   when (coalesce(new.source, '') <> 'importacao_planilha')
