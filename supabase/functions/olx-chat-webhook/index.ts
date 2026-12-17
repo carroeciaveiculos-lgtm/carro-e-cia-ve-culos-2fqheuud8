@@ -2,6 +2,7 @@ import 'jsr:@supabase/functions-js/edge-runtime.d.ts'
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 import { constantTimeEqual } from '../_shared/hmac-validator.ts'
 import { registrarLeadPortal } from '../_shared/lead-portal.ts'
+import { responderPeloChatOlx } from './resposta-clara.ts'
 
 // Recebe as mensagens do CHAT da OLX (webhook OLX → CRM) e as grava como lead.
 //
@@ -15,7 +16,8 @@ import { registrarLeadPortal } from '../_shared/lead-portal.ts'
 // leva um segredo (`?k=<OLX_CHAT_WEBHOOK_SECRET>`, o cadastro aceita no máximo 100 caracteres). Sem o
 // segredo configurado no Supabase a função recusa tudo (503): nasce desligada.
 //
-// ESTADO: código pronto, NÃO ativado. Faltam (ações da Adriana / OLX): escopo `chat` na autorização
+// ESTADO (17/12/2026): ATIVO desde 12/12 (cadastro HTTP 201; 9 conversas recebidas até 17/12).
+// Nota antiga: código pronto, NÃO ativado. Faltam (ações da Adriana / OLX): escopo `chat` na autorização
 // OAuth (`OLX_SCOPE`), o segredo acima, e cadastrar o webhook em POST /autoservice/v1/chat.
 //
 // Responde 200 para tudo que for válido (a OLX não reenvia; a chave em portal_leads_recebidos impede
@@ -31,6 +33,36 @@ const texto = (v: unknown): string | null => {
 
 Deno.serve(async (req: Request) => {
   if (req.method !== 'POST') return json({ error: 'método não permitido' }, 405)
+
+  // Chamada INTERNA (receive-leads / ai-sdr, com a service role): a Meta recusou a abertura da Clara
+  // pelo WhatsApp (131049/130472) depois que a conversa do chat já tinha chegado. A recusa vem pelo
+  // webhook de status da Meta, segundos depois do envio, então a checagem feita na chegada da
+  // mensagem do chat não a enxerga: este caminho cobre esse atraso.
+  const chaveServico = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
+  if (
+    chaveServico &&
+    constantTimeEqual(req.headers.get('Authorization') ?? '', `Bearer ${chaveServico}`)
+  ) {
+    const corpo = await req.json().catch(() => null)
+    if (corpo?.acao !== 'whatsapp_recusado' || typeof corpo?.lead_id !== 'string') {
+      return json({ error: 'ação interna inválida' }, 400)
+    }
+    const supabase = createClient(Deno.env.get('SUPABASE_URL')!, chaveServico)
+    const { data: chat } = await supabase
+      .from('olx_chats')
+      .select('chat_id, ultima_mensagem_id')
+      .eq('lead_id', corpo.lead_id)
+      .order('updated_at', { ascending: false })
+      .limit(1)
+      .maybeSingle()
+    if (!chat) return json({ clara: { status: 'ignorado', motivo: 'sem_chat_olx' } })
+    const clara = await responderPeloChatOlx(supabase, {
+      chatId: chat.chat_id,
+      messageId: chat.ultima_mensagem_id ?? chat.chat_id,
+      leadId: corpo.lead_id,
+    })
+    return json({ clara })
+  }
 
   const esperado = Deno.env.get('OLX_CHAT_WEBHOOK_SECRET')
   if (!esperado) return json({ error: 'webhook de chat da OLX não configurado' }, 503)
@@ -87,8 +119,34 @@ Deno.serve(async (req: Request) => {
       permitirSemContato: true,
       observacao: `Chat da OLX: ${(mensagem ?? '(sem texto)').slice(0, 500)}`,
     })
+    // Liga a conversa do chat ao lead e, se o cliente ficaria sem resposta (sem telefone ou WhatsApp
+    // recusado pela Meta), a Clara responde por aqui. Nunca derruba o registro do lead.
+    let clara: { status: string; motivo: string } | null = null
+    const chatId = texto(msg.chatId)
+    const leadId = 'leadId' in res ? res.leadId : null
+    if (chatId && leadId) {
+      try {
+        await supabase.from('olx_chats').upsert(
+          {
+            chat_id: chatId,
+            lead_id: leadId,
+            list_id: listId,
+            ultima_mensagem_id: texto(msg.messageId),
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: 'chat_id' },
+        )
+        clara = await responderPeloChatOlx(supabase, {
+          chatId,
+          messageId: texto(msg.messageId) ?? chatId,
+          leadId,
+        })
+      } catch (e) {
+        console.error('[olx-chat-webhook] resposta da Clara:', e instanceof Error ? e.message : e)
+      }
+    }
     return json(
-      { ok: res.status !== 'erro', resultado: res.status },
+      { ok: res.status !== 'erro', resultado: res.status, clara },
       res.status === 'erro' ? 500 : 200,
     )
   } catch (err: any) {
