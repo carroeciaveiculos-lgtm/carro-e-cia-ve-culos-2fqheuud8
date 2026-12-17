@@ -6,6 +6,13 @@ import { isInternalRequestAuthorized, unauthorizedResponse } from '../_shared/in
 // Cardoso, com o template aprovado `resumo_diario_leads`. Chamada pelo cron diário às 11:00 UTC
 // com `x-internal-secret`. `{ dry_run: true }` calcula os números e NÃO envia (teste).
 // Grava a resposta REAL da Meta em marketing_logs (o daily-report-cron antigo não fazia isso).
+//
+// 16/12/2026 (Dryka escolheu "Mudar para 10h e incluir alertas"): o resumo passa a sair às 10h
+// (cron 13:00 UTC) e ganha dois alertas: leads sem atendimento da Clara agora
+// (`leads_sem_clara_verificar()`, a mesma conta do vigia de 30 min) e robôs dos portais parados ou
+// com erro (`integracao_batimentos`, mesma regra do painel: parado = sem rodar há 3 intervalos,
+// no mínimo 1 h). Usa o modelo novo `resumo_diario_equipe` assim que ele estiver APROVADO na tabela
+// whatsapp_templates; até lá segue o modelo antigo, com os 5 números de sempre.
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -15,6 +22,9 @@ const corsHeaders = {
 }
 
 const TEMPLATE = 'resumo_diario_leads'
+const TEMPLATE_NOVO = 'resumo_diario_equipe' // 7 variáveis; usado só quando APPROVED
+const RODADAS_PERDIDAS = 3
+const MIN_ATRASO_RODADA_MS = 60 * 60 * 1000
 const DESTINOS = ['5534997150409'] // Pedro Cardoso
 const LOG_TIPO = 'resumo_leads_pedro'
 const FUSO = 'America/Sao_Paulo' // sem horário de verão desde 2019: sempre UTC-3
@@ -91,8 +101,50 @@ Deno.serve(async (req) => {
       ),
     ])
 
-    const parametros = [rotuloDia, novos24h, emConversa, visitasHoje, paradosNovo].map(String)
-    if (dryRun) return json({ success: true, dry_run: true, template: TEMPLATE, parametros })
+    // Alerta 1: leads sem atendimento da Clara agora (só a contagem, sem dado de cliente).
+    const { data: verificacao, error: erroClara } = await supabase.rpc('leads_sem_clara_verificar')
+    if (erroClara) throw new Error(`Falha ao verificar leads sem a Clara: ${erroClara.message}`)
+    const semClara: number = Array.isArray(verificacao?.leads) ? verificacao.leads.length : 0
+
+    // Alerta 2: robôs dos portais ativos parados ou com erro na última rodada.
+    const [{ data: plataformas, error: erroPlat }, { data: batimentos, error: erroBat }] =
+      await Promise.all([
+        supabase.from('plataformas').select('id, nome').eq('ativo', true),
+        supabase
+          .from('integracao_batimentos')
+          .select('plataforma_id, ultima_execucao, resultado, intervalo_esperado_min'),
+      ])
+    if (erroPlat || erroBat) {
+      throw new Error(`Falha ao ler os robôs: ${(erroPlat || erroBat)!.message}`)
+    }
+    const nomes = new Map((plataformas ?? []).map((p: any) => [p.id, p.nome as string]))
+    const parados: string[] = []
+    const comErro: string[] = []
+    for (const b of batimentos ?? []) {
+      const nome = nomes.get(b.plataforma_id)
+      if (!nome) continue // portal desligado (ex.: iCarros) não entra
+      const intervaloMs = Math.max(1, b.intervalo_esperado_min ?? 10) * 60 * 1000
+      const limite = Math.max(RODADAS_PERDIDAS * intervaloMs, MIN_ATRASO_RODADA_MS)
+      if (agora.getTime() - new Date(b.ultima_execucao).getTime() > limite) parados.push(nome)
+      else if (b.resultado === 'erro') comErro.push(nome)
+    }
+    const partes: string[] = []
+    if (parados.length) partes.push(`parado: ${parados.sort().join(', ')}`)
+    if (comErro.length) partes.push(`com erro: ${comErro.sort().join(', ')}`)
+    const robos = partes.length ? partes.join('; ') : 'todos rodando'
+
+    const { data: tplNovo } = await supabase
+      .from('whatsapp_templates')
+      .select('status')
+      .eq('nome', TEMPLATE_NOVO)
+      .maybeSingle()
+    const usarNovo = tplNovo?.status === 'APPROVED'
+    const modelo = usarNovo ? TEMPLATE_NOVO : TEMPLATE
+    const base = [rotuloDia, novos24h, emConversa, visitasHoje, paradosNovo]
+    const parametros = (usarNovo ? [...base, semClara, robos] : base).map(String)
+    if (dryRun) {
+      return json({ success: true, dry_run: true, template: modelo, parametros, semClara, robos })
+    }
 
     const waToken = Deno.env.get('WHATSAPP_TOKEN') || Deno.env.get('META_WHATSAPP_ACCESS_TOKEN')
     const waPhoneId =
@@ -109,7 +161,7 @@ Deno.serve(async (req) => {
           to,
           type: 'template',
           template: {
-            name: TEMPLATE,
+            name: modelo,
             language: { code: 'pt_BR' },
             components: [
               { type: 'body', parameters: parametros.map((text) => ({ type: 'text', text })) },
@@ -118,14 +170,15 @@ Deno.serve(async (req) => {
         }),
       })
       const corpo = await res.text()
-      if (!res.ok) console.error(`Meta recusou ${TEMPLATE}:`, res.status, corpo)
+      if (!res.ok) console.error(`Meta recusou ${modelo}:`, res.status, corpo)
       await supabase.from('marketing_logs').insert({
         tipo: LOG_TIPO,
         status: res.ok ? 'aceito_meta' : 'recusado_meta',
         detalhes: {
           destino_final: to.slice(-4),
           http: res.status,
-          numeros: { novos24h, emConversa, visitasHoje, paradosNovo },
+          modelo,
+          numeros: { novos24h, emConversa, visitasHoje, paradosNovo, semClara, robos },
           resposta: res.ok ? null : corpo.slice(0, 500),
         },
       })
