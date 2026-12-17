@@ -151,6 +151,29 @@ Deno.serve(async (req) => {
         ? `Mensagem no NaPista: ${l.contactMessage.slice(0, 500)}`
         : null,
     })
+    // 17/12/2026 (Dryka): a mensagem do cliente também aparece na conversa (Conversador) como NOTA
+    // INTERNA, como no chat da OLX. Não grava de novo se a mesma mensagem já está numa nota do lead
+    // (o mesmo cliente pode chegar também pelo e-mail da NaPista).
+    const mensagem = l.contactMessage?.trim()
+    if (mensagem && (res.status === 'novo' || res.status === 'reaproveitado') && res.leadId) {
+      const { data: notas } = await supabase
+        .from('conversation_history')
+        .select('message_text')
+        .eq('lead_id', res.leadId)
+        .eq('sender', 'internal_note')
+        .order('created_at', { ascending: false })
+        .limit(50)
+      const trecho = mensagem.slice(0, 200)
+      const jaTem = (notas ?? []).some((n) => (n.message_text ?? '').includes(trecho))
+      if (!jaTem) {
+        const { error: erroNota } = await supabase.from('conversation_history').insert({
+          lead_id: res.leadId,
+          sender: 'internal_note',
+          message_text: `Mensagem do cliente no NaPista (veio pelo portal, não pelo WhatsApp): ${mensagem.slice(0, 1000)}`,
+        })
+        if (erroNota) console.error('[napista-leads-sync] nota da mensagem:', erroNota.message)
+      }
+    }
     if (res.status === 'novo') c.novos++
     else if (res.status === 'reaproveitado') c.reaproveitados++
     else if (res.status === 'ja_processado') c.ja_processados++
