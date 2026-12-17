@@ -1,7 +1,7 @@
 // Importar leads de planilha (17/12/2026). Só administrador e gerente usam (a tela esconde o botão
 // dos outros cargos; o banco já limita o que cada um grava). O lead importado entra com
 // source = 'importacao_planilha' e a Clara desligada: nenhuma mensagem sai para o cliente,
-// nenhum aviso de lead novo vai para a equipe (ver migration 20261217160200).
+// nenhum aviso de lead novo vai para a equipe (ver migration 20261217193743).
 
 import { supabase } from '@/lib/supabase/client'
 import {
