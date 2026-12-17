@@ -158,6 +158,8 @@ falhou; ao descobrir algo novo, acrescente lá com data e fonte.
   `20261211145210`/`…37`/`…51`) da atribuição de leads por cargo:
   admin/gerente veem tudo e atribuem; operador só vê os dele; achados de segurança das políticas de `leads`
 - `docs/edge-functions-rules.md` — classificação de `verify_jwt` por função
+- `docs/backup-diario.md` — backup diário (17/12/2026): robô do GitHub, `.7z` criptografado no R2
+  privado, e-mail, botão em Configurações → Backup, segredos e como restaurar
 - `docs/R2_CORS_CONFIGURATION.md` — CORS do bucket de imagens
 - `docs/supabase-migrations.md` — integridade de migrations e crons,
   regras e becos sem saída de reparo de histórico

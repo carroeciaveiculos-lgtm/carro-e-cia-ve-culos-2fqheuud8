@@ -1,0 +1,205 @@
+# Backup diário do sistema (17/12/2026). Ver docs/backup-diario.md.
+#
+# O que faz: copia o banco inteiro (cargos, estrutura e dados, pelo método
+# oficial do Supabase CLI) e TODOS os arquivos do Supabase Storage (contratos,
+# documentos, propostas), junta tudo num .7z criptografado (AES-256, nomes de
+# arquivo também escondidos), guarda numa pasta PRIVADA do Cloudflare R2 e chama
+# a function backup-aviso, que registra no painel e manda o e-mail.
+#
+# REPOSITÓRIO PÚBLICO: os registros deste robô são visíveis para qualquer um.
+# Por isso nenhum passo imprime nome de arquivo, conteúdo ou dado de cliente;
+# só tamanhos e contagens. Não usar `set -x`. Não usar upload-artifact.
+#
+# Não substitui o backup diário automático do Supabase (plano pago, 7 dias):
+# soma a ele a cópia dos ARQUIVOS, que o Supabase não guarda, e uma cópia fora.
+# Nunca apaga backup antigo (regra de não apagar nada permanentemente).
+#
+# Quando roda: todo dia às 06:17 UTC (03:17 em Brasília), pelo botão "Fazer
+# backup agora" do painel (function backup-agora) ou à mão em Actions.
+# Ensaio (entrada ensaio=true): faz e mede a cópia, mas não guarda no R2 nem
+# manda e-mail.
+name: Backup diario
+
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+    inputs:
+      execucao_id:
+        description: 'Uso interno do botão do painel (deixe vazio)'
+        required: false
+        default: ''
+      ensaio:
+        description: 'Ensaio: não guarda no R2 e não manda e-mail'
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup-diario
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      SUPABASE_URL: https://htpcqdbhktmvppfemnad.supabase.co
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      ENSAIO: ${{ inputs.ensaio == true && 'true' || 'false' }}
+      ORIGEM: ${{ github.event_name == 'schedule' && 'agendado' || (inputs.execucao_id != '' && 'botao' || 'manual') }}
+      # Vem do botão do painel; passado por variável (nunca colado no script).
+      EXEC_ID_PEDIDO: ${{ inputs.execucao_id }}
+    steps:
+      - name: Conferir configuração
+        id: config
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          BACKUP_SENHA: ${{ secrets.BACKUP_SENHA }}
+          R2_BACKUP_ACCESS_KEY_ID: ${{ secrets.R2_BACKUP_ACCESS_KEY_ID }}
+          R2_BACKUP_SECRET_ACCESS_KEY: ${{ secrets.R2_BACKUP_SECRET_ACCESS_KEY }}
+          R2_BACKUP_ENDPOINT: ${{ secrets.R2_BACKUP_ENDPOINT }}
+        run: |
+          # Antes de cadastrar os segredos, o agendamento só avisa e sai sem erro
+          # (não manda e-mail de falha toda noite). Com cadastro pela metade, falha.
+          if [ -z "$SUPABASE_DB_URL" ] && [ -z "$BACKUP_SENHA" ]; then
+            echo '::notice::Backup ainda não configurado (segredos não cadastrados). Nada feito.'
+            echo 'pronto=false' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          falta=''
+          for v in SUPABASE_SERVICE_ROLE_KEY SUPABASE_DB_URL BACKUP_SENHA; do
+            [ -n "${!v}" ] || falta="$falta $v"
+          done
+          if [ "$ENSAIO" != 'true' ]; then
+            for v in R2_BACKUP_ACCESS_KEY_ID R2_BACKUP_SECRET_ACCESS_KEY R2_BACKUP_ENDPOINT; do
+              [ -n "${!v}" ] || falta="$falta $v"
+            done
+          fi
+          if [ -n "$falta" ]; then echo "::error::Segredos não cadastrados:$falta"; exit 1; fi
+          if [ "${#BACKUP_SENHA}" -lt 16 ]; then echo '::error::BACKUP_SENHA precisa de 16+ caracteres'; exit 1; fi
+          echo "Origem: $ORIGEM | Ensaio: $ENSAIO"
+          echo 'pronto=true' >> "$GITHUB_OUTPUT"
+
+      - name: Registrar início
+        id: inicio
+        if: steps.config.outputs.pronto == 'true'
+        run: |
+          if [ -n "$EXEC_ID_PEDIDO" ] && ! [[ "$EXEC_ID_PEDIDO" =~ ^[0-9a-f-]{36}$ ]]; then
+            echo '::error::execucao_id inválido'; exit 1
+          fi
+          corpo=$(jq -nc --arg id "$EXEC_ID_PEDIDO" --arg o "$ORIGEM" --argjson e "$ENSAIO" \
+            '{acao:"inicio", origem:$o, ensaio:$e} + (if $id != "" then {execucao_id:$id} else {} end)')
+          resp=$(curl -s --max-time 30 -X POST "$SUPABASE_URL/functions/v1/backup-aviso" \
+            -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" -H 'Content-Type: application/json' -d "$corpo")
+          id=$(echo "$resp" | jq -r '.execucao_id // empty')
+          if [ -z "$id" ]; then echo '::error::backup-aviso não registrou o início'; exit 1; fi
+          echo "execucao_id=$id" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        if: steps.config.outputs.pronto == 'true'
+        with:
+          sparse-checkout: scripts/backup
+          sparse-checkout-cone-mode: false
+
+      - uses: supabase/setup-cli@v1
+        if: steps.config.outputs.pronto == 'true'
+        with:
+          version: 3.7.0
+
+      - name: Copiar banco
+        if: steps.config.outputs.pronto == 'true'
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          D="$RUNNER_TEMP/backup/banco"
+          mkdir -p "$D"
+          # Método oficial (supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore).
+          supabase db dump --remote="$SUPABASE_DB_URL" -f "$D/roles.sql" --role-only > /dev/null 2>&1 || { echo '::error::Falha ao copiar cargos'; exit 1; }
+          supabase db dump --remote="$SUPABASE_DB_URL" -f "$D/schema.sql" > /dev/null 2>&1 || { echo '::error::Falha ao copiar estrutura'; exit 1; }
+          supabase db dump --remote="$SUPABASE_DB_URL" -f "$D/data.sql" --use-copy --data-only \
+            -x 'storage.buckets_vectors' -x 'storage.vector_indexes' > /dev/null 2>&1 || { echo '::error::Falha ao copiar dados'; exit 1; }
+          for f in roles schema data; do
+            [ -s "$D/$f.sql" ] || { echo "::error::$f.sql vazio"; exit 1; }
+          done
+          du -sh "$D" | awk '{print "Banco: " $1}'
+
+      - name: Copiar arquivos do Storage
+        id: storage
+        if: steps.config.outputs.pronto == 'true'
+        run: node scripts/backup/baixar-storage.mjs "$RUNNER_TEMP/backup/arquivos"
+
+      - name: Criptografar
+        id: cripto
+        if: steps.config.outputs.pronto == 'true'
+        env:
+          BACKUP_SENHA: ${{ secrets.BACKUP_SENHA }}
+        run: |
+          set -euo pipefail
+          nome="backup-carroecia-$(TZ=America/Sao_Paulo date +%Y-%m-%d-%H%M).7z"
+          saida="$RUNNER_TEMP/$nome"
+          cd "$RUNNER_TEMP/backup"
+          # -mhe=on esconde também os nomes dos arquivos (podem ter nome de cliente).
+          7z a -t7z -mx=9 -mhe=on -p"$BACKUP_SENHA" "$saida" . > /dev/null
+          # Confere que abre com a senha antes de guardar.
+          7z t -p"$BACKUP_SENHA" "$saida" > /dev/null
+          tamanho=$(stat -c %s "$saida")
+          sha=$(sha256sum "$saida" | cut -d' ' -f1)
+          echo "Arquivo criptografado: $((tamanho / 1048576)) MB ($tamanho bytes)"
+          {
+            echo "nome=$nome"
+            echo "caminho=$saida"
+            echo "tamanho=$tamanho"
+            echo "sha=$sha"
+          } >> "$GITHUB_OUTPUT"
+          rm -rf "$RUNNER_TEMP/backup"
+
+      - name: Guardar no R2 (pasta privada)
+        id: r2
+        if: steps.config.outputs.pronto == 'true' && env.ENSAIO != 'true'
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_BACKUP_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_BACKUP_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          R2_BACKUP_ENDPOINT: ${{ secrets.R2_BACKUP_ENDPOINT }}
+          R2_BACKUP_BUCKET: ${{ vars.R2_BACKUP_BUCKET || 'carroecia-backups' }}
+        run: |
+          set -euo pipefail
+          chave="diario/$(TZ=America/Sao_Paulo date +%Y/%m)/${{ steps.cripto.outputs.nome }}"
+          aws s3 cp "${{ steps.cripto.outputs.caminho }}" "s3://$R2_BACKUP_BUCKET/$chave" \
+            --endpoint-url "$R2_BACKUP_ENDPOINT" --only-show-errors
+          # Confere que chegou inteiro.
+          remoto=$(aws s3api head-object --bucket "$R2_BACKUP_BUCKET" --key "$chave" \
+            --endpoint-url "$R2_BACKUP_ENDPOINT" --query ContentLength --output text)
+          [ "$remoto" = "${{ steps.cripto.outputs.tamanho }}" ] || { echo '::error::Tamanho no R2 difere'; exit 1; }
+          echo "chave=$chave" >> "$GITHUB_OUTPUT"
+          echo 'Guardado no R2.'
+
+      - name: Registrar fim e avisar por e-mail
+        if: steps.config.outputs.pronto == 'true'
+        run: |
+          corpo=$(jq -nc \
+            --arg id '${{ steps.inicio.outputs.execucao_id }}' \
+            --arg chave '${{ steps.r2.outputs.chave }}' \
+            --argjson tam '${{ steps.cripto.outputs.tamanho }}' \
+            --arg sha '${{ steps.cripto.outputs.sha }}' \
+            --argjson qtd '${{ steps.storage.outputs.arquivos || 0 }}' \
+            --argjson e "$ENSAIO" \
+            '{acao:"fim", execucao_id:$id, arquivo_chave:$chave, tamanho_bytes:$tam, sha256:$sha, arquivos_storage:$qtd, ensaio:$e}')
+          resp=$(curl -s --max-time 120 -X POST "$SUPABASE_URL/functions/v1/backup-aviso" \
+            -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" -H 'Content-Type: application/json' -d "$corpo")
+          echo "E-mail: $(echo "$resp" | jq -r '.email_status // "sem resposta"')"
+          [ "$(echo "$resp" | jq -r '.ok')" = 'true' ] || { echo '::error::backup-aviso não registrou o fim'; exit 1; }
+
+      - name: Avisar falha
+        if: failure() && steps.inicio.outputs.execucao_id != ''
+        run: |
+          corpo=$(jq -nc --arg id '${{ steps.inicio.outputs.execucao_id }}' --argjson e "$ENSAIO" \
+            --arg erro "Robô parou em: ${{ steps.cripto.outcome == 'success' && 'guardar/avisar' || 'copiar/criptografar' }}" \
+            '{acao:"erro", execucao_id:$id, erro:$erro, ensaio:$e}')
+          curl -s --max-time 30 -X POST "$SUPABASE_URL/functions/v1/backup-aviso" \
+            -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" -H 'Content-Type: application/json' -d "$corpo" > /dev/null || true
