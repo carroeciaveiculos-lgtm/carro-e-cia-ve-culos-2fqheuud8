@@ -14,7 +14,8 @@
 // diz o que é o `messageId`: usamos o id da mensagem do comprador que estamos respondendo. NÃO
 // TESTADO com a OLX; o primeiro envio real dirá (o código HTTP fica gravado em olx_chats).
 //
-// LIGA/DESLIGA: segredo OLX_CHAT_RESPOSTA_CLARA = 'ativa' envia de verdade. Qualquer outro valor
+// LIGA/DESLIGA: segredo OLX_CHAT_RESPOSTA_CLARA = 'ativa' ou olx_credenciais.resposta_clara_ativa = true
+// envia de verdade. Qualquer outro valor
 // (ou ausente) = ENSAIO: grava a nota interna com o texto que seria enviado e não chama a OLX.
 
 export const ERROS_WHATSAPP_BLOQUEIO = ['131049', '130472']
@@ -126,7 +127,15 @@ export async function responderPeloChatOlx(
   if (!d.responder) return { status: 'ignorado', motivo: d.motivo }
 
   const texto = textoRespostaClara(lead.nome, lead.veiculo_interesse)
-  const ativa = Deno.env.get('OLX_CHAT_RESPOSTA_CLARA') === 'ativa'
+  // Liga/desliga: segredo OLX_CHAT_RESPOSTA_CLARA=ativa OU a coluna olx_credenciais.resposta_clara_ativa
+  // (17/12/2026: a janela de gravar segredo não funcionou no aparelho da Adriana; a coluna é ligada por SQL).
+  const { data: chave } = await supabase
+    .from('olx_credenciais')
+    .select('resposta_clara_ativa')
+    .eq('id', 1)
+    .maybeSingle()
+  const ativa =
+    Deno.env.get('OLX_CHAT_RESPOSTA_CLARA') === 'ativa' || chave?.resposta_clara_ativa === true
 
   // Marca ANTES de enviar: duas mensagens do comprador chegando juntas não geram duas respostas.
   const { data: trava } = await supabase

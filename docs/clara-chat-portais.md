@@ -30,7 +30,7 @@ A resposta seguinte do cliente fica com a equipe, pelo chat da OLX (fase 1 não 
    `{"acao":"whatsapp_recusado","lead_id":"..."}`, feita por quem recebe a recusa da Meta (a recusa
    chega pelo webhook de status, segundos depois do envio).
 
-**Liga/desliga.** Segredo `OLX_CHAT_RESPOSTA_CLARA=ativa` envia. Sem ele: ENSAIO (nota interna com o
+**Liga/desliga.** Segredo `OLX_CHAT_RESPOSTA_CLARA=ativa` ou `olx_credenciais.resposta_clara_ativa = true` envia. Sem ele: ENSAIO (nota interna com o
 texto, nada vai à OLX). A equipe vê uma nota interna no Conversador em todos os casos.
 
 **Não testado.** O envio `POST /autoservice/v1/chat/send` (campos `textMessage`, `messageId`,
