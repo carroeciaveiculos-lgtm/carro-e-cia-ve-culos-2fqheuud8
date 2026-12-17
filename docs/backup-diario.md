@@ -50,6 +50,7 @@ bucket das imagens do site (`carroeciamotors-imagens` é público por `imagens.c
 - Repositório público: nenhum passo imprime nome de arquivo ou dado; sem `set -x`; sem `upload-artifact`.
 - Nada apaga backup antigo (regra da Adriana: nunca apagar permanentemente). ~10 MB/dia cabe no
   grátis do R2 por anos; se um dia precisar limpar, pedir a ela.
+- Antes dos segredos existirem, o agendamento só avisa e sai sem erro (não manda e-mail de falha toda noite).
 - Ensaio: Actions → Backup diario → Run workflow → `ensaio` marcado. Faz e mede tudo, não sobe nem envia.
 
 ## Como restaurar (resumo)

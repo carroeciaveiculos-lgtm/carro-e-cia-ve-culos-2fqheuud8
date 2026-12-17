@@ -55,6 +55,7 @@ jobs:
       EXEC_ID_PEDIDO: ${{ inputs.execucao_id }}
     steps:
       - name: Conferir configuração
+        id: config
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
           BACKUP_SENHA: ${{ secrets.BACKUP_SENHA }}
@@ -62,6 +63,13 @@ jobs:
           R2_BACKUP_SECRET_ACCESS_KEY: ${{ secrets.R2_BACKUP_SECRET_ACCESS_KEY }}
           R2_BACKUP_ENDPOINT: ${{ secrets.R2_BACKUP_ENDPOINT }}
         run: |
+          # Antes de cadastrar os segredos, o agendamento só avisa e sai sem erro
+          # (não manda e-mail de falha toda noite). Com cadastro pela metade, falha.
+          if [ -z "$SUPABASE_DB_URL" ] && [ -z "$BACKUP_SENHA" ]; then
+            echo '::notice::Backup ainda não configurado (segredos não cadastrados). Nada feito.'
+            echo 'pronto=false' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           falta=''
           for v in SUPABASE_SERVICE_ROLE_KEY SUPABASE_DB_URL BACKUP_SENHA; do
             [ -n "${!v}" ] || falta="$falta $v"
@@ -74,9 +82,11 @@ jobs:
           if [ -n "$falta" ]; then echo "::error::Segredos não cadastrados:$falta"; exit 1; fi
           if [ "${#BACKUP_SENHA}" -lt 16 ]; then echo '::error::BACKUP_SENHA precisa de 16+ caracteres'; exit 1; fi
           echo "Origem: $ORIGEM | Ensaio: $ENSAIO"
+          echo 'pronto=true' >> "$GITHUB_OUTPUT"
 
       - name: Registrar início
         id: inicio
+        if: steps.config.outputs.pronto == 'true'
         run: |
           if [ -n "$EXEC_ID_PEDIDO" ] && ! [[ "$EXEC_ID_PEDIDO" =~ ^[0-9a-f-]{36}$ ]]; then
             echo '::error::execucao_id inválido'; exit 1
@@ -90,15 +100,18 @@ jobs:
           echo "execucao_id=$id" >> "$GITHUB_OUTPUT"
 
       - uses: actions/checkout@v4
+        if: steps.config.outputs.pronto == 'true'
         with:
           sparse-checkout: scripts/backup
           sparse-checkout-cone-mode: false
 
       - uses: supabase/setup-cli@v1
+        if: steps.config.outputs.pronto == 'true'
         with:
           version: 3.7.0
 
       - name: Copiar banco
+        if: steps.config.outputs.pronto == 'true'
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: |
@@ -117,10 +130,12 @@ jobs:
 
       - name: Copiar arquivos do Storage
         id: storage
+        if: steps.config.outputs.pronto == 'true'
         run: node scripts/backup/baixar-storage.mjs "$RUNNER_TEMP/backup/arquivos"
 
       - name: Criptografar
         id: cripto
+        if: steps.config.outputs.pronto == 'true'
         env:
           BACKUP_SENHA: ${{ secrets.BACKUP_SENHA }}
         run: |
@@ -145,7 +160,7 @@ jobs:
 
       - name: Guardar no R2 (pasta privada)
         id: r2
-        if: env.ENSAIO != 'true'
+        if: steps.config.outputs.pronto == 'true' && env.ENSAIO != 'true'
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.R2_BACKUP_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_BACKUP_SECRET_ACCESS_KEY }}
@@ -165,6 +180,7 @@ jobs:
           echo 'Guardado no R2.'
 
       - name: Registrar fim e avisar por e-mail
+        if: steps.config.outputs.pronto == 'true'
         run: |
           corpo=$(jq -nc \
             --arg id '${{ steps.inicio.outputs.execucao_id }}' \
