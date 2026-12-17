@@ -9,6 +9,8 @@ import { isInternalRequestAuthorized } from '../_shared/internal-auth.ts'
 // Dois jeitos de chamar (por isso verify_jwt = false no config.toml e a checagem é feita aqui):
 //  1. Regra do banco ao criar lead, com `x-internal-secret`: { lead_id, dry_run? }
 //     → manda o aviso para admin_master/gerente ativos + o responsável do lead.
+//     Rotina de retornos (16/12/2026), com `x-internal-secret`: { followup_id, dry_run? }
+//     → manda "Retorno agendado para agora" só para o responsável do retorno.
 //  2. Painel logado (Authorization: Bearer <sessão do usuário>):
 //     { acao: 'chave' } → devolve a chave PÚBLICA VAPID (o navegador precisa dela para se inscrever)
 //     { acao: 'teste' } → manda um aviso de teste só para os aparelhos da própria pessoa.
@@ -29,6 +31,7 @@ const corsHeaders = {
 }
 
 const LOG_TIPO = 'push_lead_novo'
+const LOG_TIPO_FOLLOWUP = 'push_followup'
 const NIVEIS_QUE_RECEBEM = ['admin_master', 'gerente']
 
 const ORIGENS: Record<string, string> = {
@@ -132,6 +135,63 @@ Deno.serve(async (req) => {
   try {
     // ── 1. Chamada interna (regra do banco ao criar lead) ──
     if (isInternalRequestAuthorized(req)) {
+      // 16/12/2026: retorno (follow-up) que chegou na hora. Vem da rotina
+      // avisar_followups_vencidos(); vai só para o responsável (ou para os gestores, se o
+      // retorno não tiver responsável). Leva só o código curto do lead.
+      if (body?.followup_id) {
+        const { data: fu, error: fuErro } = await admin
+          .from('followups')
+          .select('id, lead_id, responsavel_id')
+          .eq('id', body.followup_id)
+          .maybeSingle()
+        if (fuErro) throw fuErro
+        if (!fu) return json({ success: false, error: 'retorno não encontrado' }, 404)
+
+        const aviso: Aviso = {
+          titulo: 'Retorno agendado para agora',
+          corpo: `Lead #${String(fu.lead_id || '').slice(0, 8)}: hora do retorno combinado. Toque para abrir a conversa.`,
+          url: fu.lead_id ? `/admin/conversas?lead_id=${fu.lead_id}` : '/admin/conversas',
+        }
+
+        let destinatarios: string[] = []
+        if (fu.responsavel_id) {
+          destinatarios = [fu.responsavel_id as string]
+        } else {
+          const { data: gestores } = await admin
+            .from('usuarios')
+            .select('id, ativo')
+            .in('nivel', NIVEIS_QUE_RECEBEM)
+          destinatarios = (gestores || []).filter((u) => u.ativo !== false).map((u) => u.id)
+        }
+        const { data: inscricoes } = destinatarios.length
+          ? await admin
+              .from('push_inscricoes')
+              .select('id, endpoint, p256dh, auth')
+              .in('usuario_id', destinatarios)
+          : { data: [] as Inscricao[] }
+
+        if (body?.dry_run) {
+          return json({ success: true, dry_run: true, aviso, aparelhos: (inscricoes || []).length })
+        }
+        if (!configurado())
+          return json({ success: false, error: 'push desligado (sem chaves VAPID)' }, 503)
+
+        const { count } = await admin
+          .from('marketing_logs')
+          .select('id', { count: 'exact', head: true })
+          .eq('tipo', LOG_TIPO_FOLLOWUP)
+          .eq('detalhes->>followup_id', fu.id)
+        if ((count || 0) > 0) return json({ success: true, skipped: 'ja_avisado' })
+
+        const resultado = await enviar(admin, (inscricoes || []) as Inscricao[], aviso)
+        await admin.from('marketing_logs').insert({
+          tipo: LOG_TIPO_FOLLOWUP,
+          status: resultado.falhas.length ? 'parcial' : 'enviado',
+          detalhes: { followup_id: fu.id, ...resultado },
+        })
+        return json({ success: true, ...resultado })
+      }
+
       const leadId = body?.lead_id
       if (!leadId) return json({ success: false, error: 'lead_id obrigatório' }, 400)
 

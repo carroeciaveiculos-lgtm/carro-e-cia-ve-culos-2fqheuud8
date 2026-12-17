@@ -71,7 +71,11 @@ export function LeadFormModal({ open, onOpenChange, lead, onSuccess, statusInici
       } else {
         const { error } = await supabase
           .from('leads')
-          .insert([{ ...dadosParaSalvar, status: formData.status || 'novo' }])
+          // 16/12/2026: `tipo` é obrigatório no banco (sem valor padrão). Sem ele o "Novo Lead"
+          // falhava sempre (0 leads 'manual' na base até hoje).
+          .insert([
+            { ...dadosParaSalvar, tipo: 'compra', status: formData.status || 'novo' } as any,
+          ])
         if (error) throw error
         toast({ title: 'Lead criado com sucesso' })
       }

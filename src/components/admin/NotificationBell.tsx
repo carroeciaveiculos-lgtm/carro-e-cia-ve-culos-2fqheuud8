@@ -19,6 +19,7 @@ const ICON_MAP: Record<string, string> = {
   novo_agendamento: '📅',
   atendimento_humano: '🙋',
   clara_retomou: '🤖',
+  followup: '⏰',
 }
 
 type PermissaoAvisos = NotificationPermission | 'indisponivel'
