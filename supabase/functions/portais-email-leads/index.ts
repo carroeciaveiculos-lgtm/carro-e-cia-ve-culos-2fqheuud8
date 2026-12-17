@@ -232,6 +232,7 @@ async function lerCaixa(
   caixa: Caixa,
   dryRun: boolean,
   reanalisar: boolean,
+  estruturaDe: string | null = null,
 ): Promise<Contagem> {
   const c: Contagem = {
     lidos: 0,
@@ -378,6 +379,10 @@ async function lerCaixa(
             ja_processado: jaTem,
             // O assunto do NaPista traz o nome do cliente ("Fulano está interessado..."): mascara.
             assunto: assuntoMascarado(assunto),
+            // Só no ensaio com `estrutura`: os rótulos das linhas do e-mail, SEM os valores, para
+            // ajustar a leitura sem expor dado do cliente.
+            estrutura:
+              portal === estruturaDe ? estruturaMascarada(textoPlano || textoHtml) : undefined,
           })
         }
         continue
@@ -464,6 +469,26 @@ async function lerCaixa(
   }
 }
 
+/**
+ * Estrutura do e-mail sem dado do cliente: cada linha vira "Rótulo: [n caract.]" (rótulo com
+ * números trocados por #) ou "[texto n caract.]". Usada só no ensaio, para ajustar a leitura.
+ */
+function estruturaMascarada(texto: string): string[] {
+  return texto
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .slice(0, 80)
+    .map((l) => {
+      const m = l.match(/^([^:]{1,40}):\s*(.*)$/)
+      // Rótulo com @ ou com mais de 4 palavras pode ser dado do cliente: mascara também.
+      if (m && !m[1].includes('@') && m[1].trim().split(/\s+/).length <= 4) {
+        return `${m[1].replace(/\d/g, '#')}: [${m[2].length} caract.]`
+      }
+      return `[texto ${l.length} caract.]`
+    })
+}
+
 const NOMES_PORTAL: Record<string, string> = {
   napista: 'NaPista',
   webmotors: 'Webmotors',
@@ -486,6 +511,9 @@ Deno.serve(async (req) => {
   const dryRun = corpo?.dry_run === true
   // Só vale no ensaio: relê também os e-mails já processados, sem gravar nada.
   const reanalisar = dryRun && corpo?.reanalisar === true
+  // Só vale no ensaio: devolve a estrutura mascarada dos e-mails deste portal (ex.: "webmotors").
+  const estruturaDe =
+    dryRun && typeof corpo?.estrutura === 'string' ? String(corpo.estrutura) : null
 
   let caixas: Caixa[] = []
   try {
@@ -500,7 +528,7 @@ Deno.serve(async (req) => {
     // A resposta identifica a caixa pela posição, sem repetir o endereço.
     const nome = `caixa_${i + 1}`
     try {
-      const contagem = await lerCaixa(supabase, caixa, dryRun, reanalisar)
+      const contagem = await lerCaixa(supabase, caixa, dryRun, reanalisar, estruturaDe)
       resultado[nome] = contagem
       // Rastro por rodada, só quando algo aconteceu (criou, reaproveitou, ignorou ou deu erro):
       // responde "o que chegou de cada portal?" nos logs, sem encher de linhas a cada 5 minutos.
