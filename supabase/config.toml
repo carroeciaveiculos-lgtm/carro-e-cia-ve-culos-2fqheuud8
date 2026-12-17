@@ -345,3 +345,12 @@ verify_jwt = false
 
 [functions.resumir-lead]
 verify_jwt = true
+
+# Backup diário (17/12/2026), ver docs/backup-diario.md.
+# Chamada só pelo robô do GitHub; valida a chave de serviço ou x-internal-secret.
+[functions.backup-aviso]
+verify_jwt = false
+
+# Botão "Fazer backup agora" (Configurações → Backup); só admin/gerente logado.
+[functions.backup-agora]
+verify_jwt = true
