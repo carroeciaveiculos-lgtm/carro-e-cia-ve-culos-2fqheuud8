@@ -104,7 +104,7 @@ const ORDEM_STATUS: Record<string, number> = { enviado: 1, entregue: 2, lido: 3 
 async function buscarLinhaPorWamid(wamid: string) {
   const { data, error } = await supabase
     .from('conversation_history')
-    .select('id, status_envio')
+    .select('id, status_envio, lead_id, sender')
     .eq('wamid', wamid)
     .limit(1)
     .maybeSingle()
@@ -149,6 +149,45 @@ async function registrarStatusMensagem(st: any) {
   }
   const { error } = await supabase.from('conversation_history').update(campos).eq('id', linha.id)
   if (error) console.error('Falha ao gravar status da mensagem:', error.message)
+
+  // 17/12/2026: a Meta aceita o envio e só depois avisa que barrou a mensagem de divulgação
+  // (131049/130472). Se for a abertura da Clara a um lead, o ai-sdr decide o plano B (modelo de
+  // serviço, nova tentativa em 25 h ou chat da OLX). Ele mesmo confere se a recusa se aplica.
+  if (
+    !error &&
+    novo === 'falhou' &&
+    linha.sender === 'bot' &&
+    linha.lead_id &&
+    ['131049', '130472'].includes(String(campos.erro_codigo ?? ''))
+  ) {
+    try {
+      const pedirPlanoB = async () => {
+        const res = await fetch(`${Deno.env.get('SUPABASE_URL')}/functions/v1/ai-sdr`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')}`,
+          },
+          body: JSON.stringify({
+            action: 'abertura_portal_recusada',
+            lead_id: linha.lead_id,
+            wamid,
+            codigo: campos.erro_codigo,
+          }),
+          signal: AbortSignal.timeout(25_000),
+        })
+        return res.json().catch(() => ({}))
+      }
+      // O aviso de recusa pode chegar enquanto o envio original ainda segura a trava do lead.
+      const r = await pedirPlanoB()
+      if (r?.motivo === 'ja_processando') {
+        await new Promise((ok) => setTimeout(ok, 3000))
+        await pedirPlanoB()
+      }
+    } catch (e) {
+      console.error('Plano B da abertura falhou:', e instanceof Error ? e.message : e)
+    }
+  }
 }
 
 async function registrarReacao(reacao: any) {

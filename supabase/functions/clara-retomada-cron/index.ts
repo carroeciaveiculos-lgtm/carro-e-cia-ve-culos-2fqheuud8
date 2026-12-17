@@ -3,6 +3,11 @@ import { createClient } from 'jsr:@supabase/supabase-js@2'
 import { isInternalRequestAuthorized, unauthorizedResponse } from '../_shared/internal-auth.ts'
 // Mesma lista usada pelo receive-leads para tratar a mensagem como comando de colaborador.
 import { isEquipePhone } from '../_shared/whatsapp-commands.ts'
+import {
+  EVENTO_ABERTURA_REAGENDADA,
+  EVENTO_ABERTURA_ESGOTADA,
+  EVENTO_ABERTURA_CANCELADA,
+} from '../_shared/abertura-portal.ts'
 
 // Retomada automática da Clara (pedido da Adriana, 11/11/2026).
 //
@@ -149,9 +154,90 @@ Deno.serve(async (req) => {
       }
     }
 
-    return json({ success: true, ensaio, pausados: pausados?.length ?? 0, retomados: resultado })
+    const aberturas = await novasTentativasAbertura(supabase, ensaio)
+
+    return json({
+      success: true,
+      ensaio,
+      pausados: pausados?.length ?? 0,
+      retomados: resultado,
+      aberturas,
+    })
   } catch (err: any) {
     console.error('Erro geral em clara-retomada-cron:', err?.message)
     return json({ success: false, error: err?.message }, 500)
   }
 })
+
+// 17/12/2026 (Dryka autorizou): nova tentativa da PRIMEIRA mensagem a lead de portal quando a Meta
+// barrou o modelo de divulgação (131049/130472). O ai-sdr grava o evento 'abertura_whatsapp_reagendada'
+// com o horário em valor_novo (25 h depois); aqui, quando o horário chega, pede ao ai-sdr uma única
+// nova tentativa (nova_tentativa: true). Cada lead é tentado uma vez: depois disso o ai-sdr grava
+// 'abertura_whatsapp_esgotada' (falhou de novo) ou a conversa fica com a mensagem entregue; se o caso
+// mudou (cliente escreveu, IA desligada), grava 'abertura_whatsapp_cancelada' aqui.
+async function novasTentativasAbertura(supabase: any, ensaio: boolean) {
+  const agoraIso = new Date().toISOString()
+  const desde = new Date(Date.now() - 4 * 86_400_000).toISOString()
+  const { data: agendadas, error } = await supabase
+    .from('lead_eventos')
+    .select('lead_id, valor_novo, created_at')
+    .eq('tipo', EVENTO_ABERTURA_REAGENDADA)
+    .gte('created_at', desde)
+    .lte('valor_novo', agoraIso)
+    .order('created_at', { ascending: true })
+    .limit(20)
+  if (error) return [{ erro: error.message }]
+
+  const itens: Array<Record<string, unknown>> = []
+  for (const ag of agendadas || []) {
+    try {
+      // Já resolvido? (tentativa feita e registrada, ou cancelada)
+      const { count: fechados } = await supabase
+        .from('lead_eventos')
+        .select('id', { count: 'exact', head: true })
+        .eq('lead_id', ag.lead_id)
+        .in('tipo', [EVENTO_ABERTURA_ESGOTADA, EVENTO_ABERTURA_CANCELADA])
+        .gte('created_at', ag.created_at)
+      if ((fechados ?? 0) > 0) continue
+      const { count: novas } = await supabase
+        .from('conversation_history')
+        .select('id', { count: 'exact', head: true })
+        .eq('lead_id', ag.lead_id)
+        .neq('sender', 'internal_note')
+        .gt('created_at', ag.created_at)
+      if ((novas ?? 0) > 0) continue
+
+      const item: Record<string, unknown> = { lead_id: ag.lead_id }
+      itens.push(item)
+      if (ensaio) continue
+
+      const res = await fetch(`${Deno.env.get('SUPABASE_URL')}/functions/v1/ai-sdr`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')}`,
+        },
+        body: JSON.stringify({
+          action: 'abertura_portal',
+          lead_id: ag.lead_id,
+          nova_tentativa: true,
+        }),
+        signal: AbortSignal.timeout(25_000),
+      })
+      const r = await res.json().catch(() => ({}))
+      item.resultado = r
+      // Recusa por regra (cliente já escreveu, IA desligada, ensaio ligado...): não tenta de novo.
+      if (r?.enviado === false && r?.motivo && r.motivo !== 'ja_processando') {
+        await supabase.from('lead_eventos').insert({
+          lead_id: ag.lead_id,
+          tipo: EVENTO_ABERTURA_CANCELADA,
+          descricao: `Nova tentativa da primeira mensagem não feita (${r.motivo}).`,
+          feito_por: 'Clara',
+        })
+      }
+    } catch (err: any) {
+      itens.push({ lead_id: ag.lead_id, erro: err?.message })
+    }
+  }
+  return itens
+}
