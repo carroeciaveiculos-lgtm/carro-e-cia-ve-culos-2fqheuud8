@@ -801,6 +801,20 @@ export function ConversationPanel({
         </div>
       </div>
 
+      {lead.possivel_propaganda && (
+        <div
+          role="alert"
+          className="px-4 py-2 border-b bg-orange-100 dark:bg-orange-950/40 text-orange-900 dark:text-orange-200 text-sm flex gap-2 items-start shrink-0"
+        >
+          <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0 text-orange-600" />
+          <span>
+            <strong>Possível propaganda de fornecedor</strong>, não parece um comprador. A Adriana
+            não responde este lead. Confira a mensagem e, se for propaganda, marque o lead como
+            perdido.
+          </span>
+        </div>
+      )}
+
       {(lead.anuncio_titulo || lead.anuncio_texto || lead.anuncio_thumbnail_url) && (
         <div className="px-4 py-2 border-b bg-indigo-50 dark:bg-indigo-950/30 flex gap-3 items-start shrink-0">
           {lead.anuncio_thumbnail_url && (

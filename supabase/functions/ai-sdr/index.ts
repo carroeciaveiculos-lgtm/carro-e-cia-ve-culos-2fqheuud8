@@ -37,7 +37,14 @@ import { normalizarNapista as normalizarTextoBusca } from '../_shared/napista-cl
 import { montarNotaFicha } from './ficha.ts'
 import {
   TEMPLATE_ABERTURA_PORTAL,
+  TEMPLATE_ABERTURA_PORTAL_SERVICO,
+  ERROS_LIMITE_DIVULGACAO,
+  ESPERA_NOVA_TENTATIVA_MS,
+  EVENTO_ABERTURA_REAGENDADA,
+  EVENTO_ABERTURA_ESGOTADA,
   decidirAbertura,
+  ordemModelos,
+  proximoPassoFalha,
   renderizarCorpo,
 } from '../_shared/abertura-portal.ts'
 import { isEquipePhone } from '../_shared/whatsapp-commands.ts'
@@ -1463,7 +1470,11 @@ Deno.serve(async (req) => {
     // template aprovado. Só o sistema chama: exige a chave de serviço no Authorization. Fica em
     // ENSAIO (não envia nada) enquanto o segredo CLARA_ABERTURA_PORTAL não for "ativa", ou quando a
     // chamada pede `ensaio: true`. Manda uma vez por lead: quem já tem conversa é pulado.
-    if (body.action === 'abertura_portal') {
+    // abertura_portal: primeira mensagem (modelo aprovado) a lead de portal.
+    // abertura_portal_recusada (17/12/2026): chamada pelo receive-leads quando a Meta avisa, pelo
+    // webhook de status, que a abertura FALHOU com 131049/130472 (limite de divulgação). O envio é
+    // aceito na hora (vem wamid) e a recusa chega depois, por isso o plano B mora aqui.
+    if (body.action === 'abertura_portal' || body.action === 'abertura_portal_recusada') {
       const chave = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
       const autorizado =
         (!!chave && req.headers.get('Authorization') === `Bearer ${chave}`) ||
@@ -1480,30 +1491,48 @@ Deno.serve(async (req) => {
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         })
 
-      const { data: tpl } = await supabase
+      // Lê os dois modelos; cada um só é usado se estiver APPROVED.
+      const { data: tpls } = await supabase
         .from('whatsapp_templates')
-        .select('corpo, status')
-        .eq('nome', TEMPLATE_ABERTURA_PORTAL)
+        .select('nome, corpo, status')
+        .in('nome', [TEMPLATE_ABERTURA_PORTAL, TEMPLATE_ABERTURA_PORTAL_SERVICO])
         .eq('idioma', 'pt_BR')
-        .maybeSingle()
-      const templateAprovado = tpl?.status === 'APPROVED'
+      const corpoDe: Record<string, string> = {}
+      for (const t of tpls || []) if (t.status === 'APPROVED') corpoDe[t.nome] = t.corpo || ''
+      const modelos = {
+        divulgacaoAprovado: TEMPLATE_ABERTURA_PORTAL in corpoDe,
+        servicoAprovado: TEMPLATE_ABERTURA_PORTAL_SERVICO in corpoDe,
+      }
+      const templateAprovado = modelos.divulgacaoAprovado || modelos.servicoAprovado
+      // nova_tentativa: chamada do clara-retomada-cron 25 h depois de a Meta barrar a abertura.
+      const novaTentativa = body.nova_tentativa === true
+      const recusada = body.action === 'abertura_portal_recusada'
 
-      const decidir = async (lead: any) => {
-        const { count } = await supabase
+      const lerMensagens = async (leadId: string) => {
+        const { data } = await supabase
           .from('conversation_history')
-          .select('id', { count: 'exact', head: true })
-          .eq('lead_id', lead.id)
+          .select('sender, status_envio, erro_codigo, message_text, wamid, created_at')
+          .eq('lead_id', leadId)
           .neq('sender', 'internal_note')
-        return decidirAbertura(lead, {
-          mensagens: count ?? 0,
+          .order('created_at', { ascending: true })
+        return data || []
+      }
+      // Na nova tentativa e no plano B, as aberturas que a Meta recusou não contam como conversa.
+      const contarConversa = (msgs: any[]) =>
+        msgs.filter(
+          (m) =>
+            !((novaTentativa || recusada) && m.sender === 'bot' && m.status_envio === 'falhou'),
+        ).length
+      const decidir = async (lead: any, msgs?: any[]) =>
+        decidirAbertura(lead, {
+          mensagens: contarConversa(msgs ?? (await lerMensagens(lead.id))),
           templateAprovado,
           equipe: isEquipePhone(normalizarTelefoneBR(lead.telefone || '')),
         })
-      }
       const colunas = 'id, nome, telefone, origem, ai_enabled, veiculo_interesse'
 
       // Ensaio em lote: o que seria feito com os leads de portal dos últimos dias (sem enviar).
-      if (body.listar_dias) {
+      if (body.listar_dias && !recusada) {
         const dias = Math.min(Number(body.listar_dias) || 3, 30)
         const desde = new Date(Date.now() - dias * 86_400_000).toISOString()
         const { data: leads } = await supabase
@@ -1518,7 +1547,7 @@ Deno.serve(async (req) => {
           const d = await decidir(l)
           itens.push({ lead_id: l.id, origem: l.origem, ...d })
         }
-        return resp({ template_aprovado: templateAprovado, total: itens.length, itens })
+        return resp({ template_aprovado: templateAprovado, modelos, total: itens.length, itens })
       }
 
       const { data: lead } = await supabase
@@ -1528,10 +1557,40 @@ Deno.serve(async (req) => {
         .maybeSingle()
       if (!lead) return resp({ enviado: false, motivo: 'lead_nao_encontrado' })
 
-      const d = await decidir(lead)
+      const msgs = await lerMensagens(lead.id)
+      const d = await decidir(lead, msgs)
       if (!d.enviar) return resp({ enviado: false, motivo: d.motivo })
-      const texto = renderizarCorpo(tpl!.corpo || '', d.parametros)
-      if (ensaio) return resp({ enviado: false, motivo: 'ensaio', texto, parametros: d.parametros })
+      const textoDe = (modelo: string) => renderizarCorpo(corpoDe[modelo] || '', d.parametros)
+
+      // Quais modelos tentar agora.
+      let ordem: string[]
+      if (recusada) {
+        // Só age se a recusa é de limite de divulgação e veio da ÚLTIMA abertura enviada.
+        const codigo = String(body.codigo ?? '')
+        const bots = msgs.filter((m: any) => m.sender === 'bot')
+        const ultima = bots[bots.length - 1]
+        if (!ERROS_LIMITE_DIVULGACAO.has(codigo) || !ultima || ultima.wamid !== body.wamid) {
+          return resp({ enviado: false, motivo: 'recusa_nao_se_aplica' })
+        }
+        // O modelo de serviço ainda não foi tentado para este lead? Então é a vez dele.
+        const servicoJaTentado =
+          modelos.servicoAprovado &&
+          bots.some((m: any) => m.message_text === textoDe(TEMPLATE_ABERTURA_PORTAL_SERVICO))
+        ordem =
+          modelos.servicoAprovado && !servicoJaTentado ? [TEMPLATE_ABERTURA_PORTAL_SERVICO] : []
+      } else {
+        ordem = ordemModelos(modelos, novaTentativa)
+      }
+
+      if (ensaio) {
+        return resp({
+          enviado: false,
+          motivo: 'ensaio',
+          ordem,
+          texto: ordem[0] ? textoDe(ordem[0]) : null,
+          parametros: d.parametros,
+        })
+      }
 
       // Trava contra envio duplicado por duas rodadas ao mesmo tempo: o lead só é aberto por quem
       // conseguir marcar o início do processamento.
@@ -1547,39 +1606,92 @@ Deno.serve(async (req) => {
 
       try {
         const para = normalizarTelefoneBR(lead.telefone)
-        const res = await fetch(`https://graph.facebook.com/v20.0/${waPhoneId}/messages`, {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${waToken}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            messaging_product: 'whatsapp',
-            to: para,
-            type: 'template',
-            template: {
-              name: TEMPLATE_ABERTURA_PORTAL,
-              language: { code: 'pt_BR' },
-              components: [
-                {
-                  type: 'body',
-                  parameters: d.parametros.map((text) => ({ type: 'text', text })),
-                },
-              ],
-            },
-          }),
-        })
-        const dados = await res.json().catch(() => ({}))
-        const wamid = dados?.messages?.[0]?.id ?? null
-        // A conversa aparece no Conversador mesmo se a Meta recusar (com o motivo), para a equipe ver.
-        await supabase.from('conversation_history').insert({
-          lead_id: lead.id,
-          sender: 'bot',
-          message_text: texto,
-          wamid,
-          status_envio: res.ok ? 'enviado' : 'falhou',
-          status_em: new Date().toISOString(),
-          erro_codigo: res.ok ? null : String(dados?.error?.code ?? res.status),
-          erro_texto: res.ok ? null : String(dados?.error?.message ?? '').slice(0, 300),
-        })
-        return resp({ enviado: res.ok, wamid, erro: res.ok ? null : dados?.error?.code })
+        const tentativas: Array<{ modelo: string; ok: boolean; erro: string | null }> = []
+        let ultimoErro: string | null = recusada ? String(body.codigo) : null
+        for (const modelo of ordem) {
+          const res = await fetch(`https://graph.facebook.com/v20.0/${waPhoneId}/messages`, {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${waToken}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              messaging_product: 'whatsapp',
+              to: para,
+              type: 'template',
+              template: {
+                name: modelo,
+                language: { code: 'pt_BR' },
+                components: [
+                  {
+                    type: 'body',
+                    parameters: d.parametros.map((text) => ({ type: 'text', text })),
+                  },
+                ],
+              },
+            }),
+          })
+          const dados = await res.json().catch(() => ({}))
+          const wamid = dados?.messages?.[0]?.id ?? null
+          const erro = res.ok ? null : String(dados?.error?.code ?? res.status)
+          // A conversa aparece no Conversador mesmo se a Meta recusar (com o motivo), para a equipe ver.
+          await supabase.from('conversation_history').insert({
+            lead_id: lead.id,
+            sender: 'bot',
+            message_text: textoDe(modelo),
+            wamid,
+            status_envio: res.ok ? 'enviado' : 'falhou',
+            status_em: new Date().toISOString(),
+            erro_codigo: erro,
+            erro_texto: res.ok ? null : String(dados?.error?.message ?? '').slice(0, 300),
+          })
+          tentativas.push({ modelo, ok: res.ok, erro })
+          // Aceita pela Meta: a recusa, se vier, chega depois pelo webhook e volta aqui como
+          // abertura_portal_recusada.
+          if (res.ok) return resp({ enviado: true, wamid, modelo, tentativas })
+          ultimoErro = erro
+          // Só vale tentar o outro modelo se a Meta barrou por ser divulgação. Número sem WhatsApp
+          // (131026) ou outro erro: o outro modelo daria o mesmo resultado.
+          if (!erro || !ERROS_LIMITE_DIVULGACAO.has(erro)) break
+        }
+
+        // Nenhum modelo chegou ao cliente. Se foi o limite de divulgação: na 1ª vez, uma nova
+        // tentativa em 25 h (o clara-retomada-cron faz); se já houve nova tentativa, esgotou.
+        const { count: jaReagendado } = await supabase
+          .from('lead_eventos')
+          .select('id', { count: 'exact', head: true })
+          .eq('lead_id', lead.id)
+          .eq('tipo', EVENTO_ABERTURA_REAGENDADA)
+        const passo = proximoPassoFalha(ultimoErro, novaTentativa || (jaReagendado ?? 0) > 0)
+        if (passo === 'reagendar') {
+          const quando = new Date(Date.now() + ESPERA_NOVA_TENTATIVA_MS).toISOString()
+          await supabase.from('lead_eventos').insert({
+            lead_id: lead.id,
+            tipo: EVENTO_ABERTURA_REAGENDADA,
+            descricao: `A Meta não entregou a primeira mensagem pelo WhatsApp (erro ${ultimoErro}). Nova tentativa automática agendada.`,
+            valor_novo: quando,
+            feito_por: 'Clara',
+          })
+        } else if (passo === 'esgotada') {
+          await supabase.from('lead_eventos').insert({
+            lead_id: lead.id,
+            tipo: EVENTO_ABERTURA_ESGOTADA,
+            descricao: `A nova tentativa da primeira mensagem pelo WhatsApp também não foi entregue (erro ${ultimoErro}).`,
+            feito_por: 'Clara',
+          })
+        }
+        // Lead da OLX com WhatsApp recusado: a Clara responde pelo chat da OLX (PR do chat da OLX).
+        // Só avisa quando o WhatsApp não tem mais tentativa imediata, para não mandar em dobro.
+        if (passo !== 'nada' && String(lead.origem).toLowerCase() === 'olx') {
+          try {
+            await fetch(`${Deno.env.get('SUPABASE_URL')}/functions/v1/olx-chat-webhook`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${chave}` },
+              body: JSON.stringify({ acao: 'whatsapp_recusado', lead_id: lead.id }),
+              signal: AbortSignal.timeout(15_000),
+            })
+          } catch (e) {
+            console.error('aviso ao chat da OLX falhou:', e instanceof Error ? e.message : e)
+          }
+        }
+        return resp({ enviado: false, erro: ultimoErro, tentativas, proximo_passo: passo })
       } finally {
         await supabase.from('leads').update({ ai_processing_started_at: null }).eq('id', lead.id)
       }
