@@ -4,14 +4,16 @@ import { isFuncionarioAtivoOuInterno } from '../_shared/funcionario-auth.ts'
 
 // 16/12/2026 (pedido da Adriana): quando um colaborador registra um agendamento pelo painel
 // (arrastar o lead para "Agendamentos" no Kanban), a equipe recebe o mesmo aviso que a Clara
-// manda em `agendar_visita` (ai-sdr): template aprovado `aviso_novo_agendamento` para o número
+// manda em `agendar_visita` (ai-sdr), com o template aprovado `aviso_agendamento_equipe`, para o número
 // da loja (Redes Sociais), o celular da Adriana e o aparelho da equipe de vendas, mais o sino do
 // painel. Chamada pelo navegador logado (verify_jwt = true) e conferida aqui: só funcionário
 // ativo. Recebe só o id do agendamento; os dados vêm do banco, nunca do navegador.
 // `{ agendamento_id, dry_run: true }` monta a mensagem e NÃO envia (teste).
 //
-// O texto aprovado do template começa com "Novo agendamento pela Clara!". Para não enganar a
-// equipe, o parâmetro do tipo diz que foi registrado no painel e por quem.
+// 17/12/2026: troca de `aviso_novo_agendamento` (texto "pela Clara!") para
+// `aviso_agendamento_equipe`, aprovado pela Meta em 17/12 (id 1095050946886795). Corpo:
+// "📅 Novo agendamento registrado no painel por {{1}}. Cliente: {{2}}. Marcou {{3}} para {{4}}.
+// Telefone de contato: {{5}}. Confira os detalhes no CRM."
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -20,7 +22,7 @@ const corsHeaders = {
     'authorization, x-client-info, apikey, content-type, x-internal-secret',
 }
 
-const TEMPLATE = 'aviso_novo_agendamento'
+const TEMPLATE = 'aviso_agendamento_equipe'
 const ADRIANA_PHONE = '5534984080220'
 // Aparelho da equipe de vendas (o mesmo WHATSAPP_VENDEDORES_AVISO do ai-sdr).
 const WHATSAPP_VENDEDORES_AVISO = ['5534997150409']
@@ -128,8 +130,9 @@ Deno.serve(async (req) => {
     })
     const tipoTexto = ag.tipo === 'avaliacao' ? 'avaliação' : 'visita'
     const parametros = [
+      quem,
       lead?.nome || 'Cliente',
-      `${tipoTexto}${veiculoTexto} (registrado no painel por ${quem})`,
+      `${tipoTexto}${veiculoTexto}`,
       dataFormatada,
       lead?.telefone || 'não informado',
     ].map(limpar)
