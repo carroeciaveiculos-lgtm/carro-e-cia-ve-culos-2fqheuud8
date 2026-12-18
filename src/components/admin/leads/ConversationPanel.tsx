@@ -75,6 +75,11 @@ import {
 import { assinaturaConversa, numeroSemEntrega } from '@/lib/whatsapp-status'
 import { lerMarcadorArquivo } from '@/lib/lead-arquivo'
 import { ArquivoDoLead } from '@/components/admin/leads/ArquivoDoLead'
+import { GravadorAudio } from '@/components/admin/leads/GravadorAudio'
+import { AudioDaConversa } from '@/components/admin/leads/AudioDaConversa'
+import { VisualizadorFotos, type FotoDaConversa } from '@/components/admin/leads/VisualizadorFotos'
+import { emBase64, type AudioPronto } from '@/lib/audio-ogg'
+import { ehImagem } from '@/lib/lead-arquivo'
 import {
   editarNotaInterna,
   excluirNotaInterna,
@@ -219,6 +224,8 @@ export function ConversationPanel({
   const [followupAberto, setFollowupAberto] = useState(false)
   const [agendandoFollowup, setAgendandoFollowup] = useState(false)
   const [enviandoImagem, setEnviandoImagem] = useState(false)
+  // 18/12/2026: índice da foto aberta no visualizador (null = fechado).
+  const [fotoAberta, setFotoAberta] = useState<number | null>(null)
   const [nomeAtendente, setNomeAtendente] = useState('')
 
   useEffect(() => {
@@ -746,6 +753,58 @@ export function ConversationPanel({
     }
   }
 
+  // 18/12/2026 (pedido da Adriana): áudio gravado no chat vai como MENSAGEM DE VOZ (OGG/OPUS).
+  // O arquivo segue para a function send-whatsapp, que manda à Meta e guarda uma cópia no bucket
+  // PRIVADO do lead (para a equipe ouvir depois). Como resposta de texto, assume a conversa (pausa a IA).
+  const enviarAudio = async (audio: AudioPronto): Promise<boolean> => {
+    if (!lead?.telefone) {
+      toast({ title: 'Lead sem telefone cadastrado', variant: 'destructive' })
+      return false
+    }
+    const cleanPhone = lead.telefone.replace(/\D/g, '')
+    if (cleanPhone.length < 10) {
+      toast({ title: 'Número inválido', variant: 'destructive' })
+      return false
+    }
+    if (!confirmarEnvioSemEntrega()) return false
+    try {
+      const { data, error } = await supabase.functions.invoke('send-whatsapp', {
+        body: {
+          action: 'audio',
+          to: cleanPhone,
+          leadId: lead.id,
+          origem: 'atendente',
+          audioBase64: emBase64(audio.bytes),
+          audioMime: audio.mime,
+        },
+      })
+      if (error) {
+        let motivo = 'Tente de novo em instantes.'
+        try {
+          const corpo = await (error as any).context?.json?.()
+          if (corpo?.motivo) motivo = corpo.motivo
+          else if (corpo?.details?.error?.message) motivo = 'O WhatsApp recusou o áudio.'
+        } catch {
+          /* mantém a mensagem padrão */
+        }
+        toast({ title: 'Áudio não enviado', description: motivo, variant: 'destructive' })
+        return false
+      }
+      if (data?.ia_desligada_agora) {
+        toast({ title: 'Áudio enviado', description: 'A IA foi pausada: você assumiu a conversa.' })
+      }
+      await loadConversation(lead.id)
+      return true
+    } catch (err: any) {
+      toast({
+        title: 'Áudio não enviado',
+        description: mensagemErroAmigavel(err),
+        variant: 'destructive',
+      })
+      return false
+    }
+  }
+
   // 16/12/2026: o retorno passa a ter HORA e vira aviso de verdade (sino + celular) na hora
   // combinada, pela rotina avisar_followups_vencidos(). Antes gravava sem conferir o erro e
   // mostrava "sucesso" mesmo quando falhava.
@@ -807,6 +866,43 @@ export function ConversationPanel({
   const confirmarEnvioSemEntrega = () =>
     !avisoEntrega ||
     window.confirm(`${avisoEntrega.titulo}.\n\n${avisoEntrega.detalhe}\n\nEnviar mesmo assim?`)
+
+  // Mensagens que aparecem na tela (mesmo filtro da lista abaixo).
+  const mensagensVisiveis = conversation.filter(
+    (m) =>
+      !m.excluida_em &&
+      !(m.sender === 'internal_note' && String(m.message_text).startsWith('midia_enviada:')),
+  )
+  // 18/12/2026: todas as fotos da conversa, na ordem, para o visualizador passar de uma à outra.
+  const fotosDaConversa: FotoDaConversa[] = []
+  const indiceDaFoto = new Map<number, number>()
+  mensagensVisiveis.forEach((m, i) => {
+    const texto = String(m.message_text ?? '')
+    const arq = lerMarcadorArquivo(texto)
+    if (arq && ehImagem(arq.mime)) {
+      indiceDaFoto.set(i, fotosDaConversa.length)
+      fotosDaConversa.push({
+        tipo: 'privada',
+        caminho: arq.caminho,
+        nome: arq.nome,
+        legenda: arq.legenda,
+      })
+    } else if (texto.startsWith('[IMAGEM]')) {
+      const [primeira, ...resto] = texto.slice('[IMAGEM]'.length).split('\n')
+      if (/^https:\/\//.test(primeira)) {
+        indiceDaFoto.set(i, fotosDaConversa.length)
+        fotosDaConversa.push({ tipo: 'url', url: primeira, legenda: resto.join('\n').trim() })
+      }
+    }
+  })
+  // 18/12/2026: "Ligar" abre o discador do aparelho de quem atende (decisão da Adriana).
+  const digitosTelefone = String(lead.telefone ?? '').replace(/\D/g, '')
+  const telefoneParaLigar =
+    digitosTelefone.length === 10 || digitosTelefone.length === 11
+      ? `+55${digitosTelefone}`
+      : digitosTelefone.length >= 12
+        ? `+${digitosTelefone}`
+        : null
 
   return (
     <div className="flex-1 min-w-0 md:min-w-[400px] flex flex-col bg-card h-full relative">
@@ -883,6 +979,14 @@ export function ConversationPanel({
           {onAbrirDados && (
             <Button size="sm" variant="outline" onClick={onAbrirDados} className="md:hidden">
               <UserCog className="w-4 h-4 mr-1.5" /> Dados
+            </Button>
+          )}
+          {telefoneParaLigar && (
+            <Button size="sm" variant="outline" asChild title="Ligar para o cliente pelo telefone">
+              <a href={`tel:${telefoneParaLigar}`} aria-label="Ligar para o cliente">
+                <Phone className="w-4 h-4 md:mr-2" />
+                <span className="hidden md:inline">Ligar</span>
+              </a>
             </Button>
           )}
           <Button
@@ -1067,22 +1171,24 @@ export function ConversationPanel({
 
       <ScrollArea className="flex-1 p-4 bg-muted/30">
         <div className="max-w-3xl mx-auto space-y-4">
-          {conversation
+          {mensagensVisiveis
             // Marcas que a Clara grava para não repetir mídia: não são notas da equipe.
             // 17/12/2026: nota excluída pela equipe fica guardada no banco, mas some da tela.
-            .filter(
-              (m) =>
-                !m.excluida_em &&
-                !(
-                  m.sender === 'internal_note' &&
-                  String(m.message_text).startsWith('midia_enviada:')
-                ),
-            )
             .map((msg, idx) => {
               const isInternal = msg.sender === 'internal_note'
               const isBot = msg.sender === 'bot'
-              const isAudio = msg.message_text.includes('[AUDIO]')
-              const textClean = msg.message_text.replace('[AUDIO]', '').trim()
+              // 18/12/2026: o áudio do cliente chega como '[ÁUDIO] "transcrição"' (receive-leads);
+              // a checagem antiga só olhava '[AUDIO]' sem acento e nunca casava.
+              const textoMsg = String(msg.message_text ?? '')
+              const isAudio =
+                !!msg.audio_caminho ||
+                textoMsg.includes('[AUDIO]') ||
+                textoMsg.startsWith('[ÁUDIO]')
+              const textClean = textoMsg
+                .replace('[AUDIO]', '')
+                .replace(/^\[ÁUDIO\]\s*/, '')
+                .trim()
+              const indiceFoto = indiceDaFoto.get(idx)
               // Imagem recebida do cliente (achado 23/08/2026 — antes sumia
               // em silêncio, corrigido em receive-leads). Formato:
               // "[IMAGEM]<url>" + legenda opcional numa linha depois.
@@ -1117,25 +1223,47 @@ export function ConversationPanel({
                   )}
                   {isAudio ? (
                     <div className="flex flex-col gap-2">
-                      <div className="flex items-center gap-2 bg-muted p-2 rounded-lg border w-48">
-                        <MessageCircle className="w-4 h-4 text-muted-foreground" />
-                        <span className="text-xs text-muted-foreground font-medium">Áudio</span>
-                      </div>
-                      <p className="text-xs text-muted-foreground italic border-l-2 border-border pl-2">
-                        Transcrição (IA): {textClean || 'Áudio processado.'}
-                      </p>
+                      {msg.audio_caminho ? (
+                        <AudioDaConversa
+                          caminho={msg.audio_caminho}
+                          rotulo={msg.sender === 'client' ? 'Áudio do cliente' : 'Áudio enviado'}
+                        />
+                      ) : (
+                        <div className="flex items-center gap-2 bg-muted p-2 rounded-lg border w-fit">
+                          <MessageCircle className="w-4 h-4 text-muted-foreground" />
+                          <span className="text-xs text-muted-foreground font-medium">
+                            Áudio (o arquivo não foi guardado)
+                          </span>
+                        </div>
+                      )}
+                      {msg.sender === 'client' ? (
+                        <p className="text-xs text-muted-foreground italic border-l-2 border-border pl-2">
+                          Transcrição (IA): {textClean || 'Áudio processado.'}
+                        </p>
+                      ) : null}
                     </div>
                   ) : arquivoDoCliente ? (
-                    <ArquivoDoLead arquivo={arquivoDoCliente} />
+                    <ArquivoDoLead
+                      arquivo={arquivoDoCliente}
+                      onAbrirImagem={
+                        indiceFoto !== undefined ? () => setFotoAberta(indiceFoto) : undefined
+                      }
+                    />
                   ) : isImage ? (
                     <div className="flex flex-col gap-2">
-                      <a href={imageUrl} target="_blank" rel="noopener noreferrer">
+                      <button
+                        type="button"
+                        className="text-left"
+                        title="Ver a foto na tela"
+                        aria-label="Ver a foto na tela"
+                        onClick={() => indiceFoto !== undefined && setFotoAberta(indiceFoto)}
+                      >
                         <img
                           src={imageUrl}
-                          alt="Imagem enviada pelo cliente"
+                          alt="Imagem da conversa"
                           className="max-w-[220px] max-h-[220px] rounded-lg border object-cover hover:opacity-90 transition-opacity"
                         />
-                      </a>
+                      </button>
                       {imageCaption && (
                         <p className="text-sm text-foreground whitespace-pre-wrap">
                           {imageCaption}
@@ -1368,6 +1496,9 @@ export function ConversationPanel({
               e.target.value = ''
             }}
           />
+          {!isInternalNote && lead.telefone && (
+            <GravadorAudio desabilitado={janelaFechada} onEnviar={enviarAudio} />
+          )}
         </div>
         {avisoEntrega && !isInternalNote && (
           <div
@@ -1442,6 +1573,13 @@ export function ConversationPanel({
           </Button>
         </div>
       </div>
+
+      <VisualizadorFotos
+        fotos={fotosDaConversa}
+        indice={fotoAberta}
+        onIndice={setFotoAberta}
+        onFechar={() => setFotoAberta(null)}
+      />
 
       <Dialog open={isTemplateModalOpen} onOpenChange={setIsTemplateModalOpen}>
         <DialogContent className="max-w-2xl">

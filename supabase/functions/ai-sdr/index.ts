@@ -27,12 +27,22 @@ const SALVAR_NOME_LEAD = {
 }
 // 15/12/2026: descrições de solicitar_atendimento_humano e tipo_interesse_especial ajustadas
 // para a Clara continuar no atendimento depois de passar à equipe (ver handoff.ts).
-const FERRAMENTAS_DA_CLARA = ajustarFerramentasHandoff([...CRM_FUNCTIONS, SALVAR_NOME_LEAD])
+// 18/12/2026: definir_preferencia_resposta (cliente pede áudio ou texto), ver voz-clara.ts.
+const FERRAMENTAS_DA_CLARA = ajustarFerramentasHandoff([
+  ...CRM_FUNCTIONS,
+  SALVAR_NOME_LEAD,
+  DEFINIR_PREFERENCIA_RESPOSTA,
+])
 import { COLUNAS_VEICULO_SEGURAS } from '../_shared/veiculo-safe-fields.ts'
 import { enviarContatoBrevo } from '../_shared/brevo.ts'
 import { recalcularAiScore } from '../_shared/lead-score.ts'
-import { gerarAudioClara } from '../_shared/elevenlabs-client.ts'
-import { uploadToR2, getR2PublicUrl } from '../_shared/r2-storage.ts'
+import {
+  DEFINIR_PREFERENCIA_RESPOSTA,
+  enviarVozWhatsApp,
+  gerarVozClara,
+  preferenciaValida,
+  responderEmAudio,
+} from './voz-clara.ts'
 import { normalizarNapista as normalizarTextoBusca } from '../_shared/napista-client.ts'
 import { montarNotaFicha } from './ficha.ts'
 import {
@@ -253,7 +263,7 @@ O cliente chegou por um anúncio da Meta. Título: "${anuncio.anuncio_titulo ?? 
   return `${basePrompt}${memoryContext}
 Data e hora atuais (horário de Brasília): ${agoraBR}. Use isso pra calcular datas relativas como "amanhã", "sexta-feira" etc — nunca invente uma data sem se basear nisso. Ao chamar agendar_visita, sempre mande data_hora em ISO 8601 com o fuso de Brasília (-03:00).
 ${waNumber ? `O número oficial de WhatsApp da loja é: ${waNumber}. Se for necessário enviar um link direto, use https://wa.me/${waNumber}` : ''}
-Ferramentas disponíveis: use consultar_estoque pra verificar veículos disponíveis antes de falar sobre eles; use agendar_visita quando o cliente confirmar dia e horário de visita/avaliação; use salvar_email_lead assim que o cliente informar um e-mail em qualquer momento da conversa, mesmo que já tenha lead criado; se a ficha disser que o e-mail AINDA NÃO foi informado e o cliente demonstrar interesse real (pediu proposta, simulação, financiamento, marcou visita ou enviou um documento), peça o e-mail UMA vez, de forma natural, explicando que é para enviar a proposta ou a confirmação — se ele não quiser dar, não insista nem peça de novo; use salvar_nome_lead quando o cliente disser como se chama (ex: "meu nome é Paulo Prado") e o nome atual no cadastro (veja a ficha) parecer apelido, emoji, nome de perfil ou de empresa — passe o nome como ele falou, nunca invente e nunca use o nome do perfil; use enviar_midia_veiculo quando fizer sentido mandar foto ou vídeo de um veículo específico já consultado (chame no máximo 1 vez por veículo por resposta — nunca repita se o cliente só reforçar o mesmo pedido em seguida); use enviar_opcoes_rapidas quando fizer sentido oferecer 2-3 escolhas curtas pro cliente tocar em vez de digitar (ex: "manhã ou tarde?"), só quando cada opção couber em até 20 caracteres; use enviar_localizacao_loja quando o cliente perguntar o endereço ou como chegar até a loja; use solicitar_atendimento_humano quando o lead estiver qualificado e pronto pra avançar, ou pedir explicitamente para falar com uma pessoa; use atualizar_estagio_lead pra refletir o andamento da conversa no funil, reavaliar a temperatura (frio/morno/quente) sempre que o interesse do lead mudar, e SEMPRE que identificar qual veículo (marca/modelo/ano) o cliente quer — mesmo que ele já tenha mencionado isso logo na primeira mensagem (ex: veio de um anúncio de um carro específico) — chame com veiculo_interesse assim que confirmar qual é, e de novo se o cliente trocar de interesse no meio da conversa. Depois que o cliente já demonstrou interesse num veículo específico, chame atualizar_estagio_lead de novo com forma_pagamento (à vista, financiamento, ou troca — com carro de valor menor ou maior que o veículo de interesse) assim que ele mencionar como pretende pagar, e veiculo_troca_descricao se ele descrever o carro que vai dar de entrada. Ao chamar criar_lead_crm, escolha o tipo com cuidado — se o cliente disser que quer seguro do carro, consórcio, financiamento ou consignação, use tipo seguro_auto/consorcio/financiamento/consignacao: isso encaminha automaticamente o lead pro responsável (Gabriel pra seguro, equipe de consórcio, Roberto Junior pra financiamento e consignação), então avise o cliente que o responsável vai entrar em contato no horário comercial da loja. Se o lead já existir (a conversa já está rolando, não é um cadastro novo) e o cliente pedir um desses assuntos, use atualizar_estagio_lead com tipo_interesse_especial em vez de criar_lead_crm — dispara o mesmo aviso automático.
+Ferramentas disponíveis: use consultar_estoque pra verificar veículos disponíveis antes de falar sobre eles; use agendar_visita quando o cliente confirmar dia e horário de visita/avaliação; use salvar_email_lead assim que o cliente informar um e-mail em qualquer momento da conversa, mesmo que já tenha lead criado; se a ficha disser que o e-mail AINDA NÃO foi informado e o cliente demonstrar interesse real (pediu proposta, simulação, financiamento, marcou visita ou enviou um documento), peça o e-mail UMA vez, de forma natural, explicando que é para enviar a proposta ou a confirmação — se ele não quiser dar, não insista nem peça de novo; use salvar_nome_lead quando o cliente disser como se chama (ex: "meu nome é Paulo Prado") e o nome atual no cadastro (veja a ficha) parecer apelido, emoji, nome de perfil ou de empresa — passe o nome como ele falou, nunca invente e nunca use o nome do perfil; use enviar_midia_veiculo quando fizer sentido mandar foto ou vídeo de um veículo específico já consultado (chame no máximo 1 vez por veículo por resposta — nunca repita se o cliente só reforçar o mesmo pedido em seguida); use enviar_opcoes_rapidas quando fizer sentido oferecer 2-3 escolhas curtas pro cliente tocar em vez de digitar (ex: "manhã ou tarde?"), só quando cada opção couber em até 20 caracteres; use enviar_localizacao_loja quando o cliente perguntar o endereço ou como chegar até a loja; use definir_preferencia_resposta quando o cliente pedir para você responder por áudio ("audio") ou por escrito ("texto"), ou disser que não consegue ouvir/abrir áudio ("texto") — não chame só porque ele mandou um áudio; use solicitar_atendimento_humano quando o lead estiver qualificado e pronto pra avançar, ou pedir explicitamente para falar com uma pessoa; use atualizar_estagio_lead pra refletir o andamento da conversa no funil, reavaliar a temperatura (frio/morno/quente) sempre que o interesse do lead mudar, e SEMPRE que identificar qual veículo (marca/modelo/ano) o cliente quer — mesmo que ele já tenha mencionado isso logo na primeira mensagem (ex: veio de um anúncio de um carro específico) — chame com veiculo_interesse assim que confirmar qual é, e de novo se o cliente trocar de interesse no meio da conversa. Depois que o cliente já demonstrou interesse num veículo específico, chame atualizar_estagio_lead de novo com forma_pagamento (à vista, financiamento, ou troca — com carro de valor menor ou maior que o veículo de interesse) assim que ele mencionar como pretende pagar, e veiculo_troca_descricao se ele descrever o carro que vai dar de entrada. Ao chamar criar_lead_crm, escolha o tipo com cuidado — se o cliente disser que quer seguro do carro, consórcio, financiamento ou consignação, use tipo seguro_auto/consorcio/financiamento/consignacao: isso encaminha automaticamente o lead pro responsável (Gabriel pra seguro, equipe de consórcio, Roberto Junior pra financiamento e consignação), então avise o cliente que o responsável vai entrar em contato no horário comercial da loja. Se o lead já existir (a conversa já está rolando, não é um cadastro novo) e o cliente pedir um desses assuntos, use atualizar_estagio_lead com tipo_interesse_especial em vez de criar_lead_crm — dispara o mesmo aviso automático.
 PASSAR À EQUIPE NÃO ENCERRA SEU ATENDIMENTO: depois de solicitar_atendimento_humano ou de encaminhar seguro/consórcio/financiamento/consignação, você continua respondendo o cliente. Diga que a equipe já foi avisada e que o retorno acontece dentro do horário comercial da loja (o da REGRA DE AGENDAMENTO; fora dele, no próximo horário de atendimento), sem prometer hora exata, peça que ele aguarde e siga tirando as dúvidas dele. Não se despeça como se a conversa tivesse acabado.
 REGRA CRÍTICA: nunca diga "agendado", "confirmado" ou "marcado" sem ANTES ter chamado a função correspondente (ex: agendar_visita) na mesma resposta — se a data/horário ainda não estiver 100% definida, pergunte de novo em vez de dar a confirmação por feita.${avisoConvite}${notaVeiculoAnuncio}${notaTextoAnuncio}${notaFicha}${avisoFrustracao}`
 }
@@ -877,6 +887,18 @@ async function executeFunction(name: string, args: any, leadId: string): Promise
   // salvar a resposta em lugar nenhum — só 3 de 97 leads tinham e-mail.
   // 12/12/2026 (pedido da Adriana): grava o nome que o cliente disse. Nunca troca um nome completo
   // que já está no cadastro; quando troca, deixa nota interna com o nome antigo.
+  // 18/12/2026: o cliente pediu áudio ou texto. Vale para as próximas respostas da conversa.
+  if (name === 'definir_preferencia_resposta') {
+    const preferencia = preferenciaValida(args.preferencia)
+    if (!preferencia) return { error: 'preferência inválida' }
+    const { error } = await supabase
+      .from('leads')
+      .update({ preferencia_resposta: preferencia })
+      .eq('id', leadId)
+    if (error) return { error: error.message }
+    return { ok: true, preferencia }
+  }
+
   if (name === 'salvar_nome_lead') {
     const novo = nomeDigitadoValido(args.nome)
     if (!novo) return { error: 'nome inválido' }
@@ -1343,25 +1365,14 @@ async function sendWhatsApp(
     return null
   }
 
+  // 18/12/2026: vai como MENSAGEM DE VOZ (OGG/OPUS), subida direto na Meta, sem cópia pública
+  // no R2. Qualquer falha cai para o texto normal, como antes.
   if (enviarComoAudio) {
-    const audioBytes = await gerarAudioClara(text)
-    if (audioBytes) {
+    const voz = await gerarVozClara(text)
+    if (voz) {
       try {
-        const key = `clara-audio/${Date.now()}_${crypto.randomUUID().slice(0, 8)}.mp3`
-        await uploadToR2(key, new Blob([audioBytes], { type: 'audio/mpeg' }), 'audio/mpeg')
-        const audioUrl = getR2PublicUrl(key)
-        const res = await fetch(`https://graph.facebook.com/v20.0/${waPhoneId}/messages`, {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${waToken}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            messaging_product: 'whatsapp',
-            to: to.replace(/\D/g, ''),
-            type: 'audio',
-            audio: { link: audioUrl },
-          }),
-        })
-        if (res.ok) return (await res.json().catch(() => null))?.messages?.[0]?.id ?? null
-        console.error('WhatsApp recusou o áudio, caindo para texto:', await res.text())
+        const wamid = await enviarVozWhatsApp(waToken, waPhoneId, to.replace(/\D/g, ''), voz)
+        if (wamid) return wamid
       } catch (err) {
         console.error('Falha ao enviar áudio da Clara, caindo para texto:', err)
       }
@@ -1825,7 +1836,19 @@ Deno.serve(async (req) => {
           .single()
 
         if (lead.telefone) {
-          const wamid = await sendWhatsApp(lead.telefone, aiRes.text, foi_audio === true)
+          // 18/12/2026: preferência dita pelo cliente (áudio/texto) vence o formato da mensagem.
+          // Leitura à parte: se a coluna ainda não existir, segue a regra antiga (mandou áudio,
+          // recebe áudio).
+          const { data: pref } = await supabase
+            .from('leads')
+            .select('preferencia_resposta')
+            .eq('id', lead.id)
+            .maybeSingle()
+          const emAudio = responderEmAudio(
+            preferenciaValida(pref?.preferencia_resposta),
+            foi_audio === true,
+          )
+          const wamid = await sendWhatsApp(lead.telefone, aiRes.text, emAudio)
           // 10/11/2026: liga a resposta da Clara ao wamid para o painel mostrar entregue/lido/
           // falhou. Opcional: se falhar (ex.: colunas ainda não existem), a conversa segue igual.
           if (wamid && linhaBot?.id) {

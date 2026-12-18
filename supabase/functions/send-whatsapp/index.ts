@@ -3,6 +3,13 @@ import { createClient } from 'jsr:@supabase/supabase-js@2'
 import { corsHeaders } from '../_shared/cors.ts'
 import { isInternalRequestAuthorized, unauthorizedResponse } from '../_shared/internal-auth.ts'
 import { constantTimeEqual } from '../_shared/hmac-validator.ts'
+import {
+  LIMITE_AUDIO_BYTES,
+  TIPOS_AUDIO_EQUIPE,
+  audioConfere,
+  base64ParaBytes,
+  subirAudioNaMeta,
+} from './audio.ts'
 
 const R2_BASE_URL = 'https://imagens.carroeciamotors.com.br'
 
@@ -106,6 +113,34 @@ Deno.serve(async (req) => {
       to: cleanTo,
     }
 
+    // 18/12/2026: áudio gravado no chat de Conversas. Confere o arquivo, sobe na Meta (sem
+    // endereço público) e depois guarda uma cópia no bucket PRIVADO do lead, para a equipe ouvir.
+    let audioEquipe: { bytes: Uint8Array; mime: string; ext: string } | null = null
+    if (action === 'audio') {
+      const mime = String(payload.audioMime || '')
+      const tipo = TIPOS_AUDIO_EQUIPE[mime]
+      const bytes =
+        typeof payload.audioBase64 === 'string' ? base64ParaBytes(payload.audioBase64) : null
+      const falha = (motivo: string, status = 400) =>
+        new Response(JSON.stringify({ error: 'audio_invalido', motivo }), {
+          status,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        })
+      if (!leadId) return falha('Áudio precisa estar ligado a um lead.')
+      if (!tipo || !bytes) return falha('Formato de áudio não aceito. Grave de novo.')
+      if (bytes.length > LIMITE_AUDIO_BYTES) return falha('Áudio grande demais (máximo 16 MB).')
+      if (!audioConfere(mime, bytes))
+        return falha('O arquivo de áudio veio corrompido. Grave de novo.')
+      const subida = await subirAudioNaMeta(waToken, waPhoneId, bytes, mime, tipo.ext)
+      if ('erro' in subida) {
+        console.error('Meta recusou a subida do áudio:', JSON.stringify(subida.erro))
+        return falha('O WhatsApp recusou o arquivo de áudio.', 502)
+      }
+      body.type = 'audio'
+      body.audio = tipo.voz ? { id: subida.id, voice: true } : { id: subida.id }
+      audioEquipe = { bytes, mime, ext: tipo.ext }
+    }
+
     if (action === 'template') {
       body.type = 'template'
       body.template = {
@@ -180,7 +215,7 @@ Deno.serve(async (req) => {
         name: payload.locationName || '',
         address: payload.locationAddress || '',
       }
-    } else {
+    } else if (action !== 'audio') {
       body.type = 'text'
       body.text = { body: text }
     }
@@ -230,6 +265,18 @@ Deno.serve(async (req) => {
       if (action === 'location') {
         msgText = `[Localização enviada]${payload.locationName ? ` ${payload.locationName}` : ''}`
       }
+      // Cópia do áudio da equipe no bucket privado (só quem enxerga o lead ouve). Se falhar, o
+      // áudio já foi entregue: o histórico só fica sem o botão de ouvir.
+      let audioCaminho: string | null = null
+      if (audioEquipe) {
+        msgText = '[Áudio enviado pela equipe]'
+        const caminho = `${leadId}/${Date.now()}_${crypto.randomUUID().slice(0, 8)}_equipe.${audioEquipe.ext}`
+        const { error: upErr } = await supabase.storage
+          .from('leads-documentos')
+          .upload(caminho, audioEquipe.bytes, { contentType: audioEquipe.mime, upsert: false })
+        if (upErr) console.error('Cópia do áudio da equipe não guardada:', upErr.message)
+        else audioCaminho = caminho
+      }
 
       // Achado 17/09/2026: antes desta correção, todo envio por aqui gravava
       // sender:'human' sem checar quem chamou — a foto/vídeo de veículo que
@@ -244,13 +291,18 @@ Deno.serve(async (req) => {
         sender: origem === 'atendente' ? 'human' : 'bot',
         message_text: msgText,
       }
-      let { error: dbError } = await supabase
-        .from('conversation_history')
-        .insert(
-          wamid
-            ? { ...linha, wamid, status_envio: 'enviado', status_em: new Date().toISOString() }
-            : linha,
-        )
+      const comAudio = audioCaminho ? { audio_caminho: audioCaminho } : {}
+      let { error: dbError } = await supabase.from('conversation_history').insert(
+        wamid
+          ? {
+              ...linha,
+              ...comAudio,
+              wamid,
+              status_envio: 'enviado',
+              status_em: new Date().toISOString(),
+            }
+          : { ...linha, ...comAudio },
+      )
       if (dbError && wamid) {
         console.error('Insert com status falhou, gravando sem rastreio:', dbError)
         ;({ error: dbError } = await supabase.from('conversation_history').insert(linha))

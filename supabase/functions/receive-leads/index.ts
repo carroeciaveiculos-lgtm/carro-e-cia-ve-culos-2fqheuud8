@@ -636,6 +636,7 @@ Deno.serve(async (req: Request) => {
                   nome: string | null
                   legenda: string
                   documento: boolean
+                  audio?: boolean
                 } | null = null
                 if (msg.type === 'image' && msg.image?.id) {
                   const legenda = (msg.image.caption || '').trim()
@@ -669,6 +670,16 @@ Deno.serve(async (req: Request) => {
                   // que a resposta sai em áudio (decidido em ai-sdr via
                   // foi_audio, não aqui).
                   const transcricao = await baixarETranscreverAudioWhatsApp(msg.audio.id)
+                  // 18/12/2026 (pedido da Adriana): o arquivo do áudio também fica guardado no
+                  // bucket PRIVADO, para a equipe ouvir no chat. O texto do histórico não muda
+                  // (a transcrição), e o caminho vai na coluna audio_caminho.
+                  midiaPendente = {
+                    id: msg.audio.id,
+                    nome: 'audio-do-cliente',
+                    legenda: '',
+                    documento: false,
+                    audio: true,
+                  }
                   messageTextBruto = transcricao
                     ? `[ÁUDIO] "${transcricao}"`
                     : '[Cliente enviou um áudio — não consegui entender o conteúdo, confira direto no WhatsApp]'
@@ -867,6 +878,7 @@ Deno.serve(async (req: Request) => {
                   // Foto/documento: baixa agora e grava no bucket privado. Se falhar, a conversa
                   // mostra o aviso e a equipe confere no WhatsApp (nunca perde a mensagem).
                   let textoHistorico = messageText
+                  let audioCaminho: string | null = null
                   if (midiaPendente) {
                     const r = await salvarMidiaPrivada(
                       supabase,
@@ -874,9 +886,15 @@ Deno.serve(async (req: Request) => {
                       midiaPendente.id,
                       midiaPendente.nome,
                       midiaPendente.legenda,
+                      midiaPendente.audio === true,
                     )
-                    if (r.ok) {
+                    if (r.ok && midiaPendente.audio) {
+                      audioCaminho = r.caminho
+                    } else if (r.ok) {
                       textoHistorico = r.marcador
+                    } else if (midiaPendente.audio) {
+                      // Sem a cópia do áudio a conversa segue igual: fica só a transcrição.
+                      console.error(`Áudio do cliente não guardado (lead ${leadId}): ${r.motivo}`)
                     } else {
                       console.error(`Mídia do cliente não salva (lead ${leadId}): ${r.motivo}`)
                       textoHistorico = `${messageText} — não consegui salvar o arquivo (${r.motivo}), confira direto no WhatsApp`
@@ -892,11 +910,25 @@ Deno.serve(async (req: Request) => {
                   // falhava em silêncio, então a mensagem do cliente nunca era
                   // salva (só a resposta da Clara). senderName continua guardado
                   // em leads.nome, que é onde o nome de verdade deve ficar.
-                  const { error: chError } = await supabase.from('conversation_history').insert({
+                  const linhaCliente = {
                     lead_id: leadId,
                     sender: 'client',
                     message_text: textoHistorico,
-                  })
+                  }
+                  let { error: chError } = await supabase
+                    .from('conversation_history')
+                    .insert(
+                      audioCaminho
+                        ? { ...linhaCliente, audio_caminho: audioCaminho }
+                        : linhaCliente,
+                    )
+                  // Coluna audio_caminho ainda não existe (migration não aplicada): grava sem ela.
+                  if (chError && audioCaminho) {
+                    console.error('Insert com audio_caminho falhou, gravando sem:', chError.message)
+                    ;({ error: chError } = await supabase
+                      .from('conversation_history')
+                      .insert(linhaCliente))
+                  }
                   if (chError) {
                     console.error('Erro ao salvar mensagem do cliente:', chError)
                     await supabase

@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
-import { FileText, Image as ImageIcon, Loader2, Download } from 'lucide-react'
+import { Eye, FileText, Image as ImageIcon, Loader2, Download } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useToast } from '@/hooks/use-toast'
 import { getUrlDocumentoLead } from '@/services/leads-documentos'
+import { VisualizadorFotos } from '@/components/admin/leads/VisualizadorFotos'
 import {
   ehImagem,
   rotuloDoTipo,
@@ -12,11 +13,21 @@ import {
 
 // Foto ou documento que o cliente mandou pelo WhatsApp. O link é gerado na hora (expira em 5 min).
 // Documentos só são baixados, nunca abertos no navegador: não há antivírus no caminho.
-export function ArquivoDoLead({ arquivo }: { arquivo: Arquivo }) {
+// 18/12/2026: FOTO abre na tela (visualizador), sem baixar. Quem passa onAbrirImagem (o chat)
+// abre o visualizador com todas as fotos da conversa; sem ele, abre só esta foto.
+export function ArquivoDoLead({
+  arquivo,
+  onAbrirImagem,
+}: {
+  arquivo: Arquivo
+  onAbrirImagem?: () => void
+}) {
   const { toast } = useToast()
   const [previa, setPrevia] = useState<string | null>(null)
   const [abrindo, setAbrindo] = useState(false)
+  const [vendoSozinha, setVendoSozinha] = useState(false)
   const imagem = ehImagem(arquivo.mime)
+  const verFoto = () => (onAbrirImagem ? onAbrirImagem() : setVendoSozinha(true))
 
   useEffect(() => {
     if (!imagem) return
@@ -47,7 +58,13 @@ export function ArquivoDoLead({ arquivo }: { arquivo: Arquivo }) {
   return (
     <div className="flex flex-col gap-2">
       {imagem && previa && (
-        <button type="button" onClick={baixar} className="text-left">
+        <button
+          type="button"
+          onClick={verFoto}
+          className="text-left"
+          title="Ver a foto na tela"
+          aria-label="Ver a foto na tela"
+        >
           <img
             src={previa}
             alt="Imagem enviada pelo cliente"
@@ -70,14 +87,20 @@ export function ArquivoDoLead({ arquivo }: { arquivo: Arquivo }) {
             {arquivo.bytes ? ` · ${tamanhoLegivel(arquivo.bytes)}` : ''}
           </p>
         </div>
-        <Button size="sm" variant="outline" onClick={baixar} disabled={abrindo}>
-          {abrindo ? (
-            <Loader2 className="w-3 h-3 animate-spin" />
-          ) : (
-            <Download className="w-3 h-3 mr-1" />
-          )}
-          {abrindo ? '' : 'Abrir'}
-        </Button>
+        {imagem ? (
+          <Button size="sm" variant="outline" onClick={verFoto}>
+            <Eye className="w-3 h-3 mr-1" /> Ver
+          </Button>
+        ) : (
+          <Button size="sm" variant="outline" onClick={baixar} disabled={abrindo}>
+            {abrindo ? (
+              <Loader2 className="w-3 h-3 animate-spin" />
+            ) : (
+              <Download className="w-3 h-3 mr-1" />
+            )}
+            {abrindo ? '' : 'Abrir'}
+          </Button>
+        )}
       </div>
       {!imagem && (
         <p className="text-[10px] text-muted-foreground">
@@ -86,6 +109,21 @@ export function ArquivoDoLead({ arquivo }: { arquivo: Arquivo }) {
       )}
       {arquivo.legenda && (
         <p className="text-sm text-foreground whitespace-pre-wrap">{arquivo.legenda}</p>
+      )}
+      {vendoSozinha && (
+        <VisualizadorFotos
+          fotos={[
+            {
+              tipo: 'privada',
+              caminho: arquivo.caminho,
+              nome: arquivo.nome,
+              legenda: arquivo.legenda,
+            },
+          ]}
+          indice={0}
+          onIndice={() => {}}
+          onFechar={() => setVendoSozinha(false)}
+        />
       )}
     </div>
   )
