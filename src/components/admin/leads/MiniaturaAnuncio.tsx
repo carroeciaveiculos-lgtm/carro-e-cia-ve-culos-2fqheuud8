@@ -12,12 +12,15 @@ export function MiniaturaAnuncio({
   texto,
   video,
   className,
+  rotulo = 'Anúncio que o cliente clicou',
 }: {
   imagem: string
   titulo?: string | null
   texto?: string | null
   video?: string | null
   className?: string
+  // Texto do título da janela e da imagem (18/12/2026: reaproveitada no Monitoramento de Campanhas)
+  rotulo?: string
 }) {
   const [aberto, setAberto] = useState(false)
 
@@ -26,28 +29,23 @@ export function MiniaturaAnuncio({
       <button
         type="button"
         onClick={() => setAberto(true)}
-        title="Ver o anúncio que o cliente clicou"
+        title={`Ver: ${rotulo.toLowerCase()}`}
         className={cn(
           'shrink-0 rounded-md border overflow-hidden focus:outline-none focus:ring-2 focus:ring-indigo-400',
           className ?? 'h-12 w-12',
         )}
       >
-        <img
-          src={imagem}
-          alt="Anúncio que o cliente clicou"
-          className="h-full w-full object-cover"
-          loading="lazy"
-        />
+        <img src={imagem} alt={rotulo} className="h-full w-full object-cover" loading="lazy" />
       </button>
 
       <Dialog open={aberto} onOpenChange={setAberto}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle>Anúncio que o cliente clicou</DialogTitle>
+            <DialogTitle>{rotulo}</DialogTitle>
           </DialogHeader>
           <img
             src={imagem}
-            alt="Anúncio que o cliente clicou"
+            alt={rotulo}
             className="w-full max-h-[60vh] object-contain rounded-md border bg-muted"
           />
           {titulo && <p className="font-medium text-sm">{titulo}</p>}

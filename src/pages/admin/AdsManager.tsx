@@ -1,8 +1,9 @@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { Activity, MessageSquare, Megaphone, FileText } from 'lucide-react'
+import { Activity, MessageSquare, Megaphone, FileText, BarChart3 } from 'lucide-react'
 import { AdsAgentChat } from '@/components/admin/ads/AdsAgentChat'
 import { AdsDashboard } from '@/components/admin/ads/AdsDashboard'
 import { AdCopyGenerator } from '@/components/admin/ads/AdCopyGenerator'
+import { MonitoramentoCampanhas } from '@/components/admin/ads/MonitoramentoCampanhas'
 
 export default function AdsManager() {
   return (
@@ -42,6 +43,12 @@ export default function AdsManager() {
           >
             <FileText className="w-4 h-4 mr-2" /> Criador de Anúncios
           </TabsTrigger>
+          <TabsTrigger
+            value="monitoramento"
+            className="py-2.5 px-4 data-[state=active]:bg-blue-50 data-[state=active]:text-blue-700"
+          >
+            <BarChart3 className="w-4 h-4 mr-2" /> Monitoramento
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="agent">
@@ -55,6 +62,9 @@ export default function AdsManager() {
         </TabsContent>
         <TabsContent value="copy">
           <AdCopyGenerator />
+        </TabsContent>
+        <TabsContent value="monitoramento">
+          <MonitoramentoCampanhas />
         </TabsContent>
       </Tabs>
     </div>

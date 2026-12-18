@@ -1,0 +1,563 @@
+import { useEffect, useMemo, useState } from 'react'
+import { Award, Info, Printer, RefreshCw, TrendingDown, Users } from 'lucide-react'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
+import { Skeleton } from '@/components/ui/skeleton'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { MiniaturaAnuncio } from '@/components/admin/leads/MiniaturaAnuncio'
+import { MonitoramentoImpressao } from '@/components/admin/ads/MonitoramentoImpressao'
+import {
+  getCriativosAds,
+  getDesempenhoAds,
+  getLeadsPorAnuncio,
+  getPublicoAds,
+  getUltimaColetaAds,
+  type CriativoAds,
+  type DesempenhoDiario,
+  type PublicoDiario,
+} from '@/services/ads-monitoramento'
+import {
+  EXPLICA_ETIQUETA,
+  ROTULO_ETIQUETA,
+  ROTULO_FORMATO,
+  inteiro,
+  moeda,
+  montarResumoCopy,
+  pct,
+  somarPorAnuncio,
+  somarPorFormato,
+  somarPublico,
+  type Etiqueta,
+  type Formato,
+  type LinhaGrupo,
+} from '@/lib/ads-monitoramento'
+
+// Aba Anúncios > Monitoramento (18/12/2026, Fase 2 do plano aprovado pela Dryka). Mostra qual
+// anúncio, formato e público da Meta mais gera CONVERSA INICIADA no WhatsApp, com filtros e
+// relatório para impressão para a copywriter (Adriana). Os números vêm da coleta diária
+// (function ads-monitoramento-sync); aqui só se lê. Nenhum dado de cliente aparece na tela.
+
+const FUSO = 'America/Sao_Paulo'
+const hojeBR = () => new Intl.DateTimeFormat('en-CA', { timeZone: FUSO }).format(new Date())
+const diasAtras = (dias: number) =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: FUSO }).format(
+    new Date(Date.now() - dias * 24 * 60 * 60 * 1000),
+  )
+const formatarDia = (iso: string) => iso.split('-').reverse().join('/')
+
+const PERIODOS: Record<string, string> = {
+  '7': 'Últimos 7 dias',
+  '14': 'Últimos 14 dias',
+  '30': 'Últimos 30 dias',
+  '90': 'Últimos 90 dias',
+}
+
+const COR_ETIQUETA: Record<Etiqueta, string> = {
+  vencedor: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+  em_teste: 'bg-slate-100 text-slate-700 border-slate-200',
+  pouca_entrega: 'bg-amber-50 text-amber-800 border-amber-200',
+  sem_conversa: 'bg-red-50 text-red-700 border-red-200',
+}
+
+function TabelaGrupo({
+  titulo,
+  descricao,
+  linhas,
+}: {
+  titulo: string
+  descricao: string
+  linhas: LinhaGrupo[]
+}) {
+  return (
+    <Card>
+      <CardHeader className="pb-2">
+        <CardTitle className="text-base">{titulo}</CardTitle>
+        <CardDescription>{descricao}</CardDescription>
+      </CardHeader>
+      <CardContent className="overflow-x-auto">
+        {linhas.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Sem dados no período.</p>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Grupo</TableHead>
+                <TableHead className="text-right">Gasto</TableHead>
+                <TableHead className="text-right">% do gasto</TableHead>
+                <TableHead className="text-right">Conversas</TableHead>
+                <TableHead className="text-right">% das conversas</TableHead>
+                <TableHead className="text-right">Custo/conversa</TableHead>
+                <TableHead className="text-right">CTR</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {linhas.map((l) => (
+                <TableRow key={l.chave}>
+                  <TableCell className="font-medium">{l.rotulo}</TableCell>
+                  <TableCell className="text-right">{moeda(l.gasto)}</TableCell>
+                  <TableCell className="text-right">{pct(l.pctGasto, 0)}</TableCell>
+                  <TableCell className="text-right">{inteiro(l.conversas)}</TableCell>
+                  <TableCell className="text-right">{pct(l.pctConversas, 0)}</TableCell>
+                  <TableCell className="text-right">{moeda(l.custoConversa)}</TableCell>
+                  <TableCell className="text-right">{pct(l.ctr, 2)}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </CardContent>
+    </Card>
+  )
+}
+
+export function MonitoramentoCampanhas() {
+  const [periodo, setPeriodo] = useState('30')
+  const [formato, setFormato] = useState<'todos' | Formato>('todos')
+  const [campanha, setCampanha] = useState('todas')
+  const [carregando, setCarregando] = useState(true)
+  const [erro, setErro] = useState<string | null>(null)
+  const [criativos, setCriativos] = useState<CriativoAds[]>([])
+  const [desempenho, setDesempenho] = useState<DesempenhoDiario[]>([])
+  const [publico, setPublico] = useState<PublicoDiario[]>([])
+  const [leads, setLeads] = useState<Record<string, number>>({})
+  const [ultimaColeta, setUltimaColeta] = useState<string | null>(null)
+  const [previa, setPrevia] = useState(false)
+  const [impressoEm, setImpressoEm] = useState(new Date())
+  const [recarregar, setRecarregar] = useState(0)
+
+  const ate = hojeBR()
+  const desde = diasAtras(Number(periodo) - 1)
+
+  useEffect(() => {
+    let vivo = true
+    const carregar = async () => {
+      setCarregando(true)
+      setErro(null)
+      const [c, d, p, u] = await Promise.all([
+        getCriativosAds(),
+        getDesempenhoAds(desde, ate),
+        getPublicoAds(desde, ate),
+        getUltimaColetaAds(),
+      ])
+      if (!vivo) return
+      if (c.error || d.error || p.error) {
+        setErro('Não foi possível carregar os números dos anúncios. Tente de novo em instantes.')
+        setCarregando(false)
+        return
+      }
+      const ids = [...new Set((d.data ?? []).map((x) => x.anuncio_id))]
+      const fim = new Date(new Date(`${ate}T00:00:00-03:00`).getTime() + 24 * 60 * 60 * 1000)
+      const l = await getLeadsPorAnuncio(
+        ids,
+        new Date(`${desde}T00:00:00-03:00`).toISOString(),
+        fim.toISOString(),
+      )
+      if (!vivo) return
+      setCriativos(c.data ?? [])
+      setDesempenho(d.data ?? [])
+      setPublico(p.data ?? [])
+      setLeads(l.data ?? {})
+      setUltimaColeta(u.data)
+      setCarregando(false)
+    }
+    carregar()
+    return () => {
+      vivo = false
+    }
+  }, [desde, ate, recarregar])
+
+  const campanhas = useMemo(() => {
+    const mapa = new Map<string, string>()
+    for (const c of criativos)
+      if (c.campanha_id) mapa.set(c.campanha_id, c.campanha_nome || c.campanha_id)
+    return [...mapa.entries()].sort((a, b) => a[1].localeCompare(b[1]))
+  }, [criativos])
+
+  const dados = useMemo(() => {
+    const geral = somarPorAnuncio(desempenho, criativos, leads)
+    const linhas = geral.linhas.filter(
+      (l) =>
+        (formato === 'todos' || l.formato === formato) &&
+        (campanha === 'todas' || l.campanha_id === campanha),
+    )
+    const idsFiltrados = new Set(linhas.map((l) => l.anuncio_id))
+    const filtrado = somarPorAnuncio(
+      desempenho.filter((d) => idsFiltrados.has(d.anuncio_id)),
+      criativos,
+      leads,
+    )
+    // As etiquetas comparam com a conta inteira do período, não só com o filtro.
+    const etiquetaGeral = new Map(geral.linhas.map((l) => [l.anuncio_id, l.etiqueta]))
+    for (const l of filtrado.linhas) l.etiqueta = etiquetaGeral.get(l.anuncio_id) ?? l.etiqueta
+    const formatos = somarPorFormato(filtrado.linhas)
+    // Público é da conta inteira (a Meta não cruza idade/posição por anúncio nesta coleta).
+    const idadeSexo = somarPublico(publico, 'idade_sexo')
+    const posicoes = somarPublico(publico, 'posicionamento')
+    const resumo = montarResumoCopy(filtrado.linhas, formatos, idadeSexo, posicoes, filtrado.totais)
+    return {
+      linhas: filtrado.linhas,
+      totais: filtrado.totais,
+      formatos,
+      idadeSexo,
+      posicoes,
+      resumo,
+    }
+  }, [desempenho, criativos, leads, publico, formato, campanha])
+
+  const textoFiltros = `Período: ${formatarDia(desde)} a ${formatarDia(ate)} · Formato: ${
+    formato === 'todos' ? 'Todos' : ROTULO_FORMATO[formato]
+  } · Campanha: ${
+    campanha === 'todas' ? 'Todas' : (campanhas.find(([id]) => id === campanha)?.[1] ?? campanha)
+  }`
+
+  const abrirPrevia = () => {
+    setImpressoEm(new Date())
+    setPrevia(true)
+  }
+  const imprimir = () => {
+    setImpressoEm(new Date())
+    setTimeout(() => window.print(), 100)
+  }
+
+  useEffect(() => {
+    if (!previa) return
+    const fechar = (e: KeyboardEvent) => e.key === 'Escape' && setPrevia(false)
+    window.addEventListener('keydown', fechar)
+    return () => window.removeEventListener('keydown', fechar)
+  }, [previa])
+
+  const { linhas, totais, formatos, idadeSexo, posicoes, resumo } = dados
+  const semDados = !carregando && !erro && desempenho.length === 0
+
+  return (
+    <div className="space-y-6">
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-lg">Monitoramento de Campanhas (Meta)</CardTitle>
+          <CardDescription>
+            O que gera mais <strong>conversa iniciada no WhatsApp</strong>: anúncio, formato e
+            público. Os números são copiados da Meta uma vez por dia, de manhã cedo.
+            {ultimaColeta && (
+              <>
+                {' '}
+                Última coleta:{' '}
+                {new Date(ultimaColeta).toLocaleString('pt-BR', {
+                  timeZone: FUSO,
+                  dateStyle: 'short',
+                  timeStyle: 'short',
+                })}
+                .
+              </>
+            )}
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-wrap items-end gap-3">
+          <div className="space-y-1">
+            <span className="text-xs text-muted-foreground">Período</span>
+            <Select value={periodo} onValueChange={setPeriodo}>
+              <SelectTrigger className="w-44">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {Object.entries(PERIODOS).map(([v, r]) => (
+                  <SelectItem key={v} value={v}>
+                    {r}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1">
+            <span className="text-xs text-muted-foreground">Formato</span>
+            <Select value={formato} onValueChange={(v) => setFormato(v as 'todos' | Formato)}>
+              <SelectTrigger className="w-40">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="todos">Todos</SelectItem>
+                {(Object.keys(ROTULO_FORMATO) as Formato[]).map((f) => (
+                  <SelectItem key={f} value={f}>
+                    {ROTULO_FORMATO[f]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1">
+            <span className="text-xs text-muted-foreground">Campanha</span>
+            <Select value={campanha} onValueChange={setCampanha}>
+              <SelectTrigger className="w-64">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="todas">Todas</SelectItem>
+                {campanhas.map(([id, nome]) => (
+                  <SelectItem key={id} value={id}>
+                    {nome}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="flex gap-2 ml-auto">
+            <Button
+              variant="outline"
+              onClick={() => setRecarregar((x) => x + 1)}
+              disabled={carregando}
+            >
+              <RefreshCw className="w-4 h-4 mr-2" /> Atualizar tela
+            </Button>
+            <Button onClick={abrirPrevia} disabled={carregando || semDados}>
+              <Printer className="w-4 h-4 mr-2" /> Imprimir relatório
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      {erro && <p className="text-sm text-red-600">{erro}</p>}
+
+      {carregando ? (
+        <div className="grid gap-4 md:grid-cols-4">
+          {[0, 1, 2, 3].map((i) => (
+            <Skeleton key={i} className="h-24" />
+          ))}
+        </div>
+      ) : semDados ? (
+        <Card>
+          <CardContent className="py-10 text-center text-sm text-muted-foreground">
+            Ainda não há números coletados para este período. A coleta roda uma vez por dia; depois
+            da primeira rodada os anúncios aparecem aqui.
+          </CardContent>
+        </Card>
+      ) : (
+        !erro && (
+          <>
+            <div className="grid gap-4 grid-cols-2 md:grid-cols-5">
+              {[
+                ['Gasto', moeda(totais.gasto)],
+                ['Conversas iniciadas', inteiro(totais.conversas)],
+                ['Custo por conversa', moeda(totais.custoConversa)],
+                ['CTR (cliques no link)', pct(totais.ctr, 2)],
+                ['Leads no CRM', inteiro(totais.leads)],
+              ].map(([rotulo, valor]) => (
+                <Card key={rotulo}>
+                  <CardContent className="pt-5">
+                    <p className="text-xs text-muted-foreground">{rotulo}</p>
+                    <p className="text-2xl font-semibold">{valor}</p>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+
+            <Card className="border-indigo-200">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-base flex items-center gap-2">
+                  <Award className="w-4 h-4 text-indigo-600" /> Resumo para a copywriter
+                </CardTitle>
+                <CardDescription>
+                  Tirado só dos números do período, por regra fixa (sem opinião de IA).
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3 text-sm">
+                {resumo.amostraPequena && (
+                  <p className="flex items-start gap-2 rounded-md bg-amber-50 p-2 text-amber-900">
+                    <Info className="w-4 h-4 mt-0.5 shrink-0" />
+                    Amostra pequena ({inteiro(totais.conversas)} conversas): trate como pista, não
+                    como regra.
+                  </p>
+                )}
+                <div>
+                  <p className="font-medium">
+                    Seguir como padrão (menor custo por conversa, 3 conversas ou mais):
+                  </p>
+                  {resumo.melhores.length === 0 ? (
+                    <p className="text-muted-foreground">
+                      Nenhum anúncio com 3 conversas ou mais ainda.
+                    </p>
+                  ) : (
+                    <ul className="list-disc pl-5">
+                      {resumo.melhores.map((l) => (
+                        <li key={l.anuncio_id}>
+                          {l.nome} ({ROTULO_FORMATO[l.formato]}): {inteiro(l.conversas)} conversas a{' '}
+                          {moeda(l.custoConversa)} cada
+                          {l.titulo ? `. Título: "${l.titulo}"` : ''}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+                <div>
+                  <p className="font-medium flex items-center gap-1">
+                    <TrendingDown className="w-4 h-4 text-red-600" /> Rever ou evitar:
+                  </p>
+                  {resumo.piores.length === 0 ? (
+                    <p className="text-muted-foreground">Nada a apontar no período.</p>
+                  ) : (
+                    <ul className="list-disc pl-5">
+                      {resumo.piores.map((l) => (
+                        <li key={l.anuncio_id}>
+                          {l.nome} ({ROTULO_FORMATO[l.formato]}): {moeda(l.gasto)} gastos,{' '}
+                          {l.conversas === 0
+                            ? 'nenhuma conversa'
+                            : `${inteiro(l.conversas)} conversas a ${moeda(l.custoConversa)} cada`}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+                <ul className="list-disc pl-5">
+                  <li>
+                    Formato com menor custo por conversa:{' '}
+                    {resumo.melhorFormato
+                      ? `${resumo.melhorFormato.rotulo} (${moeda(resumo.melhorFormato.custoConversa)} por conversa)`
+                      : 'ainda sem conversas suficientes'}
+                  </li>
+                  <li>
+                    Público que mais conversou:{' '}
+                    {resumo.publicoTop
+                      ? `${resumo.publicoTop.rotulo}, ${pct(resumo.publicoTop.pctConversas, 0)} das conversas com ${pct(resumo.publicoTop.pctGasto, 0)} do gasto`
+                      : 'sem dados'}
+                  </li>
+                  <li>
+                    Posicionamento com menor custo por conversa:{' '}
+                    {resumo.posicaoTop
+                      ? `${resumo.posicaoTop.rotulo} (${moeda(resumo.posicaoTop.custoConversa)} por conversa)`
+                      : 'ainda sem conversas suficientes'}
+                  </li>
+                </ul>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-base">Ranking dos anúncios</CardTitle>
+                <CardDescription>
+                  Ordenado por conversas iniciadas. Toque na imagem para ampliar. "Leads no CRM"
+                  conta os leads que você tem permissão de ver.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Anúncio</TableHead>
+                      <TableHead>Situação</TableHead>
+                      <TableHead className="text-right">Gasto</TableHead>
+                      <TableHead className="text-right">Impressões</TableHead>
+                      <TableHead className="text-right">Cliques</TableHead>
+                      <TableHead className="text-right">CTR</TableHead>
+                      <TableHead className="text-right">Conversas</TableHead>
+                      <TableHead className="text-right">Custo/conversa</TableHead>
+                      <TableHead className="text-right">Leads CRM</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {linhas.map((l) => (
+                      <TableRow key={l.anuncio_id}>
+                        <TableCell>
+                          <div className="flex items-center gap-3 min-w-[260px]">
+                            {l.imagem_url ? (
+                              <MiniaturaAnuncio
+                                imagem={l.imagem_url}
+                                titulo={l.titulo}
+                                texto={l.texto}
+                                rotulo="Criativo do anúncio"
+                              />
+                            ) : (
+                              <div className="h-12 w-12 shrink-0 rounded-md border bg-muted" />
+                            )}
+                            <div>
+                              <p className="font-medium leading-tight">{l.nome}</p>
+                              <p className="text-xs text-muted-foreground">
+                                {ROTULO_FORMATO[l.formato]}
+                                {l.campanha_nome ? ` · ${l.campanha_nome}` : ''}
+                              </p>
+                            </div>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Badge variant="outline" className={COR_ETIQUETA[l.etiqueta]}>
+                                {ROTULO_ETIQUETA[l.etiqueta]}
+                              </Badge>
+                            </TooltipTrigger>
+                            <TooltipContent className="max-w-xs">
+                              {EXPLICA_ETIQUETA[l.etiqueta]}
+                            </TooltipContent>
+                          </Tooltip>
+                        </TableCell>
+                        <TableCell className="text-right">{moeda(l.gasto)}</TableCell>
+                        <TableCell className="text-right">{inteiro(l.impressoes)}</TableCell>
+                        <TableCell className="text-right">{inteiro(l.cliques)}</TableCell>
+                        <TableCell className="text-right">{pct(l.ctr, 2)}</TableCell>
+                        <TableCell className="text-right font-semibold">
+                          {inteiro(l.conversas)}
+                        </TableCell>
+                        <TableCell className="text-right">{moeda(l.custoConversa)}</TableCell>
+                        <TableCell className="text-right">{inteiro(l.leads)}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
+
+            <TabelaGrupo
+              titulo="Por formato"
+              descricao="Imagem, carrossel e vídeo lado a lado, com os filtros acima."
+              linhas={formatos}
+            />
+            <div className="grid gap-6 lg:grid-cols-2">
+              <TabelaGrupo
+                titulo="Público: sexo e idade"
+                descricao="Conta inteira no período (não muda com os filtros de formato e campanha)."
+                linhas={idadeSexo}
+              />
+              <TabelaGrupo
+                titulo="Onde o anúncio apareceu"
+                descricao="Conta inteira no período (não muda com os filtros de formato e campanha)."
+                linhas={posicoes}
+              />
+            </div>
+            <p className="flex items-start gap-2 text-xs text-muted-foreground">
+              <Users className="w-4 h-4 shrink-0" />A Meta não informa renda nem "classe social" do
+              público: não dá para medir classe por aqui. Os números de público são agregados pela
+              própria Meta, sem identificar pessoas.
+            </p>
+          </>
+        )
+      )}
+
+      <MonitoramentoImpressao
+        previa={previa}
+        onFechar={() => setPrevia(false)}
+        onImprimir={imprimir}
+        impressoEm={impressoEm}
+        filtros={textoFiltros}
+        linhas={linhas}
+        totais={totais}
+        formatos={formatos}
+        idadeSexo={idadeSexo}
+        posicoes={posicoes}
+        resumo={resumo}
+      />
+    </div>
+  )
+}
