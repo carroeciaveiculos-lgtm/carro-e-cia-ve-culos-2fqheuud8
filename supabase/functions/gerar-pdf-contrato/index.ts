@@ -2,6 +2,7 @@ import 'jsr:@supabase/functions-js/edge-runtime.d.ts'
 import { corsHeaders } from '../_shared/cors.ts'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { gerarPdfDocumento } from '../_shared/pdf-generator.ts'
+import { gerarPdfTermo } from './pdf-termos.ts'
 
 interface RequestBody {
   veiculo_id?: string
@@ -10,22 +11,65 @@ interface RequestBody {
   proprietario_email?: string
   proprietario_cpf?: string
   proprietario_telefone?: string
+  proprietario_rg?: string
+  proprietario_endereco?: string
   contrato_id?: string
   numero_contrato?: string
+  // Campos preenchidos na tela para os termos de entrada/entrega (check-list etc.).
+  campos?: Record<string, unknown>
+}
+
+// Só estes campos livres entram no documento (o resto do body é ignorado).
+const CAMPOS_PERMITIDOS = [
+  'km_atual',
+  'nivel_combustivel',
+  'checklist',
+  'avarias',
+  'itens_entregues',
+  'observacoes',
+  'motivo_entrega',
+] as const
+
+const TERMOS = ['termo_entrada', 'termo_entrega']
+
+const REPRESENTANTE_LGA = 'Luiz Fernando Rodrigues de Araújo, sócio administrador'
+
+function limparCampos(campos: Record<string, unknown> | undefined): Record<string, string> {
+  const out: Record<string, string> = {}
+  if (!campos || typeof campos !== 'object') return out
+  for (const k of CAMPOS_PERMITIDOS) {
+    const v = campos[k]
+    if (typeof v === 'string' && v.trim()) out[k] = v.trim().slice(0, 4000)
+  }
+  return out
+}
+
+function montarEndereco(v: Record<string, any>): string {
+  const rua = [v.proprietario_logradouro, v.proprietario_numero].filter(Boolean).join(', ')
+  const partes = [
+    rua,
+    v.proprietario_complemento,
+    v.proprietario_bairro,
+    [v.proprietario_cidade, v.proprietario_estado].filter(Boolean).join('/'),
+    v.proprietario_cep ? `CEP ${v.proprietario_cep}` : '',
+  ].filter((p) => p && String(p).trim())
+  return partes.join(', ')
+}
+
+function dataHoraBrasilia(): string {
+  return new Date().toLocaleString('pt-BR', {
+    timeZone: 'America/Sao_Paulo',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
 }
 
 function formatCurrency(value: number | null | undefined): string {
   if (!value || isNaN(value)) return 'R$ 0,00'
   return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value)
-}
-
-function formatDate(dateStr: string | null | undefined): string {
-  if (!dateStr) return new Date().toLocaleDateString('pt-BR')
-  try {
-    return new Date(dateStr).toLocaleDateString('pt-BR')
-  } catch {
-    return dateStr
-  }
 }
 
 function replaceMarkers(content: string, data: Record<string, string>): string {
@@ -38,7 +82,8 @@ const DOC_NAMES: Record<string, string> = {
   consignacao: 'Contrato de Consignação',
   compra: 'Contrato de Compra',
   venda: 'Contrato de Venda',
-  termo_entrega: 'Termo de Entrega',
+  termo_entrega: 'Termo de Entrega do Veículo',
+  termo_entrada: 'Termo de Entrada e Check-list do Veículo',
 }
 
 // Reescrito em 18/08/2026 — achado durante a Documentação de API: a versão
@@ -114,6 +159,16 @@ Deno.serve(async (req: Request) => {
         proprietario_cpf: body.proprietario_cpf || veiculo.proprietario_cpf || '',
         proprietario_email: body.proprietario_email || veiculo.proprietario_email || '',
         proprietario_telefone: body.proprietario_telefone || veiculo.proprietario_telefone || '',
+        proprietario_rg:
+          typeof body.proprietario_rg === 'string'
+            ? body.proprietario_rg.slice(0, 40)
+            : veiculo.proprietario_rg || '',
+        proprietario_estado_civil: veiculo.proprietario_estado_civil || '',
+        proprietario_endereco:
+          typeof body.proprietario_endereco === 'string'
+            ? body.proprietario_endereco.slice(0, 300)
+            : montarEndereco(veiculo),
+        versao: veiculo.versao || '',
         veiculo_modelo: veiculo.modelo || '',
         veiculo_id: veiculo.id || '',
         marca: veiculo.marca || '',
@@ -127,7 +182,7 @@ Deno.serve(async (req: Request) => {
         combustivel: veiculo.combustivel || '',
         cambio: veiculo.cambio || '',
         quilometragem: veiculo.quilometragem ? veiculo.quilometragem.toLocaleString('pt-BR') : '0',
-        data_entrega: formatDate(new Date().toISOString()),
+        data_entrega: new Date().toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' }),
       }
     } else {
       vehicleData = {
@@ -135,7 +190,7 @@ Deno.serve(async (req: Request) => {
         proprietario_cpf: body.proprietario_cpf || '',
         proprietario_email: body.proprietario_email || '',
         proprietario_telefone: body.proprietario_telefone || '',
-        data_entrega: formatDate(new Date().toISOString()),
+        data_entrega: new Date().toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' }),
       }
     }
 
@@ -155,9 +210,6 @@ Deno.serve(async (req: Request) => {
       templateContent = `${docName}\n\nProprietário: {{proprietario_nome}}\nCPF: {{proprietario_cpf}}\n\nVeículo: {{marca}} {{veiculo_modelo}}\nPlaca: {{placa}}\nAno: {{ano_fabricacao}}/{{ano_modelo}}\nValor: {{preco_venda}}`
     }
 
-    const renderedContent = replaceMarkers(templateContent, vehicleData)
-    const pdfBytes = gerarPdfDocumento(docName, renderedContent)
-
     // Número do contrato: usa o informado, ou o de um contrato existente
     // (regeneração), ou gera um novo sequencial simples.
     let numeroContrato = body.numero_contrato
@@ -175,6 +227,43 @@ Deno.serve(async (req: Request) => {
         .select('*', { count: 'exact', head: true })
       numeroContrato = `CTR-${(count || 0) + 1}`
     }
+
+    // Termos: nome, CPF, RG e endereço vêm da tela (já preenchidos com o dono
+    // do carro do estoque). Na entrega por venda a equipe troca pelos dados do
+    // comprador; por isso RG e endereço enviados pela tela valem mais que os
+    // do cadastro, mesmo vazios.
+    const isTermo = TERMOS.includes(docType)
+    const campos = limparCampos(body.campos)
+    if (isTermo && !body.veiculo_id) {
+      return new Response(
+        JSON.stringify({ error: 'Escolha o veículo do estoque para gerar o termo.' }),
+        { status: 400, headers: { 'Content-Type': 'application/json', ...corsHeaders } },
+      )
+    }
+    const dadosDocumento: Record<string, string> = {
+      ...vehicleData,
+      numero_documento: numeroContrato,
+      data_hora: dataHoraBrasilia(),
+      representante_loja: REPRESENTANTE_LGA,
+      km_atual: vehicleData.quilometragem || '',
+      nivel_combustivel: 'não informado',
+      checklist: 'não preenchido',
+      avarias: 'nenhuma anotada',
+      itens_entregues: 'não informado',
+      observacoes: '-',
+      motivo_entrega: 'não informado',
+      ...campos,
+    }
+
+    const renderedContent = replaceMarkers(templateContent, dadosDocumento)
+    const pdfBytes = isTermo
+      ? gerarPdfTermo(
+          docName,
+          renderedContent,
+          docType === 'termo_entrada' ? 'Proprietário (consignante)' : 'Recebedor',
+          'LGA Comércio de Veículos (Carro e Cia)',
+        )
+      : gerarPdfDocumento(docName, renderedContent)
 
     const filePath = `contratos/pdf/${docType}_${numeroContrato}_${Date.now()}.pdf`
     const { error: uploadError } = await supabase.storage
