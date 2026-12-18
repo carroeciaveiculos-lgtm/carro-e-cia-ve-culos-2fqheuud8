@@ -157,6 +157,34 @@ export default function DocumentTemplatesPage() {
     }
   }
 
+  // Modo ensaio: PDF do termo com dados fictícios fixos, sem gravar nada no sistema.
+  const [gerandoEnsaio, setGerandoEnsaio] = useState(false)
+  const handleEnsaio = async () => {
+    setGerandoEnsaio(true)
+    try {
+      const { data, error } = await supabase.functions.invoke('gerar-pdf-contrato', {
+        body: {
+          document_type: gerarDocType,
+          ensaio: true,
+          campos: montarCamposChecklist(checklist),
+        },
+      })
+      if (error) throw new Error(error.message)
+      if (!data?.success || !data?.pdf_base64) throw new Error(data?.error || 'Falha no ensaio')
+      const bin = atob(data.pdf_base64)
+      const bytes = new Uint8Array(bin.length)
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
+      const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }))
+      window.open(url, '_blank')
+      setTimeout(() => URL.revokeObjectURL(url), 60_000)
+      toast.success('Exemplo gerado com dados fictícios (nada foi salvo)')
+    } catch (err: any) {
+      toast.error(`Erro ao gerar exemplo: ${err.message}`)
+    } finally {
+      setGerandoEnsaio(false)
+    }
+  }
+
   const load = useCallback(async () => {
     setLoading(true)
     try {
@@ -330,6 +358,13 @@ export default function DocumentTemplatesPage() {
             )}
             Gerar Documento
           </Button>
+
+          {isTermo && (
+            <Button variant="outline" onClick={handleEnsaio} disabled={gerandoEnsaio}>
+              {gerandoEnsaio ? <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" /> : null}
+              Ver exemplo (dados fictícios, nada é salvo)
+            </Button>
+          )}
 
           {documentoGerado && (
             <div className="flex flex-col sm:flex-row gap-2 items-start sm:items-center justify-between p-3 bg-slate-50 border border-slate-200 rounded-lg mt-2">
