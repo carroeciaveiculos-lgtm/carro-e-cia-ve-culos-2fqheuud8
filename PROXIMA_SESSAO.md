@@ -4,11 +4,11 @@ Atualizado em: 12/12/2026
 Substitui: 11/12/2026
 Referência do `main` ao fechar a sessão de 12/12: `d5b0d18` (merge do PR #133; o PR de memória desta sessão vem depois). Conferir contra `git log --oneline -1` antes de confiar.
 
-## 18/12/2026 — fotos HEIC (iPhone) no cadastro do estoque (branch `claude/project-thread-itwgub`, PR aguarda o sim da Dryka)
+## 18/12/2026 — fotos HEIC (iPhone) no cadastro do estoque (branch `claude/project-thread-itwgub`, PR #199 MESCLADO em 18/12)
 - Causa verificada: o Compass (placa no pedido dela) tinha 20 fotos `.HEIC` vindas do Sync Drive; `sync-google-drive` copia o arquivo como está e Chrome/Edge/Android não mostram HEIC (só Safari 17+). Era o único veículo com HEIC.
 - Correção: o painel converte HEIC → JPG no navegador (`src/lib/fotos-heic.ts`, mesmo conversor do chat). Roda sozinho ao abrir o cadastro e depois do Sync Drive; troca o endereço na mesma posição; HEIC original fica no R2. Botões "Fotos" e "Upload em Lote" aceitam HEIC e convertem antes de subir. `sync-google-drive` passa a reconhecer `IMG_x.jpg` como a mesma foto de `IMG_x.HEIC` (não baixa de novo). `config.toml` ganhou `sync-google-drive` com `verify_jwt = false` (igual a produção).
 - Testado: lint + build; conversão no Chromium com backend falso (HEIC 4032x3024 → JPG, endereço trocado); dedup com bun. NÃO testado com login real. As 20 fotos do Compass só convertem quando alguém abrir o cadastro dele depois do deploy.
-- Pendente com o sim dela: merge do PR; aplicar a migration do artigo `20261218013000_ajuda_fotos_heic_estoque.sql`.
+- Feito com o sim dela: merge do PR #199 (deploys verdes); migration do artigo APLICADA em 18/12 (versão real `20261218100451`, arquivo renomeado).
 
 ## 16/12/2026 — funções do menu como no Skalo (branch `claude/project-thread-er4dcz`, aguarda o sim da Dryka)
 - Levantamento: 24 itens do menu levam a telas reais; 54/54 funções chamadas pelo painel publicadas. Faltavam: Iniciar nova conversa, Importar, follow-up sem aviso, Autonomia (5 "Não implementado"), Parar/Liberar IA, rodízio, resgate 12 h, canais 16x33, busca na conversa.
