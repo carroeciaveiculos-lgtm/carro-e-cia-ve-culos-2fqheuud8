@@ -146,14 +146,28 @@ jobs:
           mkdir -p "$D"
           # Esconde do log a senha que está dentro do endereço (o GitHub só
           # esconde o segredo inteiro, não pedaços dele).
-          pw=$(python3 -c 'import sys,urllib.parse as u; p=u.urlsplit(sys.argv[1]).password or ""; print(p); print(u.unquote(p))' "$SUPABASE_DB_URL")
+          # Reescreve o endereço num formato que o Supabase CLI aceita: tira
+          # espaço/quebra de linha das pontas e codifica TODO caractere especial
+          # da senha (ela pode vir com ou sem os códigos %40, %23...).
+          DB_URL=$(python3 - "$SUPABASE_DB_URL" <<'PY'
+          import sys, urllib.parse as u
+          v = sys.argv[1].strip()
+          esquema, resto = v.split('://', 1)
+          info, host = resto.rsplit('@', 1)
+          usuario, senha = info.split(':', 1)
+          senha = u.unquote(senha)
+          print(f"{esquema}://{u.quote(u.unquote(usuario), safe='')}:{u.quote(senha, safe='')}@{host.strip()}")
+          PY
+          )
+          echo "::add-mask::$DB_URL"
+          pw=$(python3 -c 'import sys,urllib.parse as u; p=u.urlsplit(sys.argv[1]).password or ""; print(p); print(u.unquote(p))' "$DB_URL")
           while IFS= read -r linha; do [ -n "$linha" ] && echo "::add-mask::$linha"; done <<< "$pw"
           LOG="$RUNNER_TEMP/dump.log"
           # Em falha mostra só as últimas linhas do erro, sem o endereço do banco.
           erro_dump() {
             # Resumo do erro na anotação (lida pelo Claude pela API), sem endereço
             # nem senha do banco.
-            resumo=$(python3 - "$LOG" "$SUPABASE_DB_URL" <<'PY'
+            resumo=$(python3 - "$LOG" "$DB_URL" <<'PY'
           import re, sys, urllib.parse as u
           txt = open(sys.argv[1], errors='replace').read()
           url = sys.argv[2]
@@ -170,9 +184,9 @@ jobs:
             exit 1
           }
           # Método oficial (supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore).
-          supabase db dump --remote="$SUPABASE_DB_URL" -f "$D/roles.sql" --role-only > "$LOG" 2>&1 || erro_dump 'Falha ao copiar cargos'
-          supabase db dump --remote="$SUPABASE_DB_URL" -f "$D/schema.sql" > "$LOG" 2>&1 || erro_dump 'Falha ao copiar estrutura'
-          supabase db dump --remote="$SUPABASE_DB_URL" -f "$D/data.sql" --use-copy --data-only \
+          supabase db dump --remote="$DB_URL" -f "$D/roles.sql" --role-only > "$LOG" 2>&1 || erro_dump 'Falha ao copiar cargos'
+          supabase db dump --remote="$DB_URL" -f "$D/schema.sql" > "$LOG" 2>&1 || erro_dump 'Falha ao copiar estrutura'
+          supabase db dump --remote="$DB_URL" -f "$D/data.sql" --use-copy --data-only \
             -x 'storage.buckets_vectors' -x 'storage.vector_indexes' > "$LOG" 2>&1 || erro_dump 'Falha ao copiar dados'
           for f in roles schema data; do
             [ -s "$D/$f.sql" ] || { echo "::error::$f.sql vazio"; exit 1; }
