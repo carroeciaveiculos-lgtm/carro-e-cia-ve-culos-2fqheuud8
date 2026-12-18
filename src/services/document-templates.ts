@@ -14,7 +14,8 @@ export const DOCUMENT_TYPES = [
   { type: 'consignacao', label: 'Contrato de Consignação' },
   { type: 'compra', label: 'Contrato de Compra' },
   { type: 'venda', label: 'Contrato de Venda' },
-  { type: 'termo_entrega', label: 'Termo de Entrega' },
+  { type: 'termo_entrada', label: 'Termo de Entrada e Check-list do Veículo' },
+  { type: 'termo_entrega', label: 'Termo de Entrega do Veículo' },
   { type: 'proposta_comercial', label: 'Proposta Comercial (PDF)' },
   { type: 'proposta_avaliacao', label: 'Proposta de Avaliação (PDF)' },
 ] as const
@@ -42,6 +43,19 @@ export const TEMPLATE_MARKERS = [
   'estado_conservacao',
   'itens_opcionais',
   'valor_proposto',
+  'proprietario_rg',
+  'proprietario_estado_civil',
+  'proprietario_endereco',
+  'numero_documento',
+  'data_hora',
+  'representante_loja',
+  'km_atual',
+  'nivel_combustivel',
+  'checklist',
+  'avarias',
+  'itens_entregues',
+  'observacoes',
+  'motivo_entrega',
 ] as const
 
 export async function fetchDocumentTemplates(): Promise<DocumentTemplate[]> {
@@ -91,5 +105,18 @@ export function getSampleData(): Record<string, string> {
     estado_conservacao: 'Bom, com pequenos riscos na lateral direita',
     itens_opcionais: 'Bancos de couro, Teto solar, Central multimídia',
     valor_proposto: 'R$ 78.000,00',
+    proprietario_rg: 'MG-12.345.678',
+    proprietario_estado_civil: 'Casado(a)',
+    proprietario_endereco: 'Rua Exemplo, 100, Centro, Uberaba/MG, CEP 38000-000',
+    numero_documento: 'CTR-0',
+    data_hora: new Date().toLocaleString('pt-BR'),
+    representante_loja: 'Luiz Fernando Rodrigues de Araújo, sócio administrador',
+    km_atual: '25.000',
+    nivel_combustivel: '1/2',
+    checklist: 'Lataria: OK\nPintura: com observação (risco na porta traseira direita)',
+    avarias: 'Risco de 10 cm na porta traseira direita (foto 7)',
+    itens_entregues: 'Chave principal, chave reserva, manual, macaco, chave de roda, triângulo',
+    observacoes: '-',
+    motivo_entrega: 'Venda ao comprador',
   }
 }

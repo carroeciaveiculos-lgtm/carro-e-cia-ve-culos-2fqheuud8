@@ -18,6 +18,13 @@ import {
 } from '@/components/ui/select'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { AssinaturaDialog } from '@/components/consignacao/AssinaturaDialog'
+import { ChecklistTermoForm } from '@/components/documentos/ChecklistTermoForm'
+import {
+  checklistVazio,
+  montarCamposChecklist,
+  validarChecklist,
+  type ChecklistTermoState,
+} from '@/lib/checklist-termo'
 import { getVeiculos, type Veiculo } from '@/services/veiculos'
 import { supabase } from '@/lib/supabase/client'
 import {
@@ -31,8 +38,23 @@ import {
 } from '@/services/document-templates'
 
 const CONTRACT_DOC_TYPES = DOCUMENT_TYPES.filter((dt) =>
-  ['consignacao', 'compra', 'venda', 'termo_entrega'].includes(dt.type),
+  ['consignacao', 'compra', 'venda', 'termo_entrada', 'termo_entrega'].includes(dt.type),
 )
+
+const TERMOS = ['termo_entrada', 'termo_entrega']
+
+const montarEnderecoProprietario = (v: any): string => {
+  const rua = [v.proprietario_logradouro, v.proprietario_numero].filter(Boolean).join(', ')
+  return [
+    rua,
+    v.proprietario_complemento,
+    v.proprietario_bairro,
+    [v.proprietario_cidade, v.proprietario_estado].filter(Boolean).join('/'),
+    v.proprietario_cep ? `CEP ${v.proprietario_cep}` : '',
+  ]
+    .filter((p) => p && String(p).trim())
+    .join(', ')
+}
 
 interface DocumentoGerado {
   contrato_id: string
@@ -55,6 +77,10 @@ export default function DocumentTemplatesPage() {
   const [gerarEmail, setGerarEmail] = useState('')
   const [gerarTelefone, setGerarTelefone] = useState('')
   const [gerarCpf, setGerarCpf] = useState('')
+  const [gerarRg, setGerarRg] = useState('')
+  const [gerarEndereco, setGerarEndereco] = useState('')
+  const [checklist, setChecklist] = useState<ChecklistTermoState>(checklistVazio())
+  const isTermo = TERMOS.includes(gerarDocType)
   const [gerando, setGerando] = useState(false)
   const [documentoGerado, setDocumentoGerado] = useState<DocumentoGerado | null>(null)
 
@@ -69,13 +95,31 @@ export default function DocumentTemplatesPage() {
       setGerarEmail(v.proprietario_email || '')
       setGerarTelefone(v.proprietario_telefone || '')
       setGerarCpf(v.proprietario_cpf || '')
+      setGerarRg(v.proprietario_rg || '')
+      setGerarEndereco(montarEnderecoProprietario(v))
     }
   }, [gerarVeiculoId, veiculos])
+
+  useEffect(() => {
+    setChecklist(checklistVazio())
+    setDocumentoGerado(null)
+  }, [gerarDocType])
 
   const handleGerarDocumento = async () => {
     if (!gerarNome.trim()) {
       toast.error('Informe o nome do cliente')
       return
+    }
+    if (isTermo) {
+      if (!gerarVeiculoId) {
+        toast.error('Escolha o veículo do estoque')
+        return
+      }
+      const erros = validarChecklist(checklist, gerarDocType === 'termo_entrega')
+      if (erros.length) {
+        toast.error(erros[0])
+        return
+      }
     }
     setGerando(true)
     setDocumentoGerado(null)
@@ -88,6 +132,13 @@ export default function DocumentTemplatesPage() {
           proprietario_email: gerarEmail || undefined,
           proprietario_telefone: gerarTelefone || undefined,
           proprietario_cpf: gerarCpf || undefined,
+          ...(isTermo
+            ? {
+                proprietario_rg: gerarRg,
+                proprietario_endereco: gerarEndereco,
+                campos: montarCamposChecklist(checklist),
+              }
+            : {}),
         },
       })
       if (error) throw new Error(error.message)
@@ -174,9 +225,9 @@ export default function DocumentTemplatesPage() {
             Gerar Documento de Contrato
           </CardTitle>
           <p className="text-xs text-muted-foreground">
-            Gera o PDF de um contrato de verdade (venda, compra, consignação ou termo de entrega)
-            a partir do template acima, e libera as opções de assinatura — física (baixar e
-            imprimir) ou eletrônica via Autentique (link por WhatsApp/e-mail).
+            Gera o PDF de um contrato de verdade (venda, compra, consignação, termo de entrada ou
+            termo de entrega) a partir do template abaixo, e libera as opções de assinatura — física
+            (baixar e imprimir) ou eletrônica via Autentique (link por WhatsApp/e-mail).
           </p>
         </CardHeader>
         <CardContent className="space-y-3">
@@ -197,7 +248,9 @@ export default function DocumentTemplatesPage() {
               </Select>
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs">Veículo (opcional)</Label>
+              <Label className="text-xs">
+                {isTermo ? 'Veículo do estoque *' : 'Veículo (opcional)'}
+              </Label>
               <Select value={gerarVeiculoId} onValueChange={setGerarVeiculoId}>
                 <SelectTrigger>
                   <SelectValue placeholder="Selecione um veículo" />
@@ -215,7 +268,13 @@ export default function DocumentTemplatesPage() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label className="text-xs">Nome do cliente *</Label>
+              <Label className="text-xs">
+                {gerarDocType === 'termo_entrega'
+                  ? 'Nome de quem recebe o carro *'
+                  : gerarDocType === 'termo_entrada'
+                    ? 'Nome do proprietário *'
+                    : 'Nome do cliente *'}
+              </Label>
               <Input value={gerarNome} onChange={(e) => setGerarNome(e.target.value)} />
             </div>
             <div className="space-y-1.5">
@@ -234,7 +293,34 @@ export default function DocumentTemplatesPage() {
               <Label className="text-xs">CPF</Label>
               <Input value={gerarCpf} onChange={(e) => setGerarCpf(e.target.value)} />
             </div>
+            {isTermo && (
+              <>
+                <div className="space-y-1.5">
+                  <Label className="text-xs">RG</Label>
+                  <Input value={gerarRg} onChange={(e) => setGerarRg(e.target.value)} />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs">Endereço</Label>
+                  <Input value={gerarEndereco} onChange={(e) => setGerarEndereco(e.target.value)} />
+                </div>
+              </>
+            )}
           </div>
+
+          {gerarDocType === 'termo_entrega' && (
+            <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded p-2">
+              Os dados acima vêm do proprietário cadastrado no veículo. Na entrega por venda, troque
+              pelos dados do comprador.
+            </p>
+          )}
+
+          {isTermo && (
+            <ChecklistTermoForm
+              value={checklist}
+              onChange={setChecklist}
+              mostrarMotivo={gerarDocType === 'termo_entrega'}
+            />
+          )}
 
           <Button onClick={handleGerarDocumento} disabled={gerando}>
             {gerando ? (
