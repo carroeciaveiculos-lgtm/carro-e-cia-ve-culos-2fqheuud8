@@ -402,6 +402,35 @@ async function lerCaixa(
         continue
       }
 
+      // 18/12/2026 (Dryka): o e-mail de AVISO de chat da OLX não cria mais lead. Ele não traz
+      // telefone nem o texto do cliente, e o chat da OLX já chega pela API (olx-chat-webhook) com o
+      // cliente e a mensagem; o aviso virava uma cópia sem contato (caso de 15/12).
+      // Proteção para nada ficar faltando: só ignora se o chat pela API deu sinal de vida nas
+      // últimas 24 h. Se não chegou nada pela API, o aviso continua criando o lead como antes.
+      if (triagem.tipo === 'aviso_chat') {
+        const desde = new Date(Date.now() - 24 * 3600_000).toISOString()
+        const { count: chatsApi } = await supabase
+          .from('portal_leads_recebidos')
+          .select('id', { count: 'exact', head: true })
+          .like('chave', 'olx-chat:%')
+          .gte('created_at', desde)
+        if ((chatsApi ?? 0) > 0) {
+          c.ignorados++
+          p.ignorados++
+          await registrarIgnorado(
+            supabase,
+            chave,
+            portal,
+            'aviso de chat da OLX (o cliente chega pelo chat da OLX via API)',
+            assunto,
+          )
+          continue
+        }
+        console.warn(
+          '[portais-email-leads] aviso de chat da OLX sem nada do chat pela API em 24 h: lead criado pelo e-mail',
+        )
+      }
+
       const { lead } = triagem
       const chat = triagem.tipo === 'aviso_chat'
       const res = await registrarLeadPortal(supabase, {
