@@ -2,6 +2,7 @@ import 'jsr:@supabase/functions-js/edge-runtime.d.ts'
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 import { corsHeaders } from '../_shared/cors.ts'
 import { gerarPdfDocumento } from '../_shared/pdf-generator.ts'
+import { isFuncionarioAtivoOuInterno } from '../_shared/funcionario-auth.ts'
 
 // Parte da feature "Avaliação de Veículo" (17/08/2026) — gera a proposta em
 // PDF pro cliente a partir de uma linha de avaliacoes_veiculo. Mesmo padrão
@@ -20,6 +21,15 @@ function replaceMarkers(content: string, data: Record<string, string>): string {
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
+
+  // Segurança (18/12/2026): só funcionário ativo logado (ou chamada interna).
+  // Antes, qualquer um com a chave pública do site gerava documento com dados do proprietário.
+  if (!(await isFuncionarioAtivoOuInterno(req))) {
+    return new Response(JSON.stringify({ success: false, error: 'Não autorizado' }), {
+      status: 401,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    })
+  }
 
   try {
     const { avaliacao_id } = await req.json()

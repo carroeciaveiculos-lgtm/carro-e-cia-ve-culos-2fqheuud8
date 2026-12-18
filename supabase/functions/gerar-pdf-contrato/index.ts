@@ -3,6 +3,7 @@ import { corsHeaders } from '../_shared/cors.ts'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { gerarPdfDocumento } from '../_shared/pdf-generator.ts'
 import { gerarPdfTermo } from './pdf-termos.ts'
+import { isFuncionarioAtivoOuInterno } from '../_shared/funcionario-auth.ts'
 
 interface RequestBody {
   veiculo_id?: string
@@ -97,6 +98,15 @@ const DOC_NAMES: Record<string, string> = {
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders })
+  }
+
+  // Segurança (18/12/2026): só funcionário ativo logado (ou chamada interna).
+  // Antes, qualquer um com a chave pública do site gerava documento com dados do proprietário.
+  if (!(await isFuncionarioAtivoOuInterno(req))) {
+    return new Response(JSON.stringify({ success: false, error: 'Não autorizado' }), {
+      status: 401,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    })
   }
 
   try {

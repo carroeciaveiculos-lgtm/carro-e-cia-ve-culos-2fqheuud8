@@ -2,6 +2,7 @@ import 'jsr:@supabase/functions-js/edge-runtime.d.ts'
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 import { corsHeaders } from '../_shared/cors.ts'
 import { gerarPdfDocumento } from '../_shared/pdf-generator.ts'
+import { isFuncionarioAtivoOuInterno } from '../_shared/funcionario-auth.ts'
 
 // Reescrito em 17/08/2026 — achado em auditoria: a versão anterior fazia
 // upload de um PDF fixo (base64 hardcoded, texto "Mocked PDF"), ignorando
@@ -23,6 +24,15 @@ function replaceMarkers(content: string, data: Record<string, string>): string {
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
+
+  // Segurança (18/12/2026): só funcionário ativo logado (ou chamada interna).
+  // Antes, qualquer um com a chave pública do site gerava documento com dados do proprietário.
+  if (!(await isFuncionarioAtivoOuInterno(req))) {
+    return new Response(JSON.stringify({ success: false, error: 'Não autorizado' }), {
+      status: 401,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    })
+  }
 
   try {
     const { veiculo, cliente } = await req.json()
@@ -55,7 +65,9 @@ Deno.serve(async (req) => {
       cor: veiculo.cor || '',
       combustivel: veiculo.combustivel || '',
       cambio: veiculo.cambio || '',
-      quilometragem: veiculo.quilometragem ? Number(veiculo.quilometragem).toLocaleString('pt-BR') : '0',
+      quilometragem: veiculo.quilometragem
+        ? Number(veiculo.quilometragem).toLocaleString('pt-BR')
+        : '0',
       preco_venda: formatCurrency(veiculo.preco_venda),
     }
 
