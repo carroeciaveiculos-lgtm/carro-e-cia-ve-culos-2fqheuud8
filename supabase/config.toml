@@ -359,3 +359,8 @@ verify_jwt = false
 # Botão "Fazer backup agora" (Configurações → Backup); só admin/gerente logado.
 [functions.backup-agora]
 verify_jwt = true
+
+# Monitoramento de Campanhas (18/12/2026): coleta diária dos números da Meta (só leitura).
+# Chamada pelo cron diário; valida x-internal-secret.
+[functions.ads-monitoramento-sync]
+verify_jwt = false
