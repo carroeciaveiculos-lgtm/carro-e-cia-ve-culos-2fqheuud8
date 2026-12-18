@@ -400,6 +400,18 @@ export default function AdminLeads() {
     ],
   )
 
+  // 18/12/2026 (pedido da Dryka): no Kanban, quem conversou por último fica no topo da coluna,
+  // igual ao Conversador. Antes a ordem era a data de criação do lead e, com 30 cards por coluna,
+  // conversas recentes de leads antigos ficavam escondidas atrás do "Carregar mais" (sobretudo em
+  // Perdido). Lead sem mensagem usa a data de criação. A tabela continua por data de criação.
+  const leadsKanban = useMemo(() => {
+    const quando = (l: any) => {
+      const t = new Date(ultimaPorLead[l.id]?.em ?? l.created_at).getTime()
+      return Number.isNaN(t) ? 0 : t
+    }
+    return [...leadsVisiveis].sort((a, b) => quando(b) - quando(a))
+  }, [leadsVisiveis, ultimaPorLead])
+
   // Quantos filtros do quadro "Filtros" estão ligados (para o número no botão).
   const filtrosAtivos =
     (tipoFilter !== 'todos' ? 1 : 0) +
@@ -759,7 +771,7 @@ export default function AdminLeads() {
       <div className="flex-1 overflow-hidden flex relative w-full">
         {!selectedLead && viewMode === 'kanban' && (
           <KanbanBoard
-            leads={leadsVisiveis}
+            leads={leadsKanban}
             ocultarPerdidos={ocultarPerdidos}
             tagsPorLead={tagsPorLead}
             mensagemNova={mensagemNova}

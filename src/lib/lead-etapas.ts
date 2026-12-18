@@ -2,6 +2,7 @@
 // Pipeline de 12/08/2026: "Negociando/Propostas" saiu; "Agendamentos" e "Visitas" entraram
 // (ver docs/leads-e-sdr.md). Extraído do KanbanBoard em 09/12/2026 para o Kanban, a tabela,
 // o Conversador e a ficha usarem a mesma lista.
+// 18/12/2026 (pedido da Dryka): "Perdido" passou para antes de "Vendas" (Vendas é a última coluna).
 
 export interface EtapaLead {
   id: string
@@ -42,18 +43,18 @@ export const ETAPAS_LEAD: EtapaLead[] = [
     badge: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-200',
   },
   {
-    id: 'fechado',
-    title: 'Vendas',
-    color:
-      'border-green-200 bg-green-50 text-green-800 dark:border-green-900 dark:bg-green-950/50 dark:text-green-200',
-    badge: 'bg-green-100 text-green-800 dark:bg-green-950/60 dark:text-green-200',
-  },
-  {
     id: 'perdido',
     title: 'Perdido',
     color:
       'border-red-200 bg-red-50 text-red-800 dark:border-red-900 dark:bg-red-950/50 dark:text-red-200',
     badge: 'bg-red-100 text-red-800 dark:bg-red-950/60 dark:text-red-200',
+  },
+  {
+    id: 'fechado',
+    title: 'Vendas',
+    color:
+      'border-green-200 bg-green-50 text-green-800 dark:border-green-900 dark:bg-green-950/50 dark:text-green-200',
+    badge: 'bg-green-100 text-green-800 dark:bg-green-950/60 dark:text-green-200',
   },
 ]
 
