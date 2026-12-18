@@ -9,7 +9,7 @@ Referência do `main` ao fechar a sessão de 12/12: `d5b0d18` (merge do PR #133;
 - Investigação 17/12: o áudio sem resposta da IA era de lead com IA pausada (atendente humano na conversa): comportamento esperado. Achado: em 16/12 um cliente disse que o áudio da IA "não aparece" (era MP3).
 - Áudio da equipe conta como "assumir a conversa" (pausa a IA), igual texto.
 - Testado: lint, build, Chromium com microfone falso e backend falso (gravar -> OGG/OPUS mono válido no ffprobe, visualizador, ouvir, ligar), Deno com Meta/ElevenLabs falsos (send-whatsapp e voz), migrations num Postgres 16 local. NÃO testado: WhatsApp real, Firefox/Safari, ElevenLabs real devolvendo OGG.
-- Ordem para ligar: (1) aplicar `20261218170000_audio_chat_conversas` (colunas + bucket aceita áudio) e `20261218170100` (artigo); (2) mesclar o PR (republica send-whatsapp, ai-sdr, receive-leads e o site). Sem o passo 1 tudo funciona, só não guarda o áudio e não grava a preferência.
+- 18/12 com o "sim" dela: migrations aplicadas e conferidas em produção (`20261218175823_audio_chat_conversas`, `20261218175942_artigo_ajuda_audio_ligar_fotos`) e PR #206 mesclado. Falta: primeiro uso real (gravar áudio, áudio de cliente guardado, voz OGG da IA).
 
 ## 18/12/2026 — fotos HEIC (iPhone) no cadastro do estoque (branch `claude/project-thread-itwgub`, PR #199 MESCLADO em 18/12)
 - Causa verificada: o Compass (placa no pedido dela) tinha 20 fotos `.HEIC` vindas do Sync Drive; `sync-google-drive` copia o arquivo como está e Chrome/Edge/Android não mostram HEIC (só Safari 17+). Era o único veículo com HEIC.
