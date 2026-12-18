@@ -88,6 +88,76 @@ async function rehospedarThumbnail(thumbnailUrl: string): Promise<string | null>
   }
 }
 
+// Imagem do criativo que o cliente clicou (18/12/2026). A Meta manda `image_url` em anúncio de
+// imagem e `thumbnail_url` (miniatura) em anúncio de vídeo; nunca os dois.
+function imagemDoReferral(referral: any): string | null {
+  return referral?.image_url || referral?.thumbnail_url || null
+}
+
+// Cliente que JÁ é lead e volta por outro anúncio de clique-para-WhatsApp (18/12/2026, pedido da
+// Dryka). Antes o `referral` só era lido para lead novo, então esse clique se perdia. Agora:
+// - o cartão do anúncio (anuncio_*) passa a mostrar o anúncio mais recente;
+// - o anúncio anterior fica guardado no histórico do lead (lead_eventos, tipo 'anuncio');
+// - a origem do lead (canal) NÃO muda: ela diz por onde o cliente chegou a primeira vez;
+// - ctwa_clid só é preenchido se estava vazio (a venda continua ligada ao clique original).
+// Melhor esforço: um erro aqui nunca pode atrapalhar o atendimento.
+async function registrarAnuncioDeLeadExistente(leadId: string, referral: any): Promise<void> {
+  try {
+    const { data: atual } = await supabase
+      .from('leads')
+      .select('anuncio_titulo, anuncio_thumbnail_url, anuncio_video_url, ctwa_clid')
+      .eq('id', leadId)
+      .maybeSingle()
+
+    const imagemOriginal = imagemDoReferral(referral)
+    const imagem = imagemOriginal ? await rehospedarThumbnail(imagemOriginal) : null
+    const titulo = referral.headline ? String(referral.headline).slice(0, 300) : null
+    const texto = referral.body ? String(referral.body).slice(0, 1500) : null
+    const video = referral.video_url || null
+
+    const atualizar: Record<string, unknown> = {
+      anuncio_titulo: titulo,
+      anuncio_texto: texto,
+      anuncio_thumbnail_url: imagem,
+      anuncio_video_url: video,
+    }
+    if (!atual?.ctwa_clid && referral.ctwa_clid) atualizar.ctwa_clid = referral.ctwa_clid
+    const { error: erroUpdate } = await supabase.from('leads').update(atualizar).eq('id', leadId)
+    if (erroUpdate) console.error('Falha ao atualizar anúncio do lead existente:', erroUpdate)
+
+    const rede = String(referral.source_url || '')
+      .toLowerCase()
+      .includes('instagram')
+      ? 'Instagram'
+      : 'Facebook'
+    const anterior = atual?.anuncio_titulo || atual?.anuncio_thumbnail_url
+    await supabase.from('lead_eventos').insert({
+      lead_id: leadId,
+      tipo: 'anuncio',
+      descricao: `Cliente voltou a falar pelo anúncio do ${rede}${titulo ? ` "${titulo}"` : ''}.${
+        anterior ? ` Anúncio anterior: ${atual?.anuncio_titulo || 'sem título'}.` : ''
+      }`,
+      valor_anterior: anterior
+        ? JSON.stringify({
+            titulo: atual?.anuncio_titulo ?? null,
+            imagem: atual?.anuncio_thumbnail_url ?? null,
+            video: atual?.anuncio_video_url ?? null,
+          })
+        : null,
+      valor_novo: JSON.stringify({
+        anuncio_id: referral.source_id ?? null,
+        tipo_midia: referral.media_type ?? null,
+        titulo,
+        imagem,
+        video,
+      }),
+      feito_por: 'Sistema',
+    })
+  } catch (e) {
+    console.error('Falha ao registrar anúncio de lead existente:', e)
+  }
+}
+
 // 10/11/2026 — Status de entrega e reações no Conversador.
 // A Meta avisa por webhook quando uma mensagem NOSSA foi entregue, lida ou falhou (statuses) e quando
 // o cliente reage a ela (reaction). Antes esses avisos ficavam só em meta_webhook_logs. Agora ligam à
@@ -784,8 +854,13 @@ Deno.serve(async (req: Request) => {
                     // sempre foi descartado — thumbnail_url/video_url do
                     // criativo, pra mostrar no Conversador qual anúncio o
                     // cliente clicou.
-                    if (referral.thumbnail_url) {
-                      thumbnailAnuncio = await rehospedarThumbnail(referral.thumbnail_url)
+                    // 18/12/2026 (pedido da Dryka): thumbnail_url só vem em anúncio de VÍDEO;
+                    // anúncio de IMAGEM manda a imagem em image_url (doc oficial da Meta, objeto
+                    // referral). Só thumbnail_url era lido: na semana de 14/12, 2 de 19 leads de
+                    // anúncio ficaram com imagem (justamente os 2 de vídeo).
+                    const imagemDoAnuncio = imagemDoReferral(referral)
+                    if (imagemDoAnuncio) {
+                      thumbnailAnuncio = await rehospedarThumbnail(imagemDoAnuncio)
                     }
                     videoAnuncio = referral.video_url || null
                     // 08/12/2026 (paridade com o Skalo, cartão do anúncio no Conversador): o título e o
@@ -861,6 +936,8 @@ Deno.serve(async (req: Request) => {
                       )
                     }
                   }
+                } else if (msg.referral) {
+                  await registrarAnuncioDeLeadExistente(leadId, msg.referral)
                 }
 
                 if (leadId) {
