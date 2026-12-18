@@ -18,6 +18,9 @@ interface RequestBody {
   numero_contrato?: string
   // Campos preenchidos na tela para os termos de entrada/entrega (check-list etc.).
   campos?: Record<string, unknown>
+  // Modo ensaio (18/12/2026): só para termos. Gera o PDF com dados fictícios fixos,
+  // sem ler veículo, sem gravar no bucket e sem criar linha em contratos_consignacao.
+  ensaio?: boolean
 }
 
 // Só estes campos livres entram no documento (o resto do body é ignorado).
@@ -79,6 +82,31 @@ function replaceMarkers(content: string, data: Record<string, string>): string {
   })
 }
 
+// Dados 100% fictícios do modo ensaio (nenhum cliente nem carro real).
+const DADOS_ENSAIO: Record<string, string> = {
+  proprietario_nome: 'CLIENTE EXEMPLO (FICTÍCIO)',
+  proprietario_cpf: '000.000.000-00',
+  proprietario_email: 'exemplo@exemplo.com',
+  proprietario_telefone: '(00) 00000-0000',
+  proprietario_rg: 'MG-00.000.000',
+  proprietario_estado_civil: '',
+  proprietario_endereco: 'Rua Exemplo, 0, Bairro Exemplo, Cidade/UF, CEP 00000-000',
+  versao: 'VERSÃO EXEMPLO',
+  veiculo_modelo: 'MODELO EXEMPLO',
+  veiculo_id: '',
+  marca: 'MARCA EXEMPLO',
+  placa: 'AAA-0A00',
+  chassi: '00000000000000000',
+  renavam: '00000000000',
+  ano_fabricacao: '2020',
+  ano_modelo: '2021',
+  preco_venda: 'R$ 0,00',
+  cor: 'Cor exemplo',
+  combustivel: 'Flex',
+  cambio: 'Manual',
+  quilometragem: '0',
+}
+
 const DOC_NAMES: Record<string, string> = {
   consignacao: 'Contrato de Consignação',
   compra: 'Contrato de Compra',
@@ -129,6 +157,59 @@ Deno.serve(async (req: Request) => {
       return new Response(
         JSON.stringify({ error: 'Corpo da requisição inválido. JSON esperado.' }),
         { status: 400, headers: { 'Content-Type': 'application/json', ...corsHeaders } },
+      )
+    }
+
+    const docTypeEnsaio = body.document_type || ''
+    if (body.ensaio === true) {
+      if (!TERMOS.includes(docTypeEnsaio)) {
+        return new Response(
+          JSON.stringify({ error: 'O modo ensaio só vale para termo de entrada ou de entrega.' }),
+          { status: 400, headers: { 'Content-Type': 'application/json', ...corsHeaders } },
+        )
+      }
+      const { data: tpl } = await supabase
+        .from('document_templates')
+        .select('content')
+        .eq('document_type', docTypeEnsaio)
+        .maybeSingle()
+      if (!tpl?.content) {
+        return new Response(JSON.stringify({ error: 'Modelo do termo não encontrado.' }), {
+          status: 404,
+          headers: { 'Content-Type': 'application/json', ...corsHeaders },
+        })
+      }
+      const dados: Record<string, string> = {
+        ...DADOS_ENSAIO,
+        data_entrega: new Date().toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' }),
+        numero_documento: 'ENSAIO (sem valor)',
+        data_hora: dataHoraBrasilia(),
+        representante_loja: REPRESENTANTE_LGA,
+        km_atual: '0',
+        nivel_combustivel: 'não informado',
+        checklist: 'não preenchido',
+        avarias: 'nenhuma anotada',
+        itens_entregues: 'não informado',
+        observacoes: '-',
+        motivo_entrega: 'não informado',
+        ...limparCampos(body.campos),
+      }
+      const bytes = gerarPdfTermo(
+        `${DOC_NAMES[docTypeEnsaio]} (ENSAIO)`,
+        replaceMarkers(tpl.content, dados),
+        docTypeEnsaio === 'termo_entrada' ? 'Proprietário (consignante)' : 'Recebedor',
+        'LGA Comércio de Veículos (Carro e Cia)',
+      )
+      let bin = ''
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i])
+      return new Response(
+        JSON.stringify({
+          success: true,
+          ensaio: true,
+          document_type: docTypeEnsaio,
+          pdf_base64: btoa(bin),
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json', ...corsHeaders } },
       )
     }
 
