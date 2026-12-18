@@ -57,6 +57,13 @@ function normalizeFileName(fileName: string): string {
 }
 
 function urlExistsInDb(existingUrls: string[], normalizedCandidate: string): boolean {
+  // Foto HEIC do iPhone: o painel converte para JPG mantendo o nome (IMG_9403.HEIC →
+  // IMG_9403.jpg, 18/12/2026, ver src/lib/fotos-heic.ts). O JPG conta como "já está no
+  // cadastro" para não baixar o HEIC de novo do Drive.
+  const candidatos = [normalizedCandidate]
+  if (/\.(heic|heif)$/.test(normalizedCandidate)) {
+    candidatos.push(normalizedCandidate.replace(/\.(heic|heif)$/, '.jpg'))
+  }
   return existingUrls.some((url) => {
     const urlNormalized =
       url
@@ -64,7 +71,7 @@ function urlExistsInDb(existingUrls: string[], normalizedCandidate: string): boo
         .pop()
         ?.toLowerCase()
         .replace(/\(\d+\)/g, '') ?? ''
-    return urlNormalized === normalizedCandidate
+    return candidatos.includes(urlNormalized)
   })
 }
 

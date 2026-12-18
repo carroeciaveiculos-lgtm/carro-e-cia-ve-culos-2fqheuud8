@@ -103,7 +103,9 @@ está em `docs/edge-functions-rules.md`. **Atualize essa tabela ao criar funçã
 Quatro funções existem em disco mas **não têm entrada no `config.toml`**, logo
 estão com `verify_jwt = true` por omissão:
 
-`populate-cache-test`, `send-lead-email`, `sync-drive-videos`, `sync-google-drive`
+`populate-cache-test`, `send-lead-email`, `sync-drive-videos`
+
+(`sync-google-drive` foi declarada `false` em 18/12/2026, igual a produção.)
 
 (A lista anterior citava oito. `avaliar-qualidade-anuncios`, `ml-diagnose-cambio`
 e `publicar-social` já estavam declaradas; `wm-catalogue` foi declarada em

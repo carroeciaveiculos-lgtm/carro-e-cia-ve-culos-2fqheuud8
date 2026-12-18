@@ -114,6 +114,11 @@ verify_jwt = true
 [functions.migrar-storage-r2]
 verify_jwt = true
 
+# 18/12/2026: declarada igual a produção (verify_jwt false, conferido na lista de functions).
+# A function valida internamente (isFuncionarioAtivoOuInterno). Chamada pelo Sync Drive do painel.
+[functions.sync-google-drive]
+verify_jwt = false
+
 [functions.sync-estoque]
 verify_jwt = false
 

@@ -38,6 +38,8 @@ import { Line, LineChart, CartesianGrid, XAxis, YAxis } from 'recharts'
 import { cn, sanitizePhone, extractFinalPlaca } from '@/lib/utils'
 import { resizeImages } from '@/lib/image-resize'
 import { uploadToR2 } from '@/lib/r2-upload'
+import { ACCEPT_IMAGEM_COM_HEIC, converterHeicsParaJpeg } from '@/lib/heic-to-jpeg'
+import { converterFotosHeicDaLista, urlEhHeic } from '@/lib/fotos-heic'
 import { BatchPhotoUploader } from '@/components/admin/BatchPhotoUploader'
 import { ImagensCriativoPanel } from '@/components/admin/estoque/ImagensCriativoPanel'
 import { ImageEditorModal } from '@/components/admin/ImageEditorModal'
@@ -221,6 +223,12 @@ export default function VehicleFormModal({ isOpen, onClose, vehicleId, onSuccess
   const [fipeHistory, setFipeHistory] = useState<any[]>([])
   const [isSyncingDrive, setIsSyncingDrive] = useState(false)
   const [isSyncingDriveVideos, setIsSyncingDriveVideos] = useState(false)
+  // Conversão das fotos .HEIC da lista para JPG (18/12/2026). Guarda os endereços já
+  // tentados para não repetir em laço se alguma falhar.
+  const [convertendoHeic, setConvertendoHeic] = useState<{ feitas: number; total: number } | null>(
+    null,
+  )
+  const heicTentados = useRef<Set<string>>(new Set())
 
   const [novaDespesa, setNovaDespesa] = useState({
     categoria: 'Mecânica',
@@ -522,6 +530,75 @@ export default function VehicleFormModal({ isOpen, onClose, vehicleId, onSuccess
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [formData.fotos])
+
+  // Fotos .HEIC (iPhone) na lista: Chrome/Edge/Android não mostram. Converte para JPG no
+  // navegador e troca o endereço na mesma posição, no banco e na tela (ver lib/fotos-heic.ts).
+  // Roda sozinho ao abrir o cadastro e depois do Sync Drive, só para veículo já salvo.
+  useEffect(() => {
+    const fotos: string[] = Array.isArray(formData.fotos) ? formData.fotos : []
+    const pendentes = fotos.filter((u) => urlEhHeic(u) && !heicTentados.current.has(u))
+    if (!isOpen || !formData.id || convertendoHeic || pendentes.length === 0) return
+    pendentes.forEach((u) => heicTentados.current.add(u))
+    const veiculoId = formData.id
+    setConvertendoHeic({ feitas: 0, total: pendentes.length })
+    ;(async () => {
+      try {
+        const {
+          fotos: convertidasLista,
+          convertidas,
+          falhas,
+        } = await converterFotosHeicDaLista(pendentes, (feitas, total) =>
+          setConvertendoHeic({ feitas, total }),
+        )
+        // De/para: endereço HEIC antigo -> JPG novo (só os que converteram).
+        const troca = new Map<string, string>()
+        pendentes.forEach((u, i) => {
+          if (convertidasLista[i] !== u) troca.set(u, convertidasLista[i])
+        })
+        if (troca.size > 0) {
+          // Lê a lista atual do banco para não desfazer nada que mudou enquanto convertia.
+          const { data: atual, error: erroLeitura } = await supabase
+            .from('veiculos')
+            .select('fotos')
+            .eq('id', veiculoId)
+            .single()
+          if (erroLeitura) throw erroLeitura
+          const listaBanco = Array.isArray(atual?.fotos) ? (atual.fotos as string[]) : []
+          const novaLista = listaBanco.map((u) => troca.get(u) || u)
+          const { error: erroGravar } = await supabase
+            .from('veiculos')
+            .update({ fotos: novaLista })
+            .eq('id', veiculoId)
+          if (erroGravar) throw erroGravar
+          setFormData((p: any) =>
+            p.id === veiculoId
+              ? { ...p, fotos: (p.fotos || []).map((u: string) => troca.get(u) || u) }
+              : p,
+          )
+        }
+        toast({
+          title:
+            falhas > 0
+              ? `${convertidas} fotos HEIC convertidas para JPG; ${falhas} não converteram`
+              : `${convertidas} fotos HEIC convertidas para JPG`,
+          description:
+            falhas > 0
+              ? 'As que falharam seguem em HEIC. Reabra o cadastro para tentar de novo.'
+              : 'Agora aparecem em qualquer navegador, no site e nos portais.',
+          variant: falhas > 0 ? 'destructive' : 'default',
+        })
+      } catch (err: any) {
+        toast({
+          title: 'Não foi possível converter as fotos HEIC',
+          description: mensagemErroAmigavel(err),
+          variant: 'destructive',
+        })
+      } finally {
+        setConvertendoHeic(null)
+      }
+    })()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, formData.id, formData.fotos, convertendoHeic])
 
   // "Sync Drive" (bloco de fotos): sincroniza SÓ fotos. Vídeo tem botão próprio no
   // bloco "Vídeos" (handleSyncDriveVideos) — pedido da Adriana, 03/10/2026.
@@ -1250,7 +1327,8 @@ export default function VehicleFormModal({ isOpen, onClose, vehicleId, onSuccess
     setIsUploadingPhotos(true)
 
     try {
-      const resizedBlobs = await resizeImages(files)
+      // HEIC (iPhone) vira JPG antes de reduzir: o Chrome não abre HEIC (18/12/2026).
+      const resizedBlobs = await resizeImages(await converterHeicsParaJpeg(files))
       const { data: userData } = await supabase.auth.getUser()
       const userId = userData?.user?.id
 
@@ -2502,7 +2580,7 @@ export default function VehicleFormModal({ isOpen, onClose, vehicleId, onSuccess
                     <input
                       type="file"
                       multiple
-                      accept="image/*"
+                      accept={ACCEPT_IMAGEM_COM_HEIC}
                       className="hidden"
                       ref={photoInputRef}
                       onChange={handlePhotoUpload}
@@ -2575,6 +2653,13 @@ export default function VehicleFormModal({ isOpen, onClose, vehicleId, onSuccess
                   </div>
                 </div>
 
+                {convertendoHeic && (
+                  <div className="mb-3 flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+                    <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                    Convertendo fotos do iPhone (HEIC) para JPG: {convertendoHeic.feitas} de{' '}
+                    {convertendoHeic.total}. Pode continuar usando o cadastro.
+                  </div>
+                )}
                 {formData.fotos?.length > 0 ? (
                   <div className="flex flex-col gap-3">
                     {formData.fotos.map((f: string, i: number) => (

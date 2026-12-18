@@ -37,3 +37,11 @@ export async function converterHeicParaJpeg(file: File): Promise<File> {
   const reduzido = await resizeImage(convertido)
   return reduzido instanceof File ? reduzido : new File([reduzido], nome, { type: 'image/jpeg' })
 }
+
+// Cadastro do estoque (18/12/2026, caso do Compass com 20 fotos .HEIC): os botões de
+// enviar fotos convertem os HEIC da lista antes de reduzir e subir. Os outros voltam iguais.
+export async function converterHeicsParaJpeg(files: File[]): Promise<File[]> {
+  const saida: File[] = []
+  for (const f of files) saida.push(await converterHeicParaJpeg(f))
+  return saida
+}

@@ -5,6 +5,7 @@ import { resizeImages } from '@/lib/image-resize'
 import { supabase } from '@/lib/supabase/client'
 import { useToast } from '@/hooks/use-toast'
 import { uploadToR2 } from '@/lib/r2-upload'
+import { ACCEPT_IMAGEM_COM_HEIC, converterHeicsParaJpeg } from '@/lib/heic-to-jpeg'
 
 interface Props {
   vehicleId?: string
@@ -27,7 +28,8 @@ export function BatchPhotoUploader({ vehicleId, modelo, placa, onUploaded }: Pro
     setProgress(0)
 
     try {
-      const resizedBlobs = await resizeImages(files)
+      // HEIC (iPhone) vira JPG antes de reduzir: o Chrome não abre HEIC (18/12/2026).
+      const resizedBlobs = await resizeImages(await converterHeicsParaJpeg(files))
       const folderName = `${modelo || 'veiculo'}_${placa || 'semplaca'}`
         .normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '')
@@ -90,7 +92,7 @@ export function BatchPhotoUploader({ vehicleId, modelo, placa, onUploaded }: Pro
       <input
         type="file"
         multiple
-        accept="image/*"
+        accept={ACCEPT_IMAGEM_COM_HEIC}
         className="hidden"
         ref={inputRef}
         onChange={handleUpload}
