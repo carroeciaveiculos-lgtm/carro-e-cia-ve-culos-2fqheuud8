@@ -7,6 +7,7 @@ const ROTULO: Record<string, string> = {
   etapa: 'Etapa',
   temperatura: 'Temperatura',
   ia: 'IA',
+  anuncio: 'Anúncio',
 }
 
 export function LeadHistorico({ leadId }: { leadId: string }) {

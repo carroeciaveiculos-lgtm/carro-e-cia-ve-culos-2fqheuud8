@@ -20,6 +20,7 @@ import { usePermissoes } from '@/hooks/use-permissoes'
 import type { Tag } from '@/lib/lead-tags'
 import { adicionarTagAoLead, removerTagDoLead, mensagemErroTag } from '@/services/tags'
 import { TagChip } from './TagChip'
+import { MiniaturaAnuncio } from './MiniaturaAnuncio'
 import {
   EVENTO_FOLLOWUPS,
   dataDoFollowup,
@@ -125,11 +126,28 @@ export function FichaDados({
     <div className={cartao}>
       <Label className={tituloCartao}>Dados do lead</Label>
 
-      {(lead.anuncio_titulo || lead.anuncio_texto) && (
-        <p className="text-xs text-indigo-700 dark:text-indigo-300 flex items-start gap-1.5 bg-indigo-50 dark:bg-indigo-950/30 rounded-md p-2">
-          <Megaphone className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-          <span>Origem: anúncio{lead.anuncio_titulo ? `: ${lead.anuncio_titulo}` : ''}</span>
-        </p>
+      {(lead.anuncio_titulo || lead.anuncio_texto || lead.anuncio_thumbnail_url) && (
+        <div className="text-xs text-indigo-700 dark:text-indigo-300 flex items-start gap-2 bg-indigo-50 dark:bg-indigo-950/30 rounded-md p-2">
+          {lead.anuncio_thumbnail_url ? (
+            <MiniaturaAnuncio
+              imagem={lead.anuncio_thumbnail_url}
+              titulo={lead.anuncio_titulo}
+              texto={lead.anuncio_texto}
+              video={lead.anuncio_video_url}
+              className="h-14 w-14"
+            />
+          ) : (
+            <Megaphone className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+          )}
+          <span>
+            Origem: anúncio{lead.anuncio_titulo ? `: ${lead.anuncio_titulo}` : ''}
+            {lead.anuncio_thumbnail_url && (
+              <span className="block text-muted-foreground mt-0.5">
+                Toque na imagem para ampliar.
+              </span>
+            )}
+          </span>
+        </div>
       )}
 
       <CampoSalvaAoSair

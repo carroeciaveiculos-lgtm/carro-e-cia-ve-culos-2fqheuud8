@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { MiniaturaAnuncio } from './MiniaturaAnuncio'
 import { Switch } from '@/components/ui/switch'
 import { Label } from '@/components/ui/label'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -1058,10 +1059,11 @@ export function ConversationPanel({
       {(lead.anuncio_titulo || lead.anuncio_texto || lead.anuncio_thumbnail_url) && (
         <div className="px-4 py-2 border-b bg-indigo-50 dark:bg-indigo-950/30 flex gap-3 items-start shrink-0">
           {lead.anuncio_thumbnail_url && (
-            <img
-              src={lead.anuncio_thumbnail_url}
-              alt="Anúncio que o cliente clicou"
-              className="h-12 w-12 rounded-md object-cover border shrink-0"
+            <MiniaturaAnuncio
+              imagem={lead.anuncio_thumbnail_url}
+              titulo={lead.anuncio_titulo}
+              texto={lead.anuncio_texto}
+              video={lead.anuncio_video_url}
             />
           )}
           <div className="min-w-0 flex-1 text-xs">
