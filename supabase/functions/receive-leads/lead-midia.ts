@@ -17,6 +17,20 @@ const TIPOS: Record<string, { ext: string; rotulo: string }> = {
   },
 }
 
+// 18/12/2026: áudio do cliente também fica guardado (a equipe ouve no chat). Só entra quando quem
+// chama pede (aceitarAudio): documento com tipo de áudio continua recusado como documento.
+const TIPOS_AUDIO: Record<string, { ext: string; rotulo: string }> = {
+  'audio/ogg': { ext: 'ogg', rotulo: 'Áudio' },
+  'audio/mpeg': { ext: 'mp3', rotulo: 'Áudio' },
+  'audio/mp4': { ext: 'm4a', rotulo: 'Áudio' },
+  'audio/aac': { ext: 'aac', rotulo: 'Áudio' },
+  'audio/amr': { ext: 'amr', rotulo: 'Áudio' },
+}
+
+export function tipoAudioAceito(mime: string | null | undefined): boolean {
+  return !!mime && mime.split(';')[0].trim().toLowerCase() in TIPOS_AUDIO
+}
+
 export function tipoAceito(mime: string | null | undefined): boolean {
   return !!mime && mime.split(';')[0].trim().toLowerCase() in TIPOS
 }
@@ -37,6 +51,19 @@ export function assinaturaConfere(mime: string, bytes: Uint8Array): boolean {
   if (m.endsWith('wordprocessingml.document')) return b.length > 4 && b[0] === 0x50 && b[1] === 0x4b // zip "PK"
   if (m === 'application/msword')
     return b.length > 4 && b[0] === 0xd0 && b[1] === 0xcf && b[2] === 0x11 && b[3] === 0xe0
+  if (m === 'audio/ogg')
+    return b.length > 4 && b[0] === 0x4f && b[1] === 0x67 && b[2] === 0x67 && b[3] === 0x53 // "OggS"
+  if (m === 'audio/mpeg')
+    return (
+      b.length > 3 &&
+      ((b[0] === 0x49 && b[1] === 0x44 && b[2] === 0x33) ||
+        (b[0] === 0xff && (b[1] & 0xe0) === 0xe0))
+    )
+  if (m === 'audio/mp4')
+    return b.length > 8 && b[4] === 0x66 && b[5] === 0x74 && b[6] === 0x79 && b[7] === 0x70
+  if (m === 'audio/aac') return b.length > 2 && b[0] === 0xff && (b[1] & 0xf6) === 0xf0
+  if (m === 'audio/amr')
+    return b.length > 5 && new TextDecoder().decode(b.subarray(0, 5)) === '#!AMR'
   return false
 }
 
@@ -62,7 +89,7 @@ export function montarMarcador(
 }
 
 export type ResultadoMidia =
-  | { ok: true; marcador: string; nome: string }
+  | { ok: true; marcador: string; nome: string; caminho: string }
   | { ok: false; motivo: string }
 
 // deno-lint-ignore no-explicit-any
@@ -74,6 +101,7 @@ export async function salvarMidiaPrivada(
   mediaId: string,
   nomeOriginal: string | null | undefined,
   legenda: string | undefined,
+  aceitarAudio = false,
 ): Promise<ResultadoMidia> {
   try {
     const waToken = Deno.env.get('WHATSAPP_TOKEN')
@@ -87,7 +115,8 @@ export async function salvarMidiaPrivada(
     if (!meta.url) return { ok: false, motivo: 'sem_url' }
 
     const mime = mimeLimpo(String(meta.mime_type || ''))
-    if (!tipoAceito(mime)) return { ok: false, motivo: 'tipo_nao_aceito' }
+    const ehAudio = aceitarAudio && mime in TIPOS_AUDIO
+    if (!ehAudio && !tipoAceito(mime)) return { ok: false, motivo: 'tipo_nao_aceito' }
     if (Number(meta.file_size) > LIMITE_BYTES) return { ok: false, motivo: 'grande_demais' }
 
     const arq = await fetch(meta.url, { headers: { Authorization: `Bearer ${waToken}` } })
@@ -96,7 +125,7 @@ export async function salvarMidiaPrivada(
     if (bytes.length > LIMITE_BYTES) return { ok: false, motivo: 'grande_demais' }
     if (!assinaturaConfere(mime, bytes)) return { ok: false, motivo: 'conteudo_nao_confere' }
 
-    const { ext } = TIPOS[mime]
+    const { ext } = ehAudio ? TIPOS_AUDIO[mime] : TIPOS[mime]
     const caminho = `${leadId}/${Date.now()}_${crypto.randomUUID().slice(0, 8)}.${ext}`
     const { error } = await supabase.storage
       .from('leads-documentos')
@@ -104,7 +133,12 @@ export async function salvarMidiaPrivada(
     if (error) return { ok: false, motivo: 'falha_ao_gravar' }
 
     const nome = nomeParaExibir(nomeOriginal, ext)
-    return { ok: true, marcador: montarMarcador(caminho, nome, mime, bytes.length, legenda), nome }
+    return {
+      ok: true,
+      marcador: montarMarcador(caminho, nome, mime, bytes.length, legenda),
+      nome,
+      caminho,
+    }
   } catch (e) {
     console.error('Falha ao salvar mídia do cliente:', e)
     return { ok: false, motivo: 'erro_inesperado' }

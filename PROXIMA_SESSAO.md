@@ -4,6 +4,13 @@ Atualizado em: 12/12/2026
 Substitui: 11/12/2026
 Referência do `main` ao fechar a sessão de 12/12: `d5b0d18` (merge do PR #133; o PR de memória desta sessão vem depois). Conferir contra `git log --oneline -1` antes de confiar.
 
+## 18/12/2026 — áudio, ligar e ver foto no chat de Conversas (branch `claude/project-thread-kjq55l`, PR aguardando o sim da Dryka)
+- Pedido dela (itens 1 a 7 autorizados): gravar áudio no chat (vai como MENSAGEM DE VOZ OGG/OPUS; Chrome grava WebM e `src/lib/audio-ogg.ts` troca a caixa para OGG sem recodificar), botão Ligar (`tel:`), ver foto na tela sem baixar (`VisualizadorFotos.tsx`, link assinado SEM download), voz da IA como mensagem de voz (`ai-sdr/voz-clara.ts`: pede `opus_48000_32` à ElevenLabs, confere OggS/OpusHead, senão cai para MP3; sobe na Meta `/media`, sem cópia pública no R2), preferência do cliente áudio/texto (`leads.preferencia_resposta`, ferramenta `definir_preferencia_resposta`), áudio do cliente guardado no bucket privado (`conversation_history.audio_caminho`; o texto da mensagem continua a transcrição).
+- Investigação 17/12: o áudio sem resposta da IA era de lead com IA pausada (atendente humano na conversa): comportamento esperado. Achado: em 16/12 um cliente disse que o áudio da IA "não aparece" (era MP3).
+- Áudio da equipe conta como "assumir a conversa" (pausa a IA), igual texto.
+- Testado: lint, build, Chromium com microfone falso e backend falso (gravar -> OGG/OPUS mono válido no ffprobe, visualizador, ouvir, ligar), Deno com Meta/ElevenLabs falsos (send-whatsapp e voz), migrations num Postgres 16 local. NÃO testado: WhatsApp real, Firefox/Safari, ElevenLabs real devolvendo OGG.
+- 18/12 com o "sim" dela: migrations aplicadas e conferidas em produção (`20261218175823_audio_chat_conversas`, `20261218175942_artigo_ajuda_audio_ligar_fotos`) e PR #206 mesclado. Falta: primeiro uso real (gravar áudio, áudio de cliente guardado, voz OGG da IA).
+
 ## 18/12/2026 — fotos HEIC (iPhone) no cadastro do estoque (branch `claude/project-thread-itwgub`, PR #199 MESCLADO em 18/12)
 - Causa verificada: o Compass (placa no pedido dela) tinha 20 fotos `.HEIC` vindas do Sync Drive; `sync-google-drive` copia o arquivo como está e Chrome/Edge/Android não mostram HEIC (só Safari 17+). Era o único veículo com HEIC.
 - Correção: o painel converte HEIC → JPG no navegador (`src/lib/fotos-heic.ts`, mesmo conversor do chat). Roda sozinho ao abrir o cadastro e depois do Sync Drive; troca o endereço na mesma posição; HEIC original fica no R2. Botões "Fotos" e "Upload em Lote" aceitam HEIC e convertem antes de subir. `sync-google-drive` passa a reconhecer `IMG_x.jpg` como a mesma foto de `IMG_x.HEIC` (não baixa de novo). `config.toml` ganhou `sync-google-drive` com `verify_jwt = false` (igual a produção).
