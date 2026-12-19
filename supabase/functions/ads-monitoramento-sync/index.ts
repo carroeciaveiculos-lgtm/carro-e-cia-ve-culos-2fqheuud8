@@ -1,7 +1,7 @@
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts'
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 import { isInternalRequestAuthorized, unauthorizedResponse } from '../_shared/internal-auth.ts'
-import { checkR2FileExists, getR2PublicUrl, uploadToR2 } from '../_shared/r2-storage.ts'
+import { getR2PublicUrl, uploadToR2 } from '../_shared/r2-storage.ts'
 
 // 18/12/2026 (Dryka: "sim, começar a Fase 2 do monitoramento de campanhas"). Coleta diária dos
 // números dos anúncios da Meta para a aba Anúncios > Monitoramento. SÓ LEITURA na Meta (GET):
@@ -157,7 +157,11 @@ function lerCriativo(ad: any): InfoCriativo {
 async function copiarImagemParaR2(anuncioId: string, url: string): Promise<string | null> {
   try {
     const chave = `ads-criativos/meta/${anuncioId}.jpg`
-    if (await checkR2FileExists(chave)) return getR2PublicUrl(chave)
+    // 19/12/2026: NÃO usar HeadObject do SDK aqui. No Edge Runtime ele derrubou a função inteira
+    // ("unexpected end of file", erro fora do try) na 1ª coleta. Confere pelo link público.
+    const publico = getR2PublicUrl(chave)
+    const jaExiste = await fetch(publico, { method: 'HEAD' }).catch(() => null)
+    if (jaExiste?.ok) return publico
     const res = await fetch(url)
     if (!res.ok) return null
     const tipo = res.headers.get('content-type') || 'image/jpeg'
@@ -324,6 +328,21 @@ Deno.serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
     )
 
+    // Números primeiro; imagens por último, para uma falha de imagem não perder os números.
+    const erros: string[] = []
+    for (let i = 0; i < linhasDesempenho.length; i += 500) {
+      const { error } = await supabase
+        .from('ads_desempenho_diario')
+        .upsert(linhasDesempenho.slice(i, i + 500), { onConflict: 'plataforma,anuncio_id,data' })
+      if (error) erros.push(`desempenho: ${error.message}`)
+    }
+    for (let i = 0; i < linhasPublico.length; i += 500) {
+      const { error } = await supabase
+        .from('ads_publico_diario')
+        .upsert(linhasPublico.slice(i, i + 500), { onConflict: 'plataforma,data,dimensao,chave' })
+      if (error) erros.push(`publico: ${error.message}`)
+    }
+
     // Criativos: copia a imagem só de quem ainda não tem imagem guardada.
     const { data: existentes } = await supabase
       .from('ads_criativos')
@@ -361,26 +380,12 @@ Deno.serve(async (req) => {
       })
     }
 
-    const erros: string[] = []
     if (linhasCriativos.length) {
       const { error } = await supabase
         .from('ads_criativos')
         .upsert(linhasCriativos, { onConflict: 'plataforma,anuncio_id' })
       if (error) erros.push(`criativos: ${error.message}`)
     }
-    for (let i = 0; i < linhasDesempenho.length; i += 500) {
-      const { error } = await supabase
-        .from('ads_desempenho_diario')
-        .upsert(linhasDesempenho.slice(i, i + 500), { onConflict: 'plataforma,anuncio_id,data' })
-      if (error) erros.push(`desempenho: ${error.message}`)
-    }
-    for (let i = 0; i < linhasPublico.length; i += 500) {
-      const { error } = await supabase
-        .from('ads_publico_diario')
-        .upsert(linhasPublico.slice(i, i + 500), { onConflict: 'plataforma,data,dimensao,chave' })
-      if (error) erros.push(`publico: ${error.message}`)
-    }
-
     return json(
       { ok: erros.length === 0, ...resumo, imagens_copiadas: imagensCopiadas, erros },
       erros.length ? 500 : 200,
