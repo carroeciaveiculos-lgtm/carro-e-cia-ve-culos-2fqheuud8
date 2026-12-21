@@ -4,7 +4,7 @@
 (carrossel de fotos no feed, vídeo no feed e Stories) no Facebook e no Instagram. Vá direto à fase que
 interessa. A seção _Becos sem saída_ lista o que já foi descoberto — **não repita**.
 
-Última atualização: 2026-10-03.
+Última atualização: 2026-12-21.
 
 ## Objetivo (pedido da Adriana, 03/10/2026)
 
@@ -122,6 +122,8 @@ não foram alterados.
 - **Texto**: mesma lição da Webmotors — evitar telefone e pontuação exagerada ("!!!") na legenda.
 
 ## Becos sem saída
+
+- **21/12/2026 — envio de JPEG ao Instagram:** o publicador trocava `/storage/v1/object/public/` por `/storage/v1/render/image/public/` e acrescentava `?format=jpeg`. O arquivo JPEG original respondia HTTP 200; o URL transformado, HTTP 400. A Meta retornava 9004/2207052 antes de criar o contêiner. A correção mantém o URL da mídia pronta, inclusive JPEG e vídeo. Prepare fotos em JPEG antes do agendamento; uma transformação de formato precisa de mecanismo realmente suportado. O teste local simulou os 46 agendamentos, Reels, Stories, Facebook e o erro 9004, sem chamada externa. Na recuperação, revalidar preço e disponibilidade, confirmar que não houve sucesso e reagendar o mesmo ID uma única vez.
 
 - Não colocar `UNIQUE (veiculo_id, formato, rede)` sem `ciclo`: impediria repostar o veículo meses depois no rodízio.
 - Não usar a coluna `redes` (jsonb, lista OU objeto conforme quem gravou) como chave de unicidade: por isso a coluna
