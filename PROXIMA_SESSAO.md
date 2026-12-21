@@ -4,11 +4,12 @@ Atualizado em: 12/12/2026
 Substitui: 11/12/2026
 Referência do `main` ao fechar a sessão de 12/12: `d5b0d18` (merge do PR #133; o PR de memória desta sessão vem depois). Conferir contra `git log --oneline -1` antes de confiar.
 
-## 21/12/2026 — reagendar visita (branch `claude/project-thread-rbzg8j`, PR aguardando o sim da Dryka)
+## 21/12/2026 — reagendar visita (branch `claude/project-thread-rbzg8j`, PR #214, autorizado por ela em 21/12)
 - Verificado em produção: o lembrete saía ~2h45 antes da visita (não às 7h); o texto `lembrete_agendamento` não pergunta se o cliente vem.
 - Feito: botão Reagendar (tela Agendamentos e ficha do lead) via função do banco `reagendar_agendamento` (antigo vira cancelado, novo ligado por `reagendado_de`); a Clara usa a mesma troca em `agendar_visita`; no-show não repete mensagem depois de "Reabrir".
-- Modelo `confirmacao_visita_dia` (pede SIM/REMARCAR): o robô passa a usá-lo sozinho quando `whatsapp_templates` marcar APPROVED. Falta enviar à Meta.
-- Ordem para publicar: migration `reagendar_agendamento` ANTES do merge (Clara e aviso dependem dela); depois o artigo. Envio às 7h EM ESPERA (ela pode preferir manter ~2h45 antes); código pronto no primeiro commit do PR #214.
+- Modelo `confirmacao_visita_dia` (pede SIM/REMARCAR): o robô passa a usá-lo sozinho quando `whatsapp_templates` marcar APPROVED. Acompanhar a aprovação da Meta.
+- Decisão dela (21/12): o lembrete FICA no horário atual (~2h45 antes), só ganha a pergunta de presença. A versão das 7h ficou no commit `6f9c359`, não usada.
+- Migrations APLICADAS: `20261221200616_reagendar_agendamento`, `20261221200618_artigo_ajuda_reagendar`.
 - Testado: SQL em Postgres 16 local, telas com backend falso. NÃO testado: login real, WhatsApp real, Deno.
 
 ## 18/12/2026 — áudio, ligar e ver foto no chat de Conversas (branch `claude/project-thread-kjq55l`, PR aguardando o sim da Dryka)
