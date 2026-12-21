@@ -5,6 +5,12 @@ import type { CriativoAds, DesempenhoDiario, PublicoDiario } from '@/services/ad
 // iniciada no WhatsApp (métrica da Meta onsite_conversion.messaging_conversation_started_7d).
 
 export type Formato = 'imagem' | 'carrossel' | 'video' | 'outro'
+export type Plataforma = 'meta' | 'google'
+
+export const ROTULO_PLATAFORMA: Record<Plataforma, string> = {
+  meta: 'Meta (Facebook e Instagram)',
+  google: 'Google Ads',
+}
 
 export const ROTULO_FORMATO: Record<Formato, string> = {
   imagem: 'Imagem',
@@ -12,6 +18,50 @@ export const ROTULO_FORMATO: Record<Formato, string> = {
   video: 'Vídeo',
   outro: 'Outro',
 }
+
+// No Google (20/12/2026) a coleta grava 'outro' para o anúncio de texto da Pesquisa e 'imagem'
+// para o grupo da Performance Max (que é um veículo, com várias imagens).
+export function rotuloFormato(plataforma: Plataforma, formato: Formato): string {
+  if (plataforma === 'google') {
+    if (formato === 'outro') return 'Texto (Pesquisa)'
+    if (formato === 'imagem') return 'Performance Max'
+  }
+  return ROTULO_FORMATO[formato]
+}
+
+// Fase 3 (20/12/2026): objetivo e padrão de nomes. Regra fixa tirada do NOME do anúncio e da
+// campanha; nada é gravado nas plataformas. Padrão combinado: CEC_<MÊS>_<Formato>_<Objetivo>_<Tema>
+// (ex.: CEC_DEZ_Imagem_Venda_HB20X_2021), que a maior parte dos anúncios da Meta já segue.
+export type Objetivo = 'venda' | 'consignacao' | 'troca' | 'institucional' | 'outros'
+
+export const ROTULO_OBJETIVO: Record<Objetivo, string> = {
+  venda: 'Venda de estoque',
+  consignacao: 'Consignação / venda do carro do cliente',
+  troca: 'Troca e financiamento',
+  institucional: 'Institucional',
+  outros: 'Sem objetivo no nome',
+}
+
+const semAcento = (t: string) =>
+  t
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+
+export function objetivoDoNome(nome: string | null, campanha: string | null): Objetivo {
+  const t = semAcento(`${nome ?? ''} ${campanha ?? ''}`)
+  if (/consigna|vender meu|vender ou|captacao/.test(t)) return 'consignacao'
+  if (/troca|financ/.test(t)) return 'troca'
+  if (/institucional/.test(t)) return 'institucional'
+  if (/venda|estoque|carrossel|picape|suv|sedan|hatch|leads/.test(t)) return 'venda'
+  return 'outros'
+}
+
+export const PADRAO_NOME = 'CEC_<MÊS>_<Formato>_<Objetivo>_<Tema>'
+const REGEX_PADRAO =
+  /^cec_[a-z]{3}_(imagem|carrossel|video)_(venda|consignacao|troca|institucional)_[^_\s]+/
+
+export const segueOPadrao = (nome: string) => REGEX_PADRAO.test(semAcento(nome))
 
 // Limites das etiquetas. Abaixo de MIN_IMPRESSOES o anúncio quase não foi mostrado: não dá para
 // julgar. Vencedor precisa de pelo menos MIN_CONVERSAS_VENCEDOR conversas e custo por conversa
@@ -32,13 +82,16 @@ export const ROTULO_ETIQUETA: Record<Etiqueta, string> = {
 export const EXPLICA_ETIQUETA: Record<Etiqueta, string> = {
   vencedor: `${MIN_CONVERSAS_VENCEDOR} conversas ou mais e custo por conversa igual ou menor que o da conta no período.`,
   em_teste: 'Já teve entrega, mas ainda não tem conversas suficientes para virar padrão.',
-  pouca_entrega: `Menos de ${MIN_IMPRESSOES.toLocaleString('pt-BR')} impressões: a Meta quase não mostrou. Não dá para julgar.`,
+  pouca_entrega: `Menos de ${MIN_IMPRESSOES.toLocaleString('pt-BR')} impressões: a plataforma quase não mostrou. Não dá para julgar.`,
   sem_conversa:
     'Gastou o equivalente a duas conversas da conta (ou mais) sem nenhuma conversa iniciada.',
 }
 
 export interface LinhaAnuncio {
   anuncio_id: string
+  plataforma: Plataforma
+  objetivo: Objetivo
+  nomeNoPadrao: boolean
   nome: string
   campanha_id: string | null
   campanha_nome: string | null
@@ -115,6 +168,8 @@ export function somarPorAnuncio(
 
   const linhas: LinhaAnuncio[] = [...soma.entries()].map(([id, s]) => {
     const c = porId.get(id)
+    const nome = c?.nome || `Anúncio ${id}`
+    const plataforma: Plataforma = c?.plataforma === 'google' ? 'google' : 'meta'
     const custoConversa = dividir(s.gasto, s.conversas)
     let etiqueta: Etiqueta = 'em_teste'
     if (s.impressoes < MIN_IMPRESSOES) etiqueta = 'pouca_entrega'
@@ -132,7 +187,11 @@ export function somarPorAnuncio(
       etiqueta = 'sem_conversa'
     return {
       anuncio_id: id,
-      nome: c?.nome || `Anúncio ${id}`,
+      plataforma,
+      objetivo: objetivoDoNome(nome, c?.campanha_nome ?? null),
+      // O padrão de nomes vale para a Meta; no Google o nome vem do grupo de anúncios.
+      nomeNoPadrao: plataforma === 'google' || segueOPadrao(nome),
+      nome,
       campanha_id: c?.campanha_id ?? null,
       campanha_nome: c?.campanha_nome ?? null,
       conjunto_nome: c?.conjunto_nome ?? null,
@@ -199,7 +258,7 @@ function novoGrupo(chave: string, rotulo: string): LinhaGrupo {
 export function somarPorFormato(linhas: LinhaAnuncio[]): LinhaGrupo[] {
   const mapa = new Map<string, LinhaGrupo>()
   for (const l of linhas) {
-    const g = mapa.get(l.formato) ?? novoGrupo(l.formato, ROTULO_FORMATO[l.formato])
+    const g = mapa.get(l.formato) ?? novoGrupo(l.formato, rotuloFormato(l.plataforma, l.formato))
     g.gasto += l.gasto
     g.impressoes += l.impressoes
     g.cliques += l.cliques
@@ -208,6 +267,44 @@ export function somarPorFormato(linhas: LinhaAnuncio[]): LinhaGrupo[] {
   }
   return fecharGrupos(mapa)
 }
+
+export function somarPorObjetivo(linhas: LinhaAnuncio[]): LinhaGrupo[] {
+  const mapa = new Map<string, LinhaGrupo>()
+  for (const l of linhas) {
+    const g = mapa.get(l.objetivo) ?? novoGrupo(l.objetivo, ROTULO_OBJETIVO[l.objetivo])
+    g.gasto += l.gasto
+    g.impressoes += l.impressoes
+    g.cliques += l.cliques
+    g.conversas += l.conversas
+    mapa.set(l.objetivo, g)
+  }
+  return fecharGrupos(mapa)
+}
+
+// Comparação com o período anterior de mesmo tamanho (relatório semanal: 7 dias x 7 dias antes).
+export interface Comparacao {
+  gasto: number | null
+  conversas: number | null
+  custoConversa: number | null
+  ctr: number | null
+}
+
+const variacao = (atual: number | null, antes: number | null) =>
+  atual === null || antes === null || antes === 0 ? null : ((atual - antes) / antes) * 100
+
+export function compararTotais(atual: Totais, anterior: Totais): Comparacao {
+  return {
+    gasto: variacao(atual.gasto, anterior.gasto),
+    conversas: variacao(atual.conversas, anterior.conversas),
+    custoConversa: variacao(atual.custoConversa, anterior.custoConversa),
+    ctr: variacao(atual.ctr, anterior.ctr),
+  }
+}
+
+export const textoVariacao = (v: number | null) =>
+  v === null
+    ? 'sem base de comparação'
+    : `${v > 0 ? '+' : ''}${v.toLocaleString('pt-BR', { maximumFractionDigits: 0 })}% vs período anterior`
 
 const SEXO: Record<string, string> = {
   male: 'Homens',
@@ -268,6 +365,8 @@ export function somarPublico(
 }
 
 export interface ResumoCopy {
+  melhorObjetivo: LinhaGrupo | null
+  foraDoPadrao: number
   melhores: LinhaAnuncio[]
   piores: LinhaAnuncio[]
   melhorFormato: LinhaGrupo | null
@@ -283,6 +382,7 @@ export function montarResumoCopy(
   idadeSexo: LinhaGrupo[],
   posicoes: LinhaGrupo[],
   totais: Totais,
+  objetivos: LinhaGrupo[] = [],
 ): ResumoCopy {
   const comConversa = linhas.filter((l) => l.conversas >= 3 && l.custoConversa !== null)
   const melhores = [...comConversa]
@@ -304,6 +404,8 @@ export function montarResumoCopy(
       .filter((g) => g.conversas >= 3 && g.custoConversa !== null)
       .sort((a, b) => (a.custoConversa ?? 0) - (b.custoConversa ?? 0))[0] ?? null
   return {
+    melhorObjetivo: melhorEntre(objetivos),
+    foraDoPadrao: linhas.filter((l) => !l.nomeNoPadrao).length,
     melhores,
     piores,
     melhorFormato: melhorEntre(formatos),
