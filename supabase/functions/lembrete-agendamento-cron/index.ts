@@ -15,6 +15,13 @@ const corsHeaders = {
 // template lembrete_agendamento (aprovado pela Meta) porque pode já ter
 // passado mais de 24h desde a última mensagem do cliente — texto livre
 // falharia nesse caso.
+//
+// 21/12/2026: `confirmacao_visita_dia` pergunta se o cliente confirma a presença. Enquanto a Meta
+// não aprovar, segue o `lembrete_agendamento`; a troca é automática pelo status em
+// whatsapp_templates. Os dois têm as mesmas variáveis: {{1}} nome, {{2}} horário.
+const TEMPLATE_CONFIRMACAO = 'confirmacao_visita_dia'
+const TEMPLATE_LEMBRETE = 'lembrete_agendamento'
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
   if (!isInternalRequestAuthorized(req)) return unauthorizedResponse(corsHeaders)
@@ -42,6 +49,15 @@ Deno.serve(async (req) => {
 
     if (error) throw error
 
+    const { data: aprovado } = await supabase
+      .from('whatsapp_templates')
+      .select('nome')
+      .eq('nome', TEMPLATE_CONFIRMACAO)
+      .eq('status', 'APPROVED')
+      .limit(1)
+      .maybeSingle()
+    const template = aprovado ? TEMPLATE_CONFIRMACAO : TEMPLATE_LEMBRETE
+
     let enviados = 0
     for (const ag of agendamentos || []) {
       const lead = (ag as any).leads
@@ -62,7 +78,7 @@ Deno.serve(async (req) => {
             to: lead.telefone.replace(/\D/g, ''),
             type: 'template',
             template: {
-              name: 'lembrete_agendamento',
+              name: template,
               language: { code: 'pt_BR' },
               components: [
                 {
@@ -91,7 +107,7 @@ Deno.serve(async (req) => {
           const linha = {
             lead_id: ag.lead_id,
             sender: 'bot',
-            message_text: `[Template: lembrete_agendamento] Lembrete da visita às ${horaFormatada}`,
+            message_text: `[Template: ${template}] Lembrete da visita às ${horaFormatada}`,
           }
           const { error: histError } = await supabase
             .from('conversation_history')

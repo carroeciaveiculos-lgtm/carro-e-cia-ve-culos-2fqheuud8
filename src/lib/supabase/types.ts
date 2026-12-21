@@ -180,6 +180,7 @@ export type Database = {
           lead_id: string
           lembrete_enviado_em: string | null
           observacoes: string | null
+          reagendado_de: string | null
           status: string
           tipo: string
           updated_at: string
@@ -193,6 +194,7 @@ export type Database = {
           lead_id: string
           lembrete_enviado_em?: string | null
           observacoes?: string | null
+          reagendado_de?: string | null
           status?: string
           tipo?: string
           updated_at?: string
@@ -206,6 +208,7 @@ export type Database = {
           lead_id?: string
           lembrete_enviado_em?: string | null
           observacoes?: string | null
+          reagendado_de?: string | null
           status?: string
           tipo?: string
           updated_at?: string
@@ -5464,6 +5467,15 @@ export type Database = {
       get_platform_sync_dashboard: {
         Args: { p_platform: string }
         Returns: Json
+      }
+      reagendar_agendamento: {
+        Args: {
+          p_data_hora: string
+          p_id: string
+          p_observacoes?: string
+          p_veiculo_id?: string
+        }
+        Returns: string
       }
       get_veiculos_publicados_plataforma: {
         Args: { p_platform: string }

@@ -340,6 +340,23 @@ async function executeFunction(name: string, args: any, leadId: string): Promise
       .maybeSingle()
     if (agendamentoExistente) return { agendamento: agendamentoExistente, ja_existia: true }
 
+    // 21/12/2026 (pedido da Adriana, reagendamento): se o lead já tem outro horário em aberto do
+    // mesmo tipo, isto é uma remarcação. Antes o antigo continuava ativo e o cliente recebia o
+    // lembrete e o "você não pôde comparecer" do horário velho (caso real de 19/12: remarcou às
+    // 12h01 e recebeu a mensagem de falta às 12h25). Olha até 2 h atrás porque é nessa janela que
+    // o robô de falta ainda não agiu. Carros diferentes informados nos dois = visitas separadas.
+    const { data: emAberto } = await supabase
+      .from('agendamentos_visita')
+      .select('id, veiculo_id')
+      .eq('lead_id', leadId)
+      .eq('status', 'agendado')
+      .eq('tipo', args.tipo || 'visita')
+      .gte('data_hora', new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString())
+      .order('data_hora', { ascending: true })
+    const remarcado = (emAberto || []).find(
+      (a) => !a.veiculo_id || !args.veiculo_id || a.veiculo_id === args.veiculo_id,
+    )
+
     // 19/09/2026 (capacidade real confirmada pela Adriana: até 6 visitas por
     // dia, no máximo 3 pela manhã e 3 à tarde). Antes a Clara agendava sem
     // checar se o período já estava cheio, podendo empilhar clientes na
@@ -370,12 +387,15 @@ async function executeFunction(name: string, args: any, leadId: string): Promise
     const fimPeriodoUTC = new Date(fimPeriodoLocal + OFFSET_BRASILIA_MS).toISOString()
 
     const LIMITE_POR_PERIODO = 3
-    const { count: agendadosNoPeriodo } = await supabase
+    let contagem = supabase
       .from('agendamentos_visita')
       .select('id', { count: 'exact', head: true })
       .eq('status', 'agendado')
       .gte('data_hora', inicioPeriodoUTC)
       .lte('data_hora', fimPeriodoUTC)
+    // O horário que está saindo não ocupa vaga.
+    if (remarcado) contagem = contagem.neq('id', remarcado.id)
+    const { count: agendadosNoPeriodo } = await contagem
 
     if ((agendadosNoPeriodo || 0) >= LIMITE_POR_PERIODO) {
       return {
@@ -383,16 +403,32 @@ async function executeFunction(name: string, args: any, leadId: string): Promise
       }
     }
 
-    const { data, error } = await supabase
-      .from('agendamentos_visita')
-      .insert({
-        lead_id: leadId,
-        veiculo_id: args.veiculo_id || null,
-        data_hora: dataHora,
-        tipo: args.tipo || 'visita',
-      })
-      .select()
-      .single()
+    let novoId: string | null = null
+    if (remarcado) {
+      const { data: idReagendado, error: erroReagendar } = await supabase.rpc(
+        'reagendar_agendamento',
+        {
+          p_id: remarcado.id,
+          p_data_hora: dataParsed.toISOString(),
+          p_veiculo_id: args.veiculo_id || null,
+        },
+      )
+      if (erroReagendar) return { error: erroReagendar.message }
+      novoId = idReagendado
+    }
+
+    const { data, error } = novoId
+      ? await supabase.from('agendamentos_visita').select().eq('id', novoId).single()
+      : await supabase
+          .from('agendamentos_visita')
+          .insert({
+            lead_id: leadId,
+            veiculo_id: args.veiculo_id || null,
+            data_hora: dataHora,
+            tipo: args.tipo || 'visita',
+          })
+          .select()
+          .single()
     if (error) return { error: error.message }
     // Rede de segurança (24/08/2026, achado real: 100% dos leads amostrados
     // ficavam presos em temperatura='frio' mesmo com conversas de 30+
@@ -409,7 +445,7 @@ async function executeFunction(name: string, args: any, leadId: string): Promise
     // que a Clara fecha um agendamento — antes só dava pra saber entrando na
     // conversa. Envolto em try/catch pra nunca quebrar a resposta ao cliente.
     await notificarNovoAgendamento(data, leadId)
-    return { agendamento: data }
+    return { agendamento: data, ...(remarcado ? { remarcado: true } : {}) }
   }
 
   if (name === 'atualizar_estagio_lead') {

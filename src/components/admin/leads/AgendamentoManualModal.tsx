@@ -154,8 +154,9 @@ export function AgendamentoManualModal({
         {ativo && (
           <p className="text-xs rounded-md bg-blue-50 text-blue-800 border border-blue-200 px-3 py-2 dark:bg-blue-950/40 dark:text-blue-200 dark:border-blue-900">
             Este lead já tem {ativo.tipo === 'avaliacao' ? 'uma avaliação' : 'uma visita'} marcada
-            para {formatar(ativo.data_hora)}. Salvar aqui cria outro agendamento; para só mudar a
-            etapa, use "Só mover o card".
+            para {formatar(ativo.data_hora)}. Salvar aqui cria outro agendamento. Para trocar o
+            horário, use "Reagendar" na tela Agendamentos; para só mudar a etapa, use "Só mover o
+            card".
           </p>
         )}
 

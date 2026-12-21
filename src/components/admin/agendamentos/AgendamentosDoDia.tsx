@@ -12,8 +12,8 @@ import {
 import {
   type Agendamento,
   STATUS_COLOR,
-  STATUS_LABEL,
   horaDoAgendamento,
+  rotuloStatus,
 } from '@/services/agendamentos'
 import { AcoesAgendamento } from './AcoesAgendamento'
 
@@ -21,9 +21,12 @@ type Props = {
   /** Dia no formato `2026-11-12`; `null` fecha a janela. */
   dia: string | null
   agendamentos: Agendamento[]
+  /** Ids já trocados por um novo horário. */
+  reagendados: Set<string>
   atualizandoId: string | null
   onFechar: () => void
   onMudarStatus: (id: string, status: string) => void
+  onReagendar: (agendamento: Agendamento) => void
 }
 
 const tituloDoDia = (dia: string) => {
@@ -49,9 +52,11 @@ function Dado({ rotulo, valor }: { rotulo: string; valor: string | null | undefi
 export function AgendamentosDoDia({
   dia,
   agendamentos,
+  reagendados,
   atualizandoId,
   onFechar,
   onMudarStatus,
+  onReagendar,
 }: Props) {
   return (
     <Dialog open={dia !== null} onOpenChange={(aberto) => !aberto && onFechar()}>
@@ -76,7 +81,7 @@ export function AgendamentosDoDia({
                   <span className="text-sm text-slate-500 capitalize">{a.tipo}</span>
                 </div>
                 <Badge variant="outline" className={STATUS_COLOR[a.status] || ''}>
-                  {STATUS_LABEL[a.status] || a.status}
+                  {rotuloStatus(a.status, reagendados.has(a.id))}
                 </Badge>
               </div>
 
@@ -136,7 +141,9 @@ export function AgendamentosDoDia({
                 <AcoesAgendamento
                   status={a.status}
                   desabilitado={atualizandoId === a.id}
+                  reagendado={reagendados.has(a.id)}
                   onMudar={(status) => onMudarStatus(a.id, status)}
+                  onReagendar={() => onReagendar(a)}
                 />
               </div>
             </div>

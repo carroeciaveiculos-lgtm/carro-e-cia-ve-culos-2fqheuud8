@@ -19,6 +19,11 @@ import { useLeadTags } from '@/hooks/use-lead-tags'
 import { usePermissoes } from '@/hooks/use-permissoes'
 import type { Tag } from '@/lib/lead-tags'
 import { adicionarTagAoLead, removerTagDoLead, mensagemErroTag } from '@/services/tags'
+import { Button } from '@/components/ui/button'
+import {
+  ReagendarModal,
+  type AgendamentoParaReagendar,
+} from '@/components/admin/agendamentos/ReagendarModal'
 import { TagChip } from './TagChip'
 import { MiniaturaAnuncio } from './MiniaturaAnuncio'
 import {
@@ -332,25 +337,29 @@ const formatarDataHora = (iso?: string | null) =>
 
 // Agendamento e visita do lead (vêm da tabela agendamentos_visita).
 export function FichaAgenda({ leadId }: { leadId: string }) {
-  const [itens, setItens] = useState<{ data_hora: string; status: string | null }[]>([])
+  const [itens, setItens] = useState<Omit<AgendamentoParaReagendar, 'nomeCliente'>[]>([])
+  const [versao, setVersao] = useState(0)
+  const [reagendando, setReagendando] = useState<AgendamentoParaReagendar | null>(null)
 
   useEffect(() => {
     let ativo = true
     supabase
       .from('agendamentos_visita')
-      .select('data_hora, status')
+      .select('id, data_hora, status, tipo, observacoes')
       .eq('lead_id', leadId)
       .order('data_hora', { ascending: false })
       .limit(5)
       .then(({ data }) => {
-        if (ativo) setItens((data as any[]) ?? [])
+        if (ativo) setItens(data ?? [])
       })
     return () => {
       ativo = false
     }
-  }, [leadId])
+  }, [leadId, versao])
 
   const proximo = itens.find((i) => i.status === 'agendado')
+  // Sem horário em aberto, dá para reagendar a falta mais recente (a lista vem do mais novo).
+  const reagendavel = proximo ?? (itens[0]?.status === 'nao_compareceu' ? itens[0] : undefined)
   const realizada = itens.find((i) => i.status === 'realizado' || i.status === 'compareceu')
 
   return (
@@ -372,6 +381,24 @@ export function FichaAgenda({ leadId }: { leadId: string }) {
           {realizada ? formatarDataHora(realizada.data_hora) : 'Ainda não realizada'}
         </span>
       </div>
+      {reagendavel && (
+        <Button
+          size="sm"
+          variant="outline"
+          className="w-full h-8 text-xs"
+          onClick={() => setReagendando(reagendavel)}
+        >
+          <CalendarClock className="w-3.5 h-3.5 mr-1" /> Reagendar
+        </Button>
+      )}
+      <ReagendarModal
+        agendamento={reagendando}
+        onFechar={() => setReagendando(null)}
+        onConcluido={() => {
+          setReagendando(null)
+          setVersao((v) => v + 1)
+        }}
+      />
     </div>
   )
 }
