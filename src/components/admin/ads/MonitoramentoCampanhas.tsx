@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Award, Info, Printer, RefreshCw, TrendingDown, Users } from 'lucide-react'
+import { Award, Info, Printer, RefreshCw, Tags, TrendingDown, Users } from 'lucide-react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -34,24 +34,36 @@ import {
 } from '@/services/ads-monitoramento'
 import {
   EXPLICA_ETIQUETA,
+  PADRAO_NOME,
   ROTULO_ETIQUETA,
   ROTULO_FORMATO,
+  ROTULO_OBJETIVO,
+  ROTULO_PLATAFORMA,
+  compararTotais,
   inteiro,
   moeda,
   montarResumoCopy,
   pct,
+  rotuloFormato,
   somarPorAnuncio,
   somarPorFormato,
+  somarPorObjetivo,
   somarPublico,
+  textoVariacao,
   type Etiqueta,
   type Formato,
   type LinhaGrupo,
+  type Objetivo,
+  type Plataforma,
 } from '@/lib/ads-monitoramento'
 
 // Aba Anúncios > Monitoramento (18/12/2026, Fase 2 do plano aprovado pela Dryka). Mostra qual
-// anúncio, formato e público da Meta mais gera CONVERSA INICIADA no WhatsApp, com filtros e
-// relatório para impressão para a copywriter (Adriana). Os números vêm da coleta diária
-// (function ads-monitoramento-sync); aqui só se lê. Nenhum dado de cliente aparece na tela.
+// anúncio, formato e público mais gera CONVERSA INICIADA no WhatsApp, com filtros e relatório
+// para impressão para a copywriter (Adriana). Os números vêm da coleta diária (function
+// ads-monitoramento-sync); aqui só se lê. Nenhum dado de cliente aparece na tela.
+// 20/12/2026: Google Ads (seletor de plataforma; as duas nunca são somadas, cada uma conta a
+// conversa do seu jeito), objetivo e padrão de nomes (Fase 3) e comparação com o período
+// anterior (relatório semanal = 7 dias contra os 7 dias antes).
 
 const FUSO = 'America/Sao_Paulo'
 const hojeBR = () => new Intl.DateTimeFormat('en-CA', { timeZone: FUSO }).format(new Date())
@@ -127,6 +139,9 @@ function TabelaGrupo({
 }
 
 export function MonitoramentoCampanhas() {
+  const [plataforma, setPlataforma] = useState<Plataforma>('meta')
+  const [objetivo, setObjetivo] = useState<'todos' | Objetivo>('todos')
+  const [anterior, setAnterior] = useState<DesempenhoDiario[]>([])
   const [periodo, setPeriodo] = useState('30')
   const [formato, setFormato] = useState<'todos' | Formato>('todos')
   const [campanha, setCampanha] = useState('todas')
@@ -143,6 +158,8 @@ export function MonitoramentoCampanhas() {
 
   const ate = hojeBR()
   const desde = diasAtras(Number(periodo) - 1)
+  // Período anterior de mesmo tamanho, para a comparação.
+  const desdeAnterior = diasAtras(2 * Number(periodo) - 1)
 
   useEffect(() => {
     let vivo = true
@@ -150,10 +167,10 @@ export function MonitoramentoCampanhas() {
       setCarregando(true)
       setErro(null)
       const [c, d, p, u] = await Promise.all([
-        getCriativosAds(),
-        getDesempenhoAds(desde, ate),
-        getPublicoAds(desde, ate),
-        getUltimaColetaAds(),
+        getCriativosAds(plataforma),
+        getDesempenhoAds(plataforma, desdeAnterior, ate),
+        getPublicoAds(plataforma, desde, ate),
+        getUltimaColetaAds(plataforma),
       ])
       if (!vivo) return
       if (c.error || d.error || p.error) {
@@ -161,16 +178,23 @@ export function MonitoramentoCampanhas() {
         setCarregando(false)
         return
       }
-      const ids = [...new Set((d.data ?? []).map((x) => x.anuncio_id))]
+      const atual = (d.data ?? []).filter((x) => x.data >= desde)
+      const antes = (d.data ?? []).filter((x) => x.data < desde)
+      // Leads por anúncio só existem na Meta (id do anúncio no clique para WhatsApp).
+      const ids = [...new Set(atual.map((x) => x.anuncio_id))]
       const fim = new Date(new Date(`${ate}T00:00:00-03:00`).getTime() + 24 * 60 * 60 * 1000)
-      const l = await getLeadsPorAnuncio(
-        ids,
-        new Date(`${desde}T00:00:00-03:00`).toISOString(),
-        fim.toISOString(),
-      )
+      const l =
+        plataforma === 'meta'
+          ? await getLeadsPorAnuncio(
+              ids,
+              new Date(`${desde}T00:00:00-03:00`).toISOString(),
+              fim.toISOString(),
+            )
+          : { data: {} as Record<string, number> }
       if (!vivo) return
       setCriativos(c.data ?? [])
-      setDesempenho(d.data ?? [])
+      setDesempenho(atual)
+      setAnterior(antes)
       setPublico(p.data ?? [])
       setLeads(l.data ?? {})
       setUltimaColeta(u.data)
@@ -180,7 +204,7 @@ export function MonitoramentoCampanhas() {
     return () => {
       vivo = false
     }
-  }, [desde, ate, recarregar])
+  }, [plataforma, desde, desdeAnterior, ate, recarregar])
 
   const campanhas = useMemo(() => {
     const mapa = new Map<string, string>()
@@ -194,6 +218,7 @@ export function MonitoramentoCampanhas() {
     const linhas = geral.linhas.filter(
       (l) =>
         (formato === 'todos' || l.formato === formato) &&
+        (objetivo === 'todos' || l.objetivo === objetivo) &&
         (campanha === 'todas' || l.campanha_id === campanha),
     )
     const idsFiltrados = new Set(linhas.map((l) => l.anuncio_id))
@@ -206,23 +231,51 @@ export function MonitoramentoCampanhas() {
     const etiquetaGeral = new Map(geral.linhas.map((l) => [l.anuncio_id, l.etiqueta]))
     for (const l of filtrado.linhas) l.etiqueta = etiquetaGeral.get(l.anuncio_id) ?? l.etiqueta
     const formatos = somarPorFormato(filtrado.linhas)
+    const objetivos = somarPorObjetivo(filtrado.linhas)
+    // Mesmos filtros aplicados ao período anterior.
+    const anteriorFiltrado = somarPorAnuncio(anterior, criativos, {})
+    const idsAntes = new Set(
+      anteriorFiltrado.linhas
+        .filter(
+          (l) =>
+            (formato === 'todos' || l.formato === formato) &&
+            (objetivo === 'todos' || l.objetivo === objetivo) &&
+            (campanha === 'todas' || l.campanha_id === campanha),
+        )
+        .map((l) => l.anuncio_id),
+    )
+    const totaisAntes = somarPorAnuncio(
+      anterior.filter((d) => idsAntes.has(d.anuncio_id)),
+      criativos,
+      {},
+    ).totais
+    const comparacao = compararTotais(filtrado.totais, totaisAntes)
     // Público é da conta inteira (a Meta não cruza idade/posição por anúncio nesta coleta).
     const idadeSexo = somarPublico(publico, 'idade_sexo')
     const posicoes = somarPublico(publico, 'posicionamento')
-    const resumo = montarResumoCopy(filtrado.linhas, formatos, idadeSexo, posicoes, filtrado.totais)
+    const resumo = montarResumoCopy(
+      filtrado.linhas,
+      formatos,
+      idadeSexo,
+      posicoes,
+      filtrado.totais,
+      objetivos,
+    )
     return {
       linhas: filtrado.linhas,
       totais: filtrado.totais,
+      comparacao,
+      objetivos,
       formatos,
       idadeSexo,
       posicoes,
       resumo,
     }
-  }, [desempenho, criativos, leads, publico, formato, campanha])
+  }, [desempenho, anterior, criativos, leads, publico, formato, objetivo, campanha])
 
-  const textoFiltros = `Período: ${formatarDia(desde)} a ${formatarDia(ate)} · Formato: ${
-    formato === 'todos' ? 'Todos' : ROTULO_FORMATO[formato]
-  } · Campanha: ${
+  const textoFiltros = `${ROTULO_PLATAFORMA[plataforma]} · Período: ${formatarDia(desde)} a ${formatarDia(ate)} · Formato: ${
+    formato === 'todos' ? 'Todos' : rotuloFormato(plataforma, formato)
+  } · Objetivo: ${objetivo === 'todos' ? 'Todos' : ROTULO_OBJETIVO[objetivo]} · Campanha: ${
     campanha === 'todas' ? 'Todas' : (campanhas.find(([id]) => id === campanha)?.[1] ?? campanha)
   }`
 
@@ -242,17 +295,28 @@ export function MonitoramentoCampanhas() {
     return () => window.removeEventListener('keydown', fechar)
   }, [previa])
 
-  const { linhas, totais, formatos, idadeSexo, posicoes, resumo } = dados
+  const { linhas, totais, comparacao, objetivos, formatos, idadeSexo, posicoes, resumo } = dados
+  const ehGoogle = plataforma === 'google'
+  const foraDoPadrao = linhas.filter((l) => !l.nomeNoPadrao)
+  const formatosDaPlataforma: Formato[] = ehGoogle
+    ? ['outro', 'imagem']
+    : (Object.keys(ROTULO_FORMATO) as Formato[])
+  const trocarPlataforma = (v: string) => {
+    setPlataforma(v as Plataforma)
+    setFormato('todos')
+    setCampanha('todas')
+  }
   const semDados = !carregando && !erro && desempenho.length === 0
 
   return (
     <div className="space-y-6">
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="text-lg">Monitoramento de Campanhas (Meta)</CardTitle>
+          <CardTitle className="text-lg">Monitoramento de Campanhas</CardTitle>
           <CardDescription>
             O que gera mais <strong>conversa iniciada no WhatsApp</strong>: anúncio, formato e
-            público. Os números são copiados da Meta uma vez por dia, de manhã cedo.
+            público. Os números são copiados de cada plataforma uma vez por dia, de manhã cedo. Meta
+            e Google ficam separados: cada uma conta a conversa do seu jeito, então não se somam.
             {ultimaColeta && (
               <>
                 {' '}
@@ -268,6 +332,21 @@ export function MonitoramentoCampanhas() {
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap items-end gap-3">
+          <div className="space-y-1">
+            <span className="text-xs text-muted-foreground">Plataforma</span>
+            <Select value={plataforma} onValueChange={trocarPlataforma}>
+              <SelectTrigger className="w-56">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {(Object.keys(ROTULO_PLATAFORMA) as Plataforma[]).map((p) => (
+                  <SelectItem key={p} value={p}>
+                    {ROTULO_PLATAFORMA[p]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
           <div className="space-y-1">
             <span className="text-xs text-muted-foreground">Período</span>
             <Select value={periodo} onValueChange={setPeriodo}>
@@ -291,9 +370,25 @@ export function MonitoramentoCampanhas() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="todos">Todos</SelectItem>
-                {(Object.keys(ROTULO_FORMATO) as Formato[]).map((f) => (
+                {formatosDaPlataforma.map((f) => (
                   <SelectItem key={f} value={f}>
-                    {ROTULO_FORMATO[f]}
+                    {rotuloFormato(plataforma, f)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1">
+            <span className="text-xs text-muted-foreground">Objetivo</span>
+            <Select value={objetivo} onValueChange={(v) => setObjetivo(v as 'todos' | Objetivo)}>
+              <SelectTrigger className="w-56">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="todos">Todos</SelectItem>
+                {(Object.keys(ROTULO_OBJETIVO) as Objetivo[]).map((o) => (
+                  <SelectItem key={o} value={o}>
+                    {ROTULO_OBJETIVO[o]}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -350,20 +445,46 @@ export function MonitoramentoCampanhas() {
           <>
             <div className="grid gap-4 grid-cols-2 md:grid-cols-5">
               {[
-                ['Gasto', moeda(totais.gasto)],
-                ['Conversas iniciadas', inteiro(totais.conversas)],
-                ['Custo por conversa', moeda(totais.custoConversa)],
-                ['CTR (cliques no link)', pct(totais.ctr, 2)],
-                ['Leads no CRM', inteiro(totais.leads)],
-              ].map(([rotulo, valor]) => (
+                ['Gasto', moeda(totais.gasto), textoVariacao(comparacao.gasto)],
+                [
+                  'Conversas iniciadas',
+                  inteiro(totais.conversas),
+                  textoVariacao(comparacao.conversas),
+                ],
+                [
+                  'Custo por conversa',
+                  moeda(totais.custoConversa),
+                  textoVariacao(comparacao.custoConversa),
+                ],
+                [
+                  ehGoogle ? 'CTR (cliques)' : 'CTR (cliques no link)',
+                  pct(totais.ctr, 2),
+                  textoVariacao(comparacao.ctr),
+                ],
+                [
+                  'Leads no CRM',
+                  ehGoogle ? '—' : inteiro(totais.leads),
+                  ehGoogle ? 'só para anúncios da Meta' : '',
+                ],
+              ].map(([rotulo, valor, sub]) => (
                 <Card key={rotulo}>
                   <CardContent className="pt-5">
                     <p className="text-xs text-muted-foreground">{rotulo}</p>
                     <p className="text-2xl font-semibold">{valor}</p>
+                    {sub && <p className="text-xs text-muted-foreground mt-1">{sub}</p>}
                   </CardContent>
                 </Card>
               ))}
             </div>
+            {ehGoogle && (
+              <p className="flex items-start gap-2 text-xs text-muted-foreground">
+                <Info className="w-4 h-4 shrink-0" />
+                No Google, "conversa iniciada" é a conversão "Conversation started" contada pelo
+                próprio Google (pode vir fracionada e é arredondada por dia). Anúncios de texto da
+                Pesquisa não têm imagem; na Performance Max cada linha é um grupo (um veículo) e a
+                imagem é a primeira do grupo.
+              </p>
+            )}
 
             <Card className="border-indigo-200">
               <CardHeader className="pb-2">
@@ -394,8 +515,8 @@ export function MonitoramentoCampanhas() {
                     <ul className="list-disc pl-5">
                       {resumo.melhores.map((l) => (
                         <li key={l.anuncio_id}>
-                          {l.nome} ({ROTULO_FORMATO[l.formato]}): {inteiro(l.conversas)} conversas a{' '}
-                          {moeda(l.custoConversa)} cada
+                          {l.nome} ({rotuloFormato(l.plataforma, l.formato)}):{' '}
+                          {inteiro(l.conversas)} conversas a {moeda(l.custoConversa)} cada
                           {l.titulo ? `. Título: "${l.titulo}"` : ''}
                         </li>
                       ))}
@@ -412,7 +533,8 @@ export function MonitoramentoCampanhas() {
                     <ul className="list-disc pl-5">
                       {resumo.piores.map((l) => (
                         <li key={l.anuncio_id}>
-                          {l.nome} ({ROTULO_FORMATO[l.formato]}): {moeda(l.gasto)} gastos,{' '}
+                          {l.nome} ({rotuloFormato(l.plataforma, l.formato)}): {moeda(l.gasto)}{' '}
+                          gastos,{' '}
                           {l.conversas === 0
                             ? 'nenhuma conversa'
                             : `${inteiro(l.conversas)} conversas a ${moeda(l.custoConversa)} cada`}
@@ -423,23 +545,33 @@ export function MonitoramentoCampanhas() {
                 </div>
                 <ul className="list-disc pl-5">
                   <li>
+                    Objetivo com menor custo por conversa:{' '}
+                    {resumo.melhorObjetivo
+                      ? `${resumo.melhorObjetivo.rotulo} (${moeda(resumo.melhorObjetivo.custoConversa)} por conversa)`
+                      : 'ainda sem conversas suficientes'}
+                  </li>
+                  <li>
                     Formato com menor custo por conversa:{' '}
                     {resumo.melhorFormato
                       ? `${resumo.melhorFormato.rotulo} (${moeda(resumo.melhorFormato.custoConversa)} por conversa)`
                       : 'ainda sem conversas suficientes'}
                   </li>
-                  <li>
-                    Público que mais conversou:{' '}
-                    {resumo.publicoTop
-                      ? `${resumo.publicoTop.rotulo}, ${pct(resumo.publicoTop.pctConversas, 0)} das conversas com ${pct(resumo.publicoTop.pctGasto, 0)} do gasto`
-                      : 'sem dados'}
-                  </li>
-                  <li>
-                    Posicionamento com menor custo por conversa:{' '}
-                    {resumo.posicaoTop
-                      ? `${resumo.posicaoTop.rotulo} (${moeda(resumo.posicaoTop.custoConversa)} por conversa)`
-                      : 'ainda sem conversas suficientes'}
-                  </li>
+                  {!ehGoogle && (
+                    <>
+                      <li>
+                        Público que mais conversou:{' '}
+                        {resumo.publicoTop
+                          ? `${resumo.publicoTop.rotulo}, ${pct(resumo.publicoTop.pctConversas, 0)} das conversas com ${pct(resumo.publicoTop.pctGasto, 0)} do gasto`
+                          : 'sem dados'}
+                      </li>
+                      <li>
+                        Posicionamento com menor custo por conversa:{' '}
+                        {resumo.posicaoTop
+                          ? `${resumo.posicaoTop.rotulo} (${moeda(resumo.posicaoTop.custoConversa)} por conversa)`
+                          : 'ainda sem conversas suficientes'}
+                      </li>
+                    </>
+                  )}
                 </ul>
               </CardContent>
             </Card>
@@ -485,7 +617,8 @@ export function MonitoramentoCampanhas() {
                             <div>
                               <p className="font-medium leading-tight">{l.nome}</p>
                               <p className="text-xs text-muted-foreground">
-                                {ROTULO_FORMATO[l.formato]}
+                                {rotuloFormato(l.plataforma, l.formato)} ·{' '}
+                                {ROTULO_OBJETIVO[l.objetivo]}
                                 {l.campanha_nome ? ` · ${l.campanha_nome}` : ''}
                               </p>
                             </div>
@@ -511,7 +644,9 @@ export function MonitoramentoCampanhas() {
                           {inteiro(l.conversas)}
                         </TableCell>
                         <TableCell className="text-right">{moeda(l.custoConversa)}</TableCell>
-                        <TableCell className="text-right">{inteiro(l.leads)}</TableCell>
+                        <TableCell className="text-right">
+                          {ehGoogle ? '—' : inteiro(l.leads)}
+                        </TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -519,27 +654,71 @@ export function MonitoramentoCampanhas() {
               </CardContent>
             </Card>
 
-            <TabelaGrupo
-              titulo="Por formato"
-              descricao="Imagem, carrossel e vídeo lado a lado, com os filtros acima."
-              linhas={formatos}
-            />
             <div className="grid gap-6 lg:grid-cols-2">
               <TabelaGrupo
-                titulo="Público: sexo e idade"
-                descricao="Conta inteira no período (não muda com os filtros de formato e campanha)."
-                linhas={idadeSexo}
+                titulo="Por objetivo"
+                descricao="Tirado do nome do anúncio e da campanha, com os filtros acima."
+                linhas={objetivos}
               />
               <TabelaGrupo
-                titulo="Onde o anúncio apareceu"
-                descricao="Conta inteira no período (não muda com os filtros de formato e campanha)."
-                linhas={posicoes}
+                titulo="Por formato"
+                descricao="Formatos lado a lado, com os filtros acima."
+                linhas={formatos}
               />
             </div>
+            {!ehGoogle && (
+              <Card>
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-base flex items-center gap-2">
+                    <Tags className="w-4 h-4" /> Padrão de nomes dos anúncios
+                  </CardTitle>
+                  <CardDescription>
+                    Padrão: <code>{PADRAO_NOME}</code> (ex.: CEC_DEZ_Imagem_Venda_HB20X_2021). O
+                    objetivo e o formato desta tela saem do nome; anúncio fora do padrão cai em "
+                    {ROTULO_OBJETIVO.outros}" ou é adivinhado pela campanha.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="text-sm">
+                  {foraDoPadrao.length === 0 ? (
+                    <p className="text-muted-foreground">
+                      Todos os anúncios do período seguem o padrão.
+                    </p>
+                  ) : (
+                    <>
+                      <p className="mb-1">
+                        {inteiro(foraDoPadrao.length)} anúncio(s) fora do padrão no período:
+                      </p>
+                      <ul className="list-disc pl-5 text-muted-foreground">
+                        {foraDoPadrao.map((l) => (
+                          <li key={l.anuncio_id}>
+                            {l.nome} (lido como: {ROTULO_OBJETIVO[l.objetivo]})
+                          </li>
+                        ))}
+                      </ul>
+                    </>
+                  )}
+                </CardContent>
+              </Card>
+            )}
+            {!ehGoogle && (
+              <div className="grid gap-6 lg:grid-cols-2">
+                <TabelaGrupo
+                  titulo="Público: sexo e idade"
+                  descricao="Conta inteira no período (não muda com os filtros de formato e campanha)."
+                  linhas={idadeSexo}
+                />
+                <TabelaGrupo
+                  titulo="Onde o anúncio apareceu"
+                  descricao="Conta inteira no período (não muda com os filtros de formato e campanha)."
+                  linhas={posicoes}
+                />
+              </div>
+            )}
             <p className="flex items-start gap-2 text-xs text-muted-foreground">
-              <Users className="w-4 h-4 shrink-0" />A Meta não informa renda nem "classe social" do
-              público: não dá para medir classe por aqui. Os números de público são agregados pela
-              própria Meta, sem identificar pessoas.
+              <Users className="w-4 h-4 shrink-0" />
+              {ehGoogle
+                ? 'Público por idade e sexo do Google não é coletado: a Performance Max não informa.'
+                : 'A Meta não informa renda nem "classe social" do público: não dá para medir classe por aqui. Os números de público são agregados pela própria Meta, sem identificar pessoas.'}
             </p>
           </>
         )
@@ -551,6 +730,9 @@ export function MonitoramentoCampanhas() {
         onImprimir={imprimir}
         impressoEm={impressoEm}
         filtros={textoFiltros}
+        plataforma={plataforma}
+        comparacao={comparacao}
+        objetivos={objetivos}
         linhas={linhas}
         totais={totais}
         formatos={formatos}

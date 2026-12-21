@@ -2,11 +2,15 @@ import { createPortal } from 'react-dom'
 import { BRAND } from '@/lib/brand'
 import {
   ROTULO_ETIQUETA,
-  ROTULO_FORMATO,
+  ROTULO_OBJETIVO,
   inteiro,
   moeda,
   pct,
+  rotuloFormato,
+  textoVariacao,
+  type Comparacao,
   type LinhaAnuncio,
+  type Plataforma,
   type LinhaGrupo,
   type ResumoCopy,
   type Totais,
@@ -23,6 +27,9 @@ interface Props {
   onImprimir: () => void
   impressoEm: Date
   filtros: string
+  plataforma: Plataforma
+  comparacao: Comparacao
+  objetivos: LinhaGrupo[]
   linhas: LinhaAnuncio[]
   totais: Totais
   formatos: LinhaGrupo[]
@@ -68,6 +75,7 @@ const CSS = `
 #mon-imp .kpis div { flex: 1; border: 0.2mm solid #d1d5db; border-radius: 1.5mm; padding: 2mm; }
 #mon-imp .kpis span { display: block; font-size: 7pt; color: #555; }
 #mon-imp .kpis b { font-size: 11pt; }
+#mon-imp .kpis small { display: block; font-size: 6.5pt; color: #666; }
 #mon-imp h2 { font-size: 10pt; margin: 4mm 0 1.5mm; text-transform: uppercase; color: #1f2937; }
 #mon-imp ul { margin: 0 0 2mm; padding-left: 5mm; }
 #mon-imp li { margin-bottom: 0.8mm; }
@@ -125,7 +133,8 @@ function TabelaGrupoImp({ titulo, linhas }: { titulo: string; linhas: LinhaGrupo
 }
 
 export function MonitoramentoImpressao(p: Props) {
-  const { resumo, totais } = p
+  const { resumo, totais, comparacao } = p
+  const ehGoogle = p.plataforma === 'google'
   return createPortal(
     <div id="monitoramento-impressao-root" className={p.previa ? 'previa' : undefined}>
       <style>{CSS}</style>
@@ -146,7 +155,9 @@ export function MonitoramentoImpressao(p: Props) {
             <img src={BRAND.logoUrl} alt={BRAND.name} />
             <div className="tit">
               <h1>Monitoramento de Campanhas</h1>
-              <p>{BRAND.name} · Meta Ads</p>
+              <p>
+                {BRAND.name} · {ehGoogle ? 'Google Ads' : 'Meta Ads'}
+              </p>
             </div>
           </div>
           <div className="info">
@@ -158,14 +169,17 @@ export function MonitoramentoImpressao(p: Props) {
             <div>
               <span>Gasto</span>
               <b>{moeda(totais.gasto)}</b>
+              <small>{textoVariacao(comparacao.gasto)}</small>
             </div>
             <div>
               <span>Conversas iniciadas</span>
               <b>{inteiro(totais.conversas)}</b>
+              <small>{textoVariacao(comparacao.conversas)}</small>
             </div>
             <div>
               <span>Custo por conversa</span>
               <b>{moeda(totais.custoConversa)}</b>
+              <small>{textoVariacao(comparacao.custoConversa)}</small>
             </div>
             <div>
               <span>CTR (cliques no link)</span>
@@ -173,7 +187,7 @@ export function MonitoramentoImpressao(p: Props) {
             </div>
             <div>
               <span>Leads no CRM</span>
-              <b>{inteiro(totais.leads)}</b>
+              <b>{ehGoogle ? '—' : inteiro(totais.leads)}</b>
             </div>
           </div>
 
@@ -191,8 +205,8 @@ export function MonitoramentoImpressao(p: Props) {
             {resumo.melhores.length === 0 && <li>Nenhum anúncio com 3 conversas ou mais ainda.</li>}
             {resumo.melhores.map((l) => (
               <li key={l.anuncio_id}>
-                {l.nome} ({ROTULO_FORMATO[l.formato]}): {inteiro(l.conversas)} conversas a{' '}
-                {moeda(l.custoConversa)} cada{l.titulo ? `. Título: "${l.titulo}"` : ''}
+                {l.nome} ({rotuloFormato(l.plataforma, l.formato)}): {inteiro(l.conversas)}{' '}
+                conversas a {moeda(l.custoConversa)} cada{l.titulo ? `. Título: "${l.titulo}"` : ''}
               </li>
             ))}
           </ul>
@@ -203,7 +217,7 @@ export function MonitoramentoImpressao(p: Props) {
             {resumo.piores.length === 0 && <li>Nada a apontar no período.</li>}
             {resumo.piores.map((l) => (
               <li key={l.anuncio_id}>
-                {l.nome} ({ROTULO_FORMATO[l.formato]}): {moeda(l.gasto)} gastos,{' '}
+                {l.nome} ({rotuloFormato(l.plataforma, l.formato)}): {moeda(l.gasto)} gastos,{' '}
                 {l.conversas === 0
                   ? 'nenhuma conversa'
                   : `${inteiro(l.conversas)} conversas a ${moeda(l.custoConversa)} cada`}
@@ -212,23 +226,38 @@ export function MonitoramentoImpressao(p: Props) {
           </ul>
           <ul>
             <li>
+              Objetivo com menor custo por conversa:{' '}
+              {resumo.melhorObjetivo
+                ? `${resumo.melhorObjetivo.rotulo} (${moeda(resumo.melhorObjetivo.custoConversa)})`
+                : 'ainda sem conversas suficientes'}
+            </li>
+            <li>
               Formato com menor custo por conversa:{' '}
               {resumo.melhorFormato
                 ? `${resumo.melhorFormato.rotulo} (${moeda(resumo.melhorFormato.custoConversa)})`
                 : 'ainda sem conversas suficientes'}
             </li>
-            <li>
-              Público que mais conversou:{' '}
-              {resumo.publicoTop
-                ? `${resumo.publicoTop.rotulo}, ${pct(resumo.publicoTop.pctConversas, 0)} das conversas com ${pct(resumo.publicoTop.pctGasto, 0)} do gasto`
-                : 'sem dados'}
-            </li>
-            <li>
-              Posicionamento com menor custo por conversa:{' '}
-              {resumo.posicaoTop
-                ? `${resumo.posicaoTop.rotulo} (${moeda(resumo.posicaoTop.custoConversa)})`
-                : 'ainda sem conversas suficientes'}
-            </li>
+            {!ehGoogle && (
+              <>
+                <li>
+                  Público que mais conversou:{' '}
+                  {resumo.publicoTop
+                    ? `${resumo.publicoTop.rotulo}, ${pct(resumo.publicoTop.pctConversas, 0)} das conversas com ${pct(resumo.publicoTop.pctGasto, 0)} do gasto`
+                    : 'sem dados'}
+                </li>
+                <li>
+                  Posicionamento com menor custo por conversa:{' '}
+                  {resumo.posicaoTop
+                    ? `${resumo.posicaoTop.rotulo} (${moeda(resumo.posicaoTop.custoConversa)})`
+                    : 'ainda sem conversas suficientes'}
+                </li>
+              </>
+            )}
+            {resumo.foraDoPadrao > 0 && (
+              <li>
+                {inteiro(resumo.foraDoPadrao)} anúncio(s) fora do padrão de nomes (ver na tela).
+              </li>
+            )}
           </ul>
 
           <h2>Ranking dos anúncios</h2>
@@ -253,7 +282,7 @@ export function MonitoramentoImpressao(p: Props) {
                   <td>
                     {l.nome}
                     <div className="sub">
-                      {ROTULO_FORMATO[l.formato]}
+                      {rotuloFormato(l.plataforma, l.formato)} · {ROTULO_OBJETIVO[l.objetivo]}
                       {l.campanha_nome ? ` · ${l.campanha_nome}` : ''}
                     </div>
                   </td>
@@ -263,20 +292,28 @@ export function MonitoramentoImpressao(p: Props) {
                   <td className="dir">{pct(l.ctr, 2)}</td>
                   <td className="dir">{inteiro(l.conversas)}</td>
                   <td className="dir">{moeda(l.custoConversa)}</td>
-                  <td className="dir">{inteiro(l.leads)}</td>
+                  <td className="dir">{ehGoogle ? '—' : inteiro(l.leads)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
 
+          <TabelaGrupoImp titulo="Por objetivo" linhas={p.objetivos} />
           <TabelaGrupoImp titulo="Por formato" linhas={p.formatos} />
-          <TabelaGrupoImp titulo="Público: sexo e idade (conta inteira)" linhas={p.idadeSexo} />
-          <TabelaGrupoImp titulo="Onde o anúncio apareceu (conta inteira)" linhas={p.posicoes} />
+          {!ehGoogle && (
+            <>
+              <TabelaGrupoImp titulo="Público: sexo e idade (conta inteira)" linhas={p.idadeSexo} />
+              <TabelaGrupoImp
+                titulo="Onde o anúncio apareceu (conta inteira)"
+                linhas={p.posicoes}
+              />
+            </>
+          )}
 
           <p className="rodape">
-            Conversa iniciada = métrica da Meta "conversas por mensagem iniciadas" (janela de 7
-            dias). A Meta não informa renda nem classe social. Leads no CRM = leads com o id do
-            anúncio gravado no clique para o WhatsApp.
+            {ehGoogle
+              ? 'Conversa iniciada = conversão "Conversation started" contada pelo Google (atribuição do Google; não somar com a Meta). Variação = comparação com o período anterior de mesmo tamanho.'
+              : 'Conversa iniciada = métrica da Meta "conversas por mensagem iniciadas" (janela de 7 dias). A Meta não informa renda nem classe social. Leads no CRM = leads com o id do anúncio gravado no clique para o WhatsApp. Variação = comparação com o período anterior de mesmo tamanho.'}
           </p>
         </div>
       </div>

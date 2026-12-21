@@ -1,12 +1,15 @@
 import { supabase } from '@/lib/supabase/client'
 import { buscarTodasAsPaginas } from '@/services/leads'
 
-// Monitoramento de Campanhas (18/12/2026). Lê as tabelas que a function ads-monitoramento-sync
-// preenche todo dia (só números da Meta, nenhum dado de cliente) e conta os leads do CRM por
+// Monitoramento de Campanhas (18/12/2026; Google Ads desde 20/12). Lê as tabelas que a function
+// ads-monitoramento-sync preenche todo dia (só números das plataformas, nenhum dado de cliente) e conta os leads do CRM por
 // anúncio (leads.utm_campaign = id do anúncio, gravado pelo receive-leads no clique para WhatsApp).
 // As tabelas ainda não estão nos tipos gerados, por isso o `as any`.
 
+export type PlataformaAds = 'meta' | 'google'
+
 export interface CriativoAds {
+  plataforma: PlataformaAds
   anuncio_id: string
   nome: string | null
   campanha_id: string | null
@@ -41,45 +44,46 @@ export interface PublicoDiario {
 
 const db = supabase as any
 
-export const getCriativosAds = async () => {
+export const getCriativosAds = async (plataforma: PlataformaAds) => {
   const { data, error } = await db
     .from('ads_criativos')
     .select(
-      'anuncio_id, nome, campanha_id, campanha_nome, conjunto_nome, formato, titulo, texto, imagem_url, status',
+      'plataforma, anuncio_id, nome, campanha_id, campanha_nome, conjunto_nome, formato, titulo, texto, imagem_url, status',
     )
-    .eq('plataforma', 'meta')
+    .eq('plataforma', plataforma)
   return { data: (data ?? null) as CriativoAds[] | null, error }
 }
 
-export const getDesempenhoAds = async (desde: string, ate: string) =>
+export const getDesempenhoAds = async (plataforma: PlataformaAds, desde: string, ate: string) =>
   buscarTodasAsPaginas<DesempenhoDiario>(() =>
     db
       .from('ads_desempenho_diario')
       .select('anuncio_id, data, gasto, impressoes, alcance, cliques, conversas')
-      .eq('plataforma', 'meta')
+      .eq('plataforma', plataforma)
       .gte('data', desde)
       .lte('data', ate)
       .order('data')
       .order('id'),
   )
 
-export const getPublicoAds = async (desde: string, ate: string) =>
+export const getPublicoAds = async (plataforma: PlataformaAds, desde: string, ate: string) =>
   buscarTodasAsPaginas<PublicoDiario>(() =>
     db
       .from('ads_publico_diario')
       .select('data, dimensao, chave, gasto, impressoes, cliques, conversas')
-      .eq('plataforma', 'meta')
+      .eq('plataforma', plataforma)
       .gte('data', desde)
       .lte('data', ate)
       .order('data')
       .order('id'),
   )
 
-// Data/hora da última coleta (maior atualizado_em).
-export const getUltimaColetaAds = async () => {
+// Data/hora da última coleta (maior atualizado_em) da plataforma.
+export const getUltimaColetaAds = async (plataforma: PlataformaAds) => {
   const { data, error } = await db
     .from('ads_desempenho_diario')
     .select('atualizado_em')
+    .eq('plataforma', plataforma)
     .order('atualizado_em', { ascending: false })
     .limit(1)
     .maybeSingle()
