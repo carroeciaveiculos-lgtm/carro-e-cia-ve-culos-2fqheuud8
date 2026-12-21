@@ -9,6 +9,8 @@ import {
 } from '../_shared/whatsapp-commands.ts'
 import { recalcularAiScore } from '../_shared/lead-score.ts'
 import { enviarEventoMensagem } from '../_shared/meta-messaging-capi.ts'
+import { registrarRespostaEvento } from '../_shared/eventos-anuncio.ts'
+import { anuncioPelaMensagem, lerReferenciaDoSite } from '../_shared/origem-anuncio.ts'
 import {
   avisarComentarioInteressado,
   avisarMensagemDireta,
@@ -105,7 +107,7 @@ async function registrarAnuncioDeLeadExistente(leadId: string, referral: any): P
   try {
     const { data: atual } = await supabase
       .from('leads')
-      .select('anuncio_titulo, anuncio_thumbnail_url, anuncio_video_url, ctwa_clid')
+      .select('anuncio_titulo, anuncio_thumbnail_url, anuncio_video_url, ctwa_clid, anuncio_id')
       .eq('id', leadId)
       .maybeSingle()
 
@@ -121,7 +123,11 @@ async function registrarAnuncioDeLeadExistente(leadId: string, referral: any): P
       anuncio_thumbnail_url: imagem,
       anuncio_video_url: video,
     }
+    // anuncio_id e ctwa_clid andam juntos: valem o primeiro anúncio que trouxe o cliente.
     if (!atual?.ctwa_clid && referral.ctwa_clid) atualizar.ctwa_clid = referral.ctwa_clid
+    if (!atual?.anuncio_id && !atual?.ctwa_clid && referral.source_id) {
+      atualizar.anuncio_id = referral.source_id
+    }
     const { error: erroUpdate } = await supabase.from('leads').update(atualizar).eq('id', leadId)
     if (erroUpdate) console.error('Falha ao atualizar anúncio do lead existente:', erroUpdate)
 
@@ -790,9 +796,7 @@ Deno.serve(async (req: Request) => {
                 // com contato espontâneo de verdade em "whatsapp_organico".
                 // Removida antes de guardar no histórico ou mandar pra Clara —
                 // não deve aparecer pro time nem afetar a IA.
-                const refMatch = messageTextBruto.match(
-                  /\n*_ref: site\|([^|]*)\|([^|]*)\|([^|]*)\|([^|]*)\|([^|]*)\|([^_]*)_\s*$/,
-                )
+                const refMatch = lerReferenciaDoSite(messageTextBruto)
                 const messageText = refMatch
                   ? messageTextBruto.slice(0, refMatch.index).trim()
                   : messageTextBruto
@@ -833,6 +837,7 @@ Deno.serve(async (req: Request) => {
                   let utmSourceDetectado: string | null = null
                   let utmCampaignDetectado: string | null = null
                   let gclidDetectado: string | null = null
+                  let campanhaIdDetectada: string | null = null
                   let thumbnailAnuncio: string | null = null
                   let videoAnuncio: string | null = null
                   let tituloAnuncio: string | null = null
@@ -882,7 +887,7 @@ Deno.serve(async (req: Request) => {
                       : null
                     textoAnuncio = referral.body ? String(referral.body).slice(0, 1500) : null
                   } else if (refMatch) {
-                    const [, pagina, ctaType, veiculo, utmSource, utmCampaign, gclid] = refMatch
+                    const { pagina, ctaType, veiculo, utmSource, utmCampaign, gclid } = refMatch
                     // 16/12/2026 (pedido da Dryka): quem chegou ao site por um link de veículo
                     // compartilhado (/s/<slug> leva com utm_source=compartilhamento) vira origem
                     // própria, para ela saber quanto o compartilhamento traz.
@@ -893,6 +898,16 @@ Deno.serve(async (req: Request) => {
                     utmSourceDetectado = utmSource || null
                     utmCampaignDetectado = utmCampaign || null
                     gclidDetectado = gclid || null
+                    campanhaIdDetectada = refMatch.campanhaGoogle || null
+                  } else {
+                    // Etapa 3 do funil (21/12/2026): conversa aberta pelo botão de WhatsApp do
+                    // anúncio do Google. Não vem id nenhum, só a frase pronta do anúncio.
+                    const anuncio = await anuncioPelaMensagem(supabase, messageText)
+                    if (anuncio) {
+                      origemDetectada = `${anuncio.plataforma}_ads`
+                      campanhaDetectada = anuncio.campanha_nome
+                      campanhaIdDetectada = anuncio.campanha_id
+                    }
                   }
 
                   const { data: newLead } = await supabase
@@ -906,6 +921,8 @@ Deno.serve(async (req: Request) => {
                       utm_campaign: referral?.source_id || utmCampaignDetectado || null,
                       utm_source: utmSourceDetectado || null,
                       gclid: gclidDetectado || null,
+                      anuncio_id: referral?.source_id || null,
+                      campanha_id: campanhaIdDetectada,
                       veiculo_interesse: veiculoDoAnuncio,
                       anuncio_thumbnail_url: thumbnailAnuncio,
                       anuncio_video_url: videoAnuncio,
@@ -934,11 +951,17 @@ Deno.serve(async (req: Request) => {
                     (origemDetectada === 'facebook_ads' || origemDetectada === 'instagram_ads')
                   ) {
                     try {
-                      await enviarEventoMensagem({
+                      const resposta = await enviarEventoMensagem({
                         eventName: 'LeadSubmitted',
                         eventId: `lead-${leadId}`,
                         telefone: senderPhone,
                         ctwaClid: ctwaClidDetectado,
+                      })
+                      await registrarRespostaEvento(supabase, {
+                        leadId,
+                        plataforma: 'meta',
+                        evento: 'lead',
+                        resposta,
                       })
                     } catch (err) {
                       console.error(

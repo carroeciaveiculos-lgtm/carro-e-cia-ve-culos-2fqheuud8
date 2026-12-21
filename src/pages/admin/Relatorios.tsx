@@ -1,5 +1,6 @@
-import { BarChart as BarChartIcon, Users, Car, Trophy } from 'lucide-react'
+import { BarChart as BarChartIcon, Filter, Users, Car, Trophy } from 'lucide-react'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
+import { RelatorioFunil } from '@/components/admin/relatorios/RelatorioFunil'
 import { RelatorioLeads } from '@/components/admin/relatorios/RelatorioLeads'
 import { RelatorioEstoque } from '@/components/admin/relatorios/RelatorioEstoque'
 import { RelatorioClientes } from '@/components/admin/relatorios/RelatorioClientes'
@@ -28,6 +29,9 @@ export default function Relatorios() {
             <TabsTrigger value="clientes" className="flex items-center gap-2">
               <Trophy className="w-4 h-4" /> Clientes
             </TabsTrigger>
+            <TabsTrigger value="funil" className="flex items-center gap-2">
+              <Filter className="w-4 h-4" /> Funil
+            </TabsTrigger>
           </TabsList>
           <TabsContent value="leads">
             <RelatorioLeads />
@@ -37,6 +41,9 @@ export default function Relatorios() {
           </TabsContent>
           <TabsContent value="clientes">
             <RelatorioClientes />
+          </TabsContent>
+          <TabsContent value="funil">
+            <RelatorioFunil />
           </TabsContent>
         </Tabs>
       </div>

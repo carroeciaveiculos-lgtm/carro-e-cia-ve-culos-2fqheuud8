@@ -129,6 +129,10 @@ export function LeadManagementPanel({
   }, [])
 
   const linkedVeiculo = lead?.veiculo_id ? veiculosMap[lead.veiculo_id] : null
+  // Carro que o sistema reconheceu pelo texto do anúncio (só quando um único combina).
+  const interesseNoEstoque = lead?.veiculo_interesse_id
+    ? veiculosMap[lead.veiculo_interesse_id]
+    : null
 
   useEffect(() => {
     const checkSimulation = async () => {
@@ -403,6 +407,13 @@ export function LeadManagementPanel({
             ) : (
               <p className="text-sm font-medium text-foreground">
                 {lead.carro_modelo || lead.veiculo_interesse || 'Não especificado'}
+                {interesseNoEstoque && (
+                  <span className="block text-xs font-normal text-muted-foreground mt-1">
+                    No estoque: {interesseNoEstoque.marca} {interesseNoEstoque.modelo}{' '}
+                    {interesseNoEstoque.ano_modelo}. Se não for este, escolha o carro certo no botão
+                    acima.
+                  </span>
+                )}
               </p>
             )}
           </div>
@@ -518,7 +529,7 @@ export function LeadManagementPanel({
 
       <VendaFechadaModal
         leadId={vendaAberta ? lead.id : null}
-        veiculoSugeridoId={lead.veiculo_id}
+        veiculoSugeridoId={lead.veiculo_id || lead.veiculo_interesse_id}
         onCancel={() => setVendaAberta(false)}
         onConcluido={(veiculoId) => {
           setVendaAberta(false)

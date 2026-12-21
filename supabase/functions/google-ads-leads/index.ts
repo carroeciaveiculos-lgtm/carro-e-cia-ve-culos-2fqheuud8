@@ -146,6 +146,8 @@ Deno.serve(async (req) => {
         temperatura: 'quente',
         campanha: body.campaign_id ? `google_${body.campaign_id}` : 'google_ads',
         gclid,
+        campanha_id: body.campaign_id ? String(body.campaign_id) : null,
+        cidade: cidade ? cidade.slice(0, 80) : null,
         observacoes: detalhes || null,
       })
       .select('id')

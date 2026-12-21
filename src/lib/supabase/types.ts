@@ -2514,6 +2514,10 @@ export type Database = {
           valor_veiculo: number | null
           veiculo_id: string | null
           veiculo_interesse: string | null
+          anuncio_id: string | null
+          campanha_id: string | null
+          veiculo_interesse_id: string | null
+          qualificado_em: string | null
         }
         Insert: {
           ai_desligada_auto_em?: string | null
@@ -2574,6 +2578,10 @@ export type Database = {
           valor_veiculo?: number | null
           veiculo_id?: string | null
           veiculo_interesse?: string | null
+          anuncio_id?: string | null
+          campanha_id?: string | null
+          veiculo_interesse_id?: string | null
+          qualificado_em?: string | null
         }
         Update: {
           ai_desligada_auto_em?: string | null
@@ -2634,6 +2642,10 @@ export type Database = {
           valor_veiculo?: number | null
           veiculo_id?: string | null
           veiculo_interesse?: string | null
+          anuncio_id?: string | null
+          campanha_id?: string | null
+          veiculo_interesse_id?: string | null
+          qualificado_em?: string | null
         }
         Relationships: [
           {
@@ -5348,6 +5360,36 @@ export type Database = {
         }
         Relationships: []
       }
+      anuncio_mensagens: {
+        Row: {
+          ativa: boolean
+          campanha_id: string
+          campanha_nome: string
+          criado_em: string
+          id: string
+          mensagem: string
+          plataforma: string
+        }
+        Insert: {
+          ativa?: boolean
+          campanha_id: string
+          campanha_nome: string
+          criado_em?: string
+          id?: string
+          mensagem: string
+          plataforma: string
+        }
+        Update: {
+          ativa?: boolean
+          campanha_id?: string
+          campanha_nome?: string
+          criado_em?: string
+          id?: string
+          mensagem?: string
+          plataforma?: string
+        }
+        Relationships: []
+      }
       vendas: {
         Row: {
           atualizado_em: string
@@ -5551,6 +5593,10 @@ export type Database = {
       }
       get_platform_sync_dashboard: {
         Args: { p_platform: string }
+        Returns: Json
+      }
+      relatorio_funil: {
+        Args: { p_fim: string; p_inicio: string }
         Returns: Json
       }
       conciliar_venda: {

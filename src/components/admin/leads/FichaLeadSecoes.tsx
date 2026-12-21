@@ -18,6 +18,7 @@ import { useToast } from '@/hooks/use-toast'
 import { useLeadTags } from '@/hooks/use-lead-tags'
 import { usePermissoes } from '@/hooks/use-permissoes'
 import type { Tag } from '@/lib/lead-tags'
+import { getCampanhaDoLead } from '@/services/funil'
 import { adicionarTagAoLead, removerTagDoLead, mensagemErroTag } from '@/services/tags'
 import { Button } from '@/components/ui/button'
 import {
@@ -122,6 +123,18 @@ export function FichaDados({
   pausaIa: { por: string; em: string } | null
 }) {
   const { podeAtribuir } = usePermissoes()
+  const [campanha, setCampanha] = useState<string | null>(null)
+  useEffect(() => {
+    let ativo = true
+    setCampanha(null)
+    getCampanhaDoLead(lead).then((nome) => {
+      if (ativo) setCampanha(nome)
+    })
+    return () => {
+      ativo = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lead.id, lead.anuncio_id, lead.campanha_id])
   const origemAtual = (lead.origem || lead.source || '') as string
   const canalConhecido = CANAIS.some((c) => c.value === origemAtual)
   const etapa = etapaDoLead(lead.status)
@@ -153,6 +166,12 @@ export function FichaDados({
             )}
           </span>
         </div>
+      )}
+
+      {campanha && (
+        <p className="text-xs text-muted-foreground">
+          Campanha: <span className="font-medium text-foreground">{campanha}</span>
+        </p>
       )}
 
       <CampoSalvaAoSair

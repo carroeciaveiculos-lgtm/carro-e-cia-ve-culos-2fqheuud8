@@ -135,6 +135,7 @@ export default function AdminLeads() {
 
   const [leadIdPendenteMotivo, setLeadIdPendenteMotivo] = useState<string | null>(null)
   const [leadIdPendenteVenda, setLeadIdPendenteVenda] = useState<string | null>(null)
+  const leadDaVenda = leads.find((l) => l.id === leadIdPendenteVenda)
   // Lead arrastado para "Agendamentos" esperando os dados do agendamento (16/12/2026).
   const [leadIdPendenteAgendamento, setLeadIdPendenteAgendamento] = useState<string | null>(null)
 
@@ -727,7 +728,7 @@ export default function AdminLeads() {
 
       <VendaFechadaModal
         leadId={leadIdPendenteVenda}
-        veiculoSugeridoId={leads.find((l) => l.id === leadIdPendenteVenda)?.veiculo_id}
+        veiculoSugeridoId={leadDaVenda?.veiculo_id || leadDaVenda?.veiculo_interesse_id}
         onCancel={() => setLeadIdPendenteVenda(null)}
         onConcluido={(veiculoId) => {
           const leadId = leadIdPendenteVenda

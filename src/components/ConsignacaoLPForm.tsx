@@ -50,6 +50,7 @@ export function ConsignacaoLPForm({
           utm_medium: urlParams.get('utm_medium') || atribuicao.utm_medium,
           utm_campaign: urlParams.get('utm_campaign') || atribuicao.utm_campaign,
           gclid: urlParams.get('gclid') || atribuicao.gclid,
+          campanha_google: atribuicao.campanha_google,
         },
       })
 
