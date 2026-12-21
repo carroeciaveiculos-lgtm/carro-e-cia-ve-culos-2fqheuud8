@@ -59,7 +59,7 @@ const FAIXAS_ORCAMENTO: Record<string, string> = {
 
 /**
  * Campos que a Clara grava quando o cliente menciona. As listas são as mesmas da trava do banco
- * (migration 20261221213000). LGPD: da localização, só a cidade; texto com número (rua, CEP) é
+ * (migration 20261221212657). LGPD: da localização, só a cidade; texto com número (rua, CEP) é
  * descartado.
  */
 export function camposDeIntencao(args: {

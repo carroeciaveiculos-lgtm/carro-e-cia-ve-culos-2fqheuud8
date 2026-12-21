@@ -1,5 +1,5 @@
 // Listas únicas da negociação (21/12/2026). Os valores são os aceitos pelo banco
-// (migration 20261221213000): mudar aqui exige mudar lá.
+// (migration 20261221212657): mudar aqui exige mudar lá.
 
 export interface Opcao {
   id: string

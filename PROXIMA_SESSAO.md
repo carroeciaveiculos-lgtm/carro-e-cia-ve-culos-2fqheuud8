@@ -4,9 +4,9 @@ Atualizado em: 12/12/2026
 Substitui: 11/12/2026
 Referência do `main` ao fechar a sessão de 12/12: `d5b0d18` (merge do PR #133; o PR de memória desta sessão vem depois). Conferir contra `git log --oneline -1` antes de confiar.
 
-## 21/12/2026 — registro de vendas e conciliação (Etapas 1 e 2 do funil, branch `claude/project-thread-bth4ca`, AGUARDA o sim da Dryka)
-- Autorizado por ela: construir. NÃO autorizado ainda: aplicar migrations e mesclar. **Ordem: migrations primeiro, merge depois** (o front e o `ai-sdr` leem colunas novas).
-- Migrations: `20261221213000_vendas_registro_e_conciliacao` (tabela `vendas`, colunas `leads.intencao`/`cidade`/`faixa_orcamento`, funções `registrar_venda` e `conciliar_venda`) e `20261221213100_artigos_ajuda_registro_e_conciliacao_de_vendas`.
+## 21/12/2026 — registro de vendas e conciliação (Etapas 1 e 2 do funil, PR #215, autorizado por ela em 21/12)
+- Ela autorizou publicar tudo (21/12). Migrations aplicadas e conferidas no banco às 21:27Z; merge do PR em seguida. Etapas 3 a 5 NÃO autorizadas.
+- Migrations: `20261221212657_vendas_registro_e_conciliacao` (tabela `vendas`, colunas `leads.intencao`/`cidade`/`faixa_orcamento`, funções `registrar_venda` e `conciliar_venda`) e `20261221212720_artigos_ajuda_registro_e_conciliacao_de_vendas`.
 - Regras: `conciliar_venda` (só gestão) nunca avisa a Meta (marca `app.venda_retroativa` lida por `notify_lead_fechado_capi`); `registrar_venda` avisa como antes, menos se o carro foi vendido há mais de 7 dias. Tirar o carro de "vendido" cancela a venda por gatilho. Valor: gestão vê tudo, vendedor só o que registrou.
 - `faixa_preco` continua sendo o "Valor de Entrada" da ficha (o simulador lê); orçamento é `faixa_orcamento`. `payment_method` estava vazio em todos os leads (21/12): a ficha agora grava `forma_pagamento`, o mesmo campo da Clara.
 - A Clara ganhou 3 campos na ferramenta `atualizar_estagio_lead`; `ai_prompts_config` não foi tocado.
