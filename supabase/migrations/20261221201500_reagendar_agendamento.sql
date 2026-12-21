@@ -1,4 +1,4 @@
--- 21/12/2026 (pedido da Dryka): opção de reagendar visita/avaliação + lembrete ao cliente às 7h.
+-- 21/12/2026 (pedido da Dryka): opção de reagendar visita/avaliação.
 --
 -- Regra dela de 24/11/2026 mantida: remarcar NÃO vira duas visitas. O agendamento antigo fica
 -- "cancelado" (ou continua "nao_compareceu", se o cliente já tinha faltado) e nasce um novo,

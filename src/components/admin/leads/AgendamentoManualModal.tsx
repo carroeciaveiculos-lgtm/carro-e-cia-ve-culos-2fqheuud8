@@ -238,8 +238,7 @@ export function AgendamentoManualModal({
           <p className="text-xs text-muted-foreground">
             Nome e telefone vêm do cadastro do lead
             {lead?.telefone ? '' : ' (este lead está sem telefone, então não recebe o lembrete)'}. O
-            cliente recebe o lembrete automático no WhatsApp às 7h do dia marcado (se for para hoje,
-            de 1 a 3 horas antes).
+            cliente recebe o lembrete automático no WhatsApp de 1 a 3 horas antes do horário.
           </p>
         </div>
 

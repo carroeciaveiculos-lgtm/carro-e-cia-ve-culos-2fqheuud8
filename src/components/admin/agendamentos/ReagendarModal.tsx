@@ -168,7 +168,7 @@ export function ReagendarModal({ agendamento, onFechar, onConcluido }: Props) {
               ? 'A falta continua registrada no dia antigo.'
               : 'O horário antigo sai da agenda como reagendado.'}{' '}
             O cliente não recebe mensagem agora: combine o novo horário com ele. O lembrete vai pelo
-            WhatsApp às 7h do novo dia (se for para hoje, de 1 a 3 horas antes).
+            WhatsApp de 1 a 3 horas antes do novo horário.
           </p>
         </div>
 

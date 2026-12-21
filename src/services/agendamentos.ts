@@ -137,7 +137,7 @@ export const resumirAgendamentos = (
  * equipe no WhatsApp e no sino do painel como o aviso da Clara.
  *
  * Atenção: o agendamento entra nos mesmos robôs dos da Clara — o lembrete ao
- * cliente pelo WhatsApp às 7h do dia (`lembrete-agendamento-cron`) e, se
+ * cliente pelo WhatsApp 1 a 3 h antes (`lembrete-agendamento-cron`) e, se
  * ficar sem resultado 2 h depois do horário, vira "Não compareceu" com
  * mensagem de remarcar (`agendamento-no-show-cron`).
  */

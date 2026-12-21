@@ -18,7 +18,7 @@ própria.
 | `notify-new-vehicle` | Trigger de banco ao cadastrar veículo | Avisa a equipe por WhatsApp que um veículo novo entrou no estoque |
 | `content-workflow-notification` | Chamada por `PageVisualEditor.tsx` | E-mail avisando que um conteúdo está aguardando revisão |
 | `agendamento-no-show-cron` | Cron, de hora em hora | Marca "não compareceu" quem passou 2h do horário e não foi confirmado, avisa cliente e dono |
-| `lembrete-agendamento-cron` | Cron, de hora em hora | Manda o lembrete às 7h (Brasília) do dia da visita; marcado no próprio dia, 1-3h antes. Uma vez só por agendamento. Regra em `regras.ts` (21/12/2026) |
+| `lembrete-agendamento-cron` | Cron, de hora em hora | Manda lembrete de agendamento 1-3h antes, uma vez só por agendamento |
 | `daily-report-cron` | Cron, diário | Manda resumo do dia (leads, vendas, estoque, anúncios ativos) por WhatsApp |
 | `re-engagement-cron` | Cron, periódico | Reengaja lead frio inativo há 7+ dias, no máximo 3 vezes por lead |
 | `enviar-candidatura` | Público (formulário "Trabalhe Conosco") | Recebe candidatura, sobe currículo (PDF) pro R2, notifica RH |
