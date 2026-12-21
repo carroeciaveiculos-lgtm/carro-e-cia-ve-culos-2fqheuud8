@@ -2474,17 +2474,20 @@ export type Database = {
           carro_marca: string | null
           carro_modelo: string | null
           carro_placa: string | null
+          cidade: string | null
           cpf: string | null
           created_at: string | null
           cta_type: string | null
           ctwa_clid: string | null
           email: string | null
           external_lead_id: string | null
+          faixa_orcamento: string | null
           faixa_preco: string | null
           forma_pagamento: string | null
           gclid: string | null
           google_ads_customer_id: string | null
           id: string
+          intencao: string | null
           motivo_perda: string | null
           possivel_propaganda: boolean
           nome: string
@@ -2531,17 +2534,20 @@ export type Database = {
           carro_marca?: string | null
           carro_modelo?: string | null
           carro_placa?: string | null
+          cidade?: string | null
           cpf?: string | null
           created_at?: string | null
           cta_type?: string | null
           ctwa_clid?: string | null
           email?: string | null
           external_lead_id?: string | null
+          faixa_orcamento?: string | null
           faixa_preco?: string | null
           forma_pagamento?: string | null
           gclid?: string | null
           google_ads_customer_id?: string | null
           id?: string
+          intencao?: string | null
           motivo_perda?: string | null
           possivel_propaganda?: boolean
           nome: string
@@ -2588,17 +2594,20 @@ export type Database = {
           carro_marca?: string | null
           carro_modelo?: string | null
           carro_placa?: string | null
+          cidade?: string | null
           cpf?: string | null
           created_at?: string | null
           cta_type?: string | null
           ctwa_clid?: string | null
           email?: string | null
           external_lead_id?: string | null
+          faixa_orcamento?: string | null
           faixa_preco?: string | null
           forma_pagamento?: string | null
           gclid?: string | null
           google_ads_customer_id?: string | null
           id?: string
+          intencao?: string | null
           motivo_perda?: string | null
           possivel_propaganda?: boolean
           nome?: string
@@ -5339,6 +5348,82 @@ export type Database = {
         }
         Relationships: []
       }
+      vendas: {
+        Row: {
+          atualizado_em: string
+          cancelada_em: string | null
+          criado_em: string
+          data_venda: string
+          forma_pagamento: string | null
+          id: string
+          lead_id: string | null
+          motivo_sem_lead: string | null
+          registrado_por: string | null
+          retroativa: boolean
+          troca_descricao: string | null
+          troca_valor: number | null
+          valor_negociado: number | null
+          veiculo_descricao: string | null
+          veiculo_id: string | null
+        }
+        Insert: {
+          atualizado_em?: string
+          cancelada_em?: string | null
+          criado_em?: string
+          data_venda: string
+          forma_pagamento?: string | null
+          id?: string
+          lead_id?: string | null
+          motivo_sem_lead?: string | null
+          registrado_por?: string | null
+          retroativa?: boolean
+          troca_descricao?: string | null
+          troca_valor?: number | null
+          valor_negociado?: number | null
+          veiculo_descricao?: string | null
+          veiculo_id?: string | null
+        }
+        Update: {
+          atualizado_em?: string
+          cancelada_em?: string | null
+          criado_em?: string
+          data_venda?: string
+          forma_pagamento?: string | null
+          id?: string
+          lead_id?: string | null
+          motivo_sem_lead?: string | null
+          registrado_por?: string | null
+          retroativa?: boolean
+          troca_descricao?: string | null
+          troca_valor?: number | null
+          valor_negociado?: number | null
+          veiculo_descricao?: string | null
+          veiculo_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'vendas_lead_id_fkey'
+            columns: ['lead_id']
+            isOneToOne: false
+            referencedRelation: 'leads'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'vendas_registrado_por_fkey'
+            columns: ['registrado_por']
+            isOneToOne: false
+            referencedRelation: 'usuarios'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'vendas_veiculo_id_fkey'
+            columns: ['veiculo_id']
+            isOneToOne: false
+            referencedRelation: 'veiculos'
+            referencedColumns: ['id']
+          },
+        ]
+      }
     }
     Views: {
       meta_accounts_a_vencer: {
@@ -5467,6 +5552,32 @@ export type Database = {
       get_platform_sync_dashboard: {
         Args: { p_platform: string }
         Returns: Json
+      }
+      conciliar_venda: {
+        Args: {
+          p_data_venda: string
+          p_forma_pagamento?: string
+          p_lead_id?: string
+          p_motivo_sem_lead?: string
+          p_troca_descricao?: string
+          p_troca_valor?: number
+          p_valor?: number
+          p_veiculo_id: string
+        }
+        Returns: string
+      }
+      registrar_venda: {
+        Args: {
+          p_forma_pagamento: string
+          p_lead_id: string
+          p_motivo_sem_lead?: string
+          p_troca_descricao?: string
+          p_troca_valor?: number
+          p_valor: number
+          p_veiculo_descricao?: string
+          p_veiculo_id: string
+        }
+        Returns: string
       }
       reagendar_agendamento: {
         Args: {

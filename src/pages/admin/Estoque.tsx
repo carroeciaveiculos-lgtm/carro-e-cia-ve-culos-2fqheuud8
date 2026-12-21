@@ -43,6 +43,7 @@ import { usePermissoes } from '@/hooks/use-permissoes'
 import { despublicarDeTodasPlataformas } from '@/services/plataformas'
 import { excluirVeiculo, getBloqueiosExclusao } from '@/services/veiculos'
 import { mensagemErroAmigavel } from '@/lib/friendly-error'
+import { VendaFechadaModal } from '@/components/admin/leads/VendaFechadaModal'
 import VehicleFormModal from './VehicleFormModal'
 import { VehicleQuickViewModal } from '@/components/admin/VehicleQuickViewModal'
 import { VehicleShareModal } from '@/components/admin/VehicleShareModal'
@@ -66,6 +67,7 @@ export default function AdminEstoque() {
   const [activeTab, setActiveTab] = useState('ativos')
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
+  const [vendendoId, setVendendoId] = useState<string | null>(null)
   const [despublicandoId, setDespublicandoId] = useState<string | null>(null)
   const [sortBy, setSortBy] = useState('recentes')
   const [diasFilter, setDiasFilter] = useState('todos')
@@ -207,16 +209,6 @@ export default function AdminEstoque() {
     }
   }
 
-  const handleSell = async (id: string) => {
-    if (!confirm('Confirmar venda deste veículo? Ele sairá da vitrine pública.')) return
-    const { error } = await supabase.from('veiculos').update({ status: 'vendido' }).eq('id', id)
-    if (error) toast({ title: 'Erro ao registrar venda', variant: 'destructive' })
-    else {
-      toast({ title: 'Venda registrada com sucesso! 🎉' })
-      loadVehicles()
-    }
-  }
-
   const handlePublicar = async (id: string) => {
     const { error } = await supabase.from('veiculos').update({ status: 'disponivel' }).eq('id', id)
     if (error) toast({ title: 'Erro ao publicar', variant: 'destructive' })
@@ -310,7 +302,11 @@ export default function AdminEstoque() {
         }
       }
 
-      toast({ title: 'Venda desfeita', description: 'Veículo voltou pro estoque ativo.' })
+      toast({
+        title: 'Venda desfeita',
+        description:
+          'Veículo voltou pro estoque ativo. Se a venda tinha um lead, mude a etapa dele em Leads.',
+      })
       loadVehicles()
     } catch (err: any) {
       toast({ title: 'Erro ao desfazer venda', description: err.message, variant: 'destructive' })
@@ -704,7 +700,7 @@ export default function AdminEstoque() {
                           <Button
                             variant="ghost"
                             size="icon"
-                            onClick={() => handleSell(v.id)}
+                            onClick={() => setVendendoId(v.id)}
                             className="text-green-600 hover:bg-green-50"
                             title="Marcar como Vendido"
                           >
@@ -832,6 +828,14 @@ export default function AdminEstoque() {
         )}
       </div>
 
+      <VendaFechadaModal
+        veiculoId={vendendoId}
+        onCancel={() => setVendendoId(null)}
+        onConcluido={() => {
+          setVendendoId(null)
+          loadVehicles()
+        }}
+      />
       <VehicleShareModal
         vehicle={shareVehicle}
         open={!!shareVehicle}

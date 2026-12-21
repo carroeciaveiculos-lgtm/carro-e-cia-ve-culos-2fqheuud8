@@ -94,6 +94,8 @@ export interface LeadDashboard {
   motivo_perda: string | null
   created_at: string | null
   updated_at: string | null
+  /** Dia da venda registrada (AAAA-MM-DD), quando há registro. */
+  data_venda?: string | null
 }
 
 export const STATUS_PENDENTE = ['novo', 'pendente']
@@ -128,8 +130,8 @@ export interface MetricasLeads {
  * - Pendentes e Em atendimento: situação de AGORA (não dependem do período).
  * - Leads no período / por origem / conversão: leads CRIADOS no período (inclui
  *   os importados do Skalo, que guardam a data original), sem os duplicados.
- * - Vendas no período: leads em "fechado" cuja última atualização caiu no
- *   período (não existe coluna de data de fechamento; é aproximado).
+ * - Vendas no período: leads em "fechado" pela data da venda registrada; sem
+ *   registro (vendas antigas), aproxima pela última atualização do lead.
  */
 export function calcularMetricasLeads(
   leads: LeadDashboard[],
@@ -160,7 +162,11 @@ export function calcularMetricasLeads(
       if (criado && criado.getTime() < limite24h) pendentesMais24h++
     }
     if (STATUS_EM_ATENDIMENTO.includes(status)) emAtendimento++
-    if (status === 'fechado' && dentroDoPeriodo(lerDataBanco(l.updated_at), inicio)) {
+    // Meio-dia de Brasília: dia sem hora não pode cair no dia anterior.
+    const vendido = l.data_venda
+      ? new Date(`${l.data_venda}T12:00:00-03:00`)
+      : lerDataBanco(l.updated_at)
+    if (status === 'fechado' && dentroDoPeriodo(vendido, inicio)) {
       vendasNoPeriodo++
     }
 

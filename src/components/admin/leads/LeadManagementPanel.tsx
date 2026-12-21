@@ -44,6 +44,14 @@ import {
 import { getUltimaPausaIa } from '@/services/leads'
 import { useToast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
+import {
+  FAIXAS_ORCAMENTO,
+  INTENCOES,
+  PAGAMENTOS_LEAD,
+  normalizarPagamento,
+  querFinanciar,
+  type Opcao,
+} from '@/lib/negociacao'
 
 // Painel "Gestão do Lead" — extraído da COLUMN 3 de Leads.tsx (15/09/2026)
 // pra ficar disponível também no Conversador (Conversas.tsx), que não tinha
@@ -404,6 +412,31 @@ export function LeadManagementPanel({
               Ficha de Negociação (Auto-fill IA)
             </Label>
             <div className="space-y-3">
+              <SelectFicha
+                rotulo="O que o cliente quer"
+                vazio="Não identificada"
+                opcoes={INTENCOES}
+                valor={lead.intencao || ''}
+                onChange={(v) => onFieldUpdate('intencao', v)}
+              />
+              <div>
+                <Label className="text-xs text-muted-foreground mb-1 block">Cidade</Label>
+                <Input
+                  aria-label="Cidade do cliente"
+                  value={lead.cidade || ''}
+                  onChange={(e) => onFieldUpdate('cidade', e.target.value || null)}
+                  placeholder="Só a cidade. Ex: Uberaba"
+                  maxLength={80}
+                  className="h-8 text-sm bg-muted focus-visible:ring-blue-500"
+                />
+              </div>
+              <SelectFicha
+                rotulo="Faixa de orçamento"
+                vazio="Não informada"
+                opcoes={FAIXAS_ORCAMENTO}
+                valor={lead.faixa_orcamento || ''}
+                onChange={(v) => onFieldUpdate('faixa_orcamento', v)}
+              />
               <div>
                 <Label className="text-xs text-muted-foreground mb-1 block">Carro na Troca</Label>
                 <Input
@@ -422,17 +455,13 @@ export function LeadManagementPanel({
                   className="h-8 text-sm bg-muted focus-visible:ring-blue-500"
                 />
               </div>
-              <div>
-                <Label className="text-xs text-muted-foreground mb-1 block">
-                  Forma de Pagamento
-                </Label>
-                <Input
-                  value={lead.payment_method || ''}
-                  onChange={(e) => onFieldUpdate('payment_method', e.target.value)}
-                  placeholder="Ex: Financiamento Banco X"
-                  className="h-8 text-sm bg-muted focus-visible:ring-blue-500"
-                />
-              </div>
+              <SelectFicha
+                rotulo="Forma de pagamento"
+                vazio="Não informada"
+                opcoes={PAGAMENTOS_LEAD}
+                valor={normalizarPagamento(lead.forma_pagamento || lead.payment_method)}
+                onChange={(v) => onFieldUpdate('forma_pagamento', v)}
+              />
             </div>
           </div>
 
@@ -443,7 +472,7 @@ export function LeadManagementPanel({
           <div
             className={cn(
               'p-4 rounded-xl border transition-colors',
-              lead.payment_method?.toLowerCase().includes('financiamento') && !hasSimulation
+              querFinanciar(lead) && !hasSimulation
                 ? 'bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-800'
                 : 'bg-blue-50 dark:bg-blue-950/40 border-blue-100 dark:border-blue-800',
             )}
@@ -451,17 +480,17 @@ export function LeadManagementPanel({
             <h4
               className={cn(
                 'font-bold text-sm mb-2 flex items-center gap-2',
-                lead.payment_method?.toLowerCase().includes('financiamento') && !hasSimulation
+                querFinanciar(lead) && !hasSimulation
                   ? 'text-red-800 dark:text-red-300 animate-pulse'
                   : 'text-blue-800 dark:text-blue-300',
               )}
             >
-              {lead.payment_method?.toLowerCase().includes('financiamento') && !hasSimulation && (
+              {querFinanciar(lead) && !hasSimulation && (
                 <AlertTriangle className="w-4 h-4 shrink-0" />
               )}
               Simulador de Financiamento
             </h4>
-            {lead.payment_method?.toLowerCase().includes('financiamento') && !hasSimulation && (
+            {querFinanciar(lead) && !hasSimulation && (
               <p className="text-xs text-red-600 dark:text-red-300 mb-3 font-medium">
                 Lead interessado em financiamento, mas sem simulação iniciada!
               </p>
@@ -469,7 +498,7 @@ export function LeadManagementPanel({
             <Button
               className={cn(
                 'w-full',
-                lead.payment_method?.toLowerCase().includes('financiamento') && !hasSimulation
+                querFinanciar(lead) && !hasSimulation
                   ? 'bg-red-600 hover:bg-red-700 text-white'
                   : 'bg-blue-600 hover:bg-blue-700 text-white',
               )}
@@ -536,6 +565,44 @@ export function LeadManagementPanel({
           </ScrollArea>
         </DialogContent>
       </Dialog>
+    </div>
+  )
+}
+
+const NENHUM = '__nenhum__'
+
+// Lista da ficha com a opção de limpar. Um valor antigo fora da lista continua aparecendo.
+function SelectFicha({
+  rotulo,
+  vazio,
+  opcoes,
+  valor,
+  onChange,
+}: {
+  rotulo: string
+  vazio: string
+  opcoes: Opcao[]
+  valor: string
+  onChange: (v: string | null) => void
+}) {
+  const foraDaLista = valor && !opcoes.some((o) => o.id === valor)
+  return (
+    <div>
+      <Label className="text-xs text-muted-foreground mb-1 block">{rotulo}</Label>
+      <Select value={valor || NENHUM} onValueChange={(v) => onChange(v === NENHUM ? null : v)}>
+        <SelectTrigger aria-label={rotulo} className="h-8 text-sm bg-muted">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value={NENHUM}>{vazio}</SelectItem>
+          {opcoes.map((o) => (
+            <SelectItem key={o.id} value={o.id}>
+              {o.rotulo}
+            </SelectItem>
+          ))}
+          {foraDaLista && <SelectItem value={valor}>{valor}</SelectItem>}
+        </SelectContent>
+      </Select>
     </div>
   )
 }

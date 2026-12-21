@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '@/hooks/use-auth'
 import { usePermissoes } from '@/hooks/use-permissoes'
-import { ParesVendasAntigasDialog } from '@/components/admin/vendas/ParesVendasAntigasDialog'
+import { ConciliarVendasDialog } from '@/components/admin/vendas/ConciliarVendasDialog'
 import { MinhaListaDeHoje } from '@/components/admin/dashboard/MinhaListaDeHoje'
 import { supabase } from '@/lib/supabase/client'
 import { ModuleCard } from '@/components/admin/ModuleCard'
@@ -86,7 +86,7 @@ export default function Dashboard() {
   const [userModules, setUserModules] = useState<string[]>([])
   const [periodo, setPeriodo] = useState<PeriodoDashboard>(PERIODO_PADRAO)
   const { podeAtribuir: ehGestao } = usePermissoes()
-  const [paresAbertos, setParesAbertos] = useState(false)
+  const [conciliarAberto, setConciliarAberto] = useState(false)
 
   // Linhas brutas (buscadas uma vez); os números saem delas conforme o período.
   const [leads, setLeads] = useState<LeadDashboard[] | null>(null)
@@ -271,7 +271,7 @@ export default function Dashboard() {
           ehGestao={ehGestao}
           vendidosSemData={me ? me.vendidosSemData : null}
           portaisComProblema={portaisComProblema}
-          onLigarVendas={() => setParesAbertos(true)}
+          onLigarVendas={() => setConciliarAberto(true)}
           recarregarChave={recarregarLista}
         />
 
@@ -564,12 +564,12 @@ export default function Dashboard() {
         {ehGestao && (
           <div className="flex justify-end print:hidden -mt-4">
             <button
-              onClick={() => setParesAbertos(true)}
+              onClick={() => setConciliarAberto(true)}
               className="text-xs text-blue-600 hover:underline font-medium"
             >
-              Ligar vendas antigas aos leads →
+              Conciliar vendas →
             </button>
-            <ParesVendasAntigasDialog open={paresAbertos} onOpenChange={setParesAbertos} />
+            <ConciliarVendasDialog open={conciliarAberto} onOpenChange={setConciliarAberto} />
           </div>
         )}
 

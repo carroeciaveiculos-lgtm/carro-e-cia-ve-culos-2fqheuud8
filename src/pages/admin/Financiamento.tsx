@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { supabase } from '@/lib/supabase/client'
+import { querFinanciar } from '@/lib/negociacao'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -100,7 +101,7 @@ export default function Financiamento() {
       // Só avança quem ainda é "novo" — antes empurrava de volta pra em_contato
       // qualquer lead (ex.: já em visita/fechado) que pedisse uma simulação.
       let statusFalhou = false
-      if (lead.status === 'novo' && lead.payment_method?.toLowerCase().includes('financiamento')) {
+      if (lead.status === 'novo' && querFinanciar(lead)) {
         const { error: statusError } = await supabase
           .from('leads')
           .update({ status: 'em_contato' })
