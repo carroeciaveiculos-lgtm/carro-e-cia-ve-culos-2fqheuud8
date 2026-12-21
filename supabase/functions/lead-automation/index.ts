@@ -35,6 +35,7 @@ Deno.serve(async (req) => {
       utm_medium,
       utm_campaign,
       gclid,
+      campanha_google,
     } = await req.json()
 
     // Google Ads (auto-tagging ativado na conta, 17/08/2026) manda gclid em
@@ -99,6 +100,7 @@ Deno.serve(async (req) => {
           utm_medium,
           utm_campaign,
           gclid: gclid || null,
+          campanha_id: /^\d{5,20}$/.test(campanha_google || '') ? campanha_google : null,
         })
         .select()
         .single())

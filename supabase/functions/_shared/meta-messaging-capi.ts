@@ -37,13 +37,15 @@ function normalizarTelefone(telefone: string): string {
 }
 
 export interface EventoMensagemParams {
-  eventName: 'LeadSubmitted' | 'Purchase'
+  eventName: 'LeadSubmitted' | 'QualifiedLead' | 'Purchase'
   eventId: string
   telefone?: string | null
   ctwaClid?: string | null
   valor?: number | null
   moeda?: string
   testEventCode?: string
+  /** Quando aconteceu de verdade. A Meta recusa evento com mais de 7 dias. */
+  ocorridoEm?: Date
 }
 
 export async function enviarEventoMensagem(
@@ -68,7 +70,7 @@ export async function enviarEventoMensagem(
 
   const evento: Record<string, unknown> = {
     event_name: params.eventName,
-    event_time: Math.floor(Date.now() / 1000),
+    event_time: Math.floor((params.ocorridoEm?.getTime() ?? Date.now()) / 1000),
     action_source: 'business_messaging',
     messaging_channel: 'whatsapp',
     event_id: params.eventId,

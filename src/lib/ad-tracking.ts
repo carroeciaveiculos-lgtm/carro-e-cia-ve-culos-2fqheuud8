@@ -11,6 +11,8 @@ const VALIDADE_DIAS = 30
 
 interface AtribuicaoAnuncio {
   gclid?: string
+  /** Id da campanha do Google (gad_campaignid), presente em toda URL vinda de anúncio. */
+  campanha_google?: string
   utm_source?: string
   utm_medium?: string
   utm_campaign?: string
@@ -22,14 +24,16 @@ export function capturarAtribuicaoAnuncio(): void {
   try {
     const params = new URLSearchParams(window.location.search)
     const gclid = params.get('gclid') || undefined
+    const campanha_google = params.get('gad_campaignid')?.match(/^\d{5,20}$/)?.[0]
     const utm_source = params.get('utm_source') || undefined
     const utm_medium = params.get('utm_medium') || undefined
     const utm_campaign = params.get('utm_campaign') || undefined
 
-    if (!gclid && !utm_source && !utm_campaign) return
+    if (!gclid && !campanha_google && !utm_source && !utm_campaign) return
 
     const dado: AtribuicaoAnuncio = {
       gclid,
+      campanha_google,
       utm_source,
       utm_medium,
       utm_campaign,

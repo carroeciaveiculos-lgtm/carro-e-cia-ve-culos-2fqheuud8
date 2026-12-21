@@ -183,6 +183,7 @@ function buildRefTag(source: string, ctaType: string, vehicle?: any): string {
     atribuicao.utm_source || '',
     atribuicao.utm_campaign || '',
     atribuicao.gclid || '',
+    atribuicao.campanha_google || '',
   ]
   return `\n\n_ref: ${partes.join('|')}_`
 }

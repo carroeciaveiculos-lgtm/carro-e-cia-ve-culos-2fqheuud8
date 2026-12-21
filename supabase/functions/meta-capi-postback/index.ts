@@ -14,8 +14,7 @@ Deno.serve(async (req) => {
   if (!isInternalRequestAuthorized(req)) return unauthorizedResponse(corsHeaders)
 
   try {
-    const { vehicle_id, marca, modelo, versao, ano_modelo, preco_venda, status, slug } =
-      await req.json()
+    const { vehicle_id, marca, modelo, status } = await req.json()
 
     if (!vehicle_id || status !== 'vendido') {
       return new Response(
@@ -24,45 +23,10 @@ Deno.serve(async (req) => {
       )
     }
 
-    const pixelId = Deno.env.get('META_PIXEL_ID')
-    const adsToken = Deno.env.get('META_ADS_TOKEN')
-
-    if (!pixelId || !adsToken) {
-      return new Response(
-        JSON.stringify({ error: 'META_PIXEL_ID or META_ADS_TOKEN not configured' }),
-        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
-      )
-    }
-
-    const vehicleName = `${marca || ''} ${modelo || ''} ${versao || ''} ${ano_modelo || ''}`.trim()
-    const eventTime = Math.floor(Date.now() / 1000)
-    const eventId = `${vehicle_id}-${eventTime}`
-
-    const capiRes = await fetch(`https://graph.facebook.com/v20.0/${pixelId}/events`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        data: [
-          {
-            event_name: 'Purchase',
-            event_time: eventTime,
-            event_id: eventId,
-            action_source: 'physical_store',
-            event_source_url: `https://www.carroeciamotors.com.br/estoque/${slug || vehicle_id}`,
-            custom_data: {
-              currency: 'BRL',
-              value: preco_venda || 0,
-              content_name: vehicleName,
-              content_type: 'vehicle',
-              content_ids: [vehicle_id],
-            },
-          },
-        ],
-        access_token: adsToken,
-      }),
-    })
-    const capiData = await capiRes.json()
-
+    // 21/12/2026 (Etapa 4 do funil): saiu daqui o evento Purchase para o pixel do site. Ele ia sem
+    // nenhum identificador do cliente, o que a Meta não aceita, e a função respondia "sucesso" mesmo
+    // assim. A venda é avisada à Meta por meta-messaging-capi-purchase, com o clique do anúncio.
+    // Fica só o pedido para pausar o anúncio do carro vendido, igual a antes.
     const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? ''
     if (supabaseUrl) {
       try {
@@ -80,12 +44,11 @@ Deno.serve(async (req) => {
       }
     }
 
-    return new Response(
-      JSON.stringify({ success: true, capi_response: capiData, event_id: eventId }),
-      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
-    )
+    return new Response(JSON.stringify({ success: true }), {
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    })
   } catch (err: any) {
-    console.error('CAPI Postback error:', err)
+    console.error('meta-capi-postback:', err)
     return new Response(JSON.stringify({ error: err.message }), {
       status: 500,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },

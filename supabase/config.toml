@@ -364,3 +364,11 @@ verify_jwt = true
 # Chamada pelo cron diário; valida x-internal-secret.
 [functions.ads-monitoramento-sync]
 verify_jwt = false
+
+# Funil do anúncio à venda (21/12/2026): chamada pelo gatilho do banco; valida x-internal-secret.
+[functions.enviar-eventos-anuncio]
+verify_jwt = false
+
+# Relatório semanal do funil por e-mail (21/12/2026): chamada pelo cron; valida x-internal-secret.
+[functions.relatorio-semanal-funil]
+verify_jwt = false

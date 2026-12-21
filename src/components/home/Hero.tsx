@@ -60,6 +60,7 @@ export function Hero() {
         origem: atribuicao.gclid ? 'google_ads' : 'site_formulario',
         observacoes: `Interesse: ${data.busca}`,
         gclid: atribuicao.gclid || null,
+        campanha_id: atribuicao.campanha_google || null,
         utm_source: atribuicao.utm_source || null,
         utm_campaign: atribuicao.utm_campaign || null,
       })

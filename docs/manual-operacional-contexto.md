@@ -91,7 +91,7 @@ Sem página dedicada hoje — mesma situação do Consórcio.
 
 | Página                    | O que faz                                                              | Sub-fluxos a documentar                    | Complex. | Manual |
 | ------------------------- | ---------------------------------------------------------------------- | ------------------------------------------ | -------- | ------ |
-| `/admin/relatorios` (ROI) | Gráficos de lead/conversão por vendedor                                | Filtrar por período/vendedor               | 🟢       | ✅ "Relatórios Gerenciais (Leads, Estoque e Clientes)" (09/11/2026; pela leitura da tela, sem teste logado) |
+| `/admin/relatorios` (ROI) | Gráficos de lead/conversão por vendedor                                | Filtrar por período/vendedor               | 🟢       | ✅ "Relatórios Gerenciais (Leads, Estoque e Clientes)" (09/11/2026; pela leitura da tela, sem teste logado); aba Funil: "Relatório do funil: do anúncio até a venda" (21/12/2026; artigo na migration `20261221230100`, ainda não aplicada) |
 | `/admin/vagas`            | Vagas + candidaturas + geração de imagem por IA + publicação nas redes | Criar vaga, gerar imagem, postar nas redes | 🟡       | —      |
 
 ## Treinamentos
