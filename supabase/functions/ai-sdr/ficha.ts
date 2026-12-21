@@ -22,6 +22,9 @@ export type FichaLead = {
   ai_summary?: string | null
   observacoes?: string | null
   temperatura?: string | null
+  intencao?: string | null
+  cidade?: string | null
+  faixa_orcamento?: string | null
 }
 
 export type FichaSimulacao = {
@@ -40,6 +43,42 @@ export function limparCampo(valor: unknown, max: number): string {
   return s.length > max ? `${s.slice(0, max).trimEnd()}…` : s
 }
 
+const INTENCOES: Record<string, string> = {
+  compra: 'comprar um veículo',
+  troca: 'trocar o carro dele por outro',
+  venda: 'vender o carro dele para a loja',
+  consignacao: 'deixar o carro em consignação',
+}
+const FAIXAS_ORCAMENTO: Record<string, string> = {
+  ate_50mil: 'até R$ 50 mil',
+  '50_a_80mil': 'de R$ 50 a 80 mil',
+  '80_a_120mil': 'de R$ 80 a 120 mil',
+  '120_a_200mil': 'de R$ 120 a 200 mil',
+  acima_200mil: 'acima de R$ 200 mil',
+}
+
+/**
+ * Campos que a Clara grava quando o cliente menciona. As listas são as mesmas da trava do banco
+ * (migration 20261221212657). LGPD: da localização, só a cidade; texto com número (rua, CEP) é
+ * descartado.
+ */
+export function camposDeIntencao(args: {
+  intencao?: unknown
+  cidade?: unknown
+  faixa_orcamento?: unknown
+  tipo_interesse_especial?: unknown
+}): Record<string, string> {
+  const campos: Record<string, string> = {}
+  const intencao = String(args.intencao ?? '')
+  if (Object.hasOwn(INTENCOES, intencao)) campos.intencao = intencao
+  else if (args.tipo_interesse_especial === 'consignacao') campos.intencao = 'consignacao'
+  const cidade = limparCampo(args.cidade, 79)
+  if (cidade && !/\d/.test(cidade)) campos.cidade = cidade
+  const faixa = String(args.faixa_orcamento ?? '')
+  if (Object.hasOwn(FAIXAS_ORCAMENTO, faixa)) campos.faixa_orcamento = faixa
+  return campos
+}
+
 export function montarNotaFicha(lead: FichaLead | null | undefined, sim: FichaSimulacao): string {
   if (!lead) return ''
   const linhas: string[] = []
@@ -53,6 +92,13 @@ export function montarNotaFicha(lead: FichaLead | null | undefined, sim: FichaSi
       ? '- E-mail do cliente: já informado (não peça de novo)'
       : '- E-mail do cliente: ainda não informado',
   )
+
+  const intencao = INTENCOES[lead.intencao ?? '']
+  if (intencao) linhas.push(`- O cliente quer: ${intencao}`)
+  const cidade = limparCampo(lead.cidade, 80)
+  if (cidade) linhas.push(`- Cidade do cliente: ${cidade}`)
+  const orcamento = FAIXAS_ORCAMENTO[lead.faixa_orcamento ?? '']
+  if (orcamento) linhas.push(`- Orçamento já informado: ${orcamento}`)
 
   const pagamento = limparCampo(lead.forma_pagamento, 60)
   if (pagamento) linhas.push(`- Forma de pagamento já informada: ${pagamento}`)

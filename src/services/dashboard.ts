@@ -11,14 +11,35 @@ import {
 // Consultas da tela inicial do painel (/admin). Só leitura. Devolvem
 // { data, error } como os demais services; quem chama trata o erro.
 
-/** Só as colunas usadas nos números: nenhum nome, telefone ou e-mail de cliente. */
-export const getLeadsParaDashboard = async () =>
-  buscarTodasAsPaginas<LeadDashboard>(() =>
-    supabase
-      .from('leads')
-      .select('status, origem, source, motivo_perda, created_at, updated_at')
-      .order('id'),
-  )
+/**
+ * Só as colunas usadas nos números: nenhum nome, telefone ou e-mail de cliente.
+ * A data da venda vem da tabela `vendas`; sem registro lá, a tela aproxima pela última atualização.
+ */
+export const getLeadsParaDashboard = async () => {
+  const [leads, vendas] = await Promise.all([
+    buscarTodasAsPaginas<LeadDashboard & { id: string }>(() =>
+      supabase
+        .from('leads')
+        .select('id, status, origem, source, motivo_perda, created_at, updated_at')
+        .order('id'),
+    ),
+    buscarTodasAsPaginas<{ lead_id: string; data_venda: string }>(() =>
+      supabase
+        .from('vendas')
+        .select('lead_id, data_venda')
+        .is('cancelada_em', null)
+        .not('lead_id', 'is', null)
+        .order('id'),
+    ),
+  ])
+  // Sem as vendas, a tela continua com a data aproximada em vez de ficar sem números.
+  if (leads.error) return { data: null, error: leads.error }
+  const dataPorLead = new Map((vendas.data || []).map((v) => [v.lead_id, v.data_venda]))
+  return {
+    data: (leads.data || []).map((l) => ({ ...l, data_venda: dataPorLead.get(l.id) ?? null })),
+    error: null,
+  }
+}
 
 export const getVeiculosParaDashboard = async () => {
   const { data, error } = await supabase

@@ -1,38 +1,23 @@
-// Sugestões de par "lead fechado ↔ veículo vendido" para vendas antigas, feitas
-// antes de o CRM pedir o carro ao fechar o lead (15/12/2026). Só SUGERE: uma
-// pessoa da equipe confirma cada par na tela; nada é ligado sozinho.
-// Critério: o modelo do carro vendido aparece no texto "veículo de interesse" do
-// lead. Telefone não ajuda (o cadastro do veículo não guarda o comprador).
+// Sugestões de lead para uma venda antiga (15/12/2026; ampliado em 21/12/2026 para leads que
+// não estão fechados). Só SUGERE: uma pessoa da equipe confirma cada venda na tela; nada é
+// ligado sozinho. Critério: o modelo do carro vendido aparece no texto "veículo de interesse"
+// do lead. Telefone não ajuda (o cadastro do veículo não guarda o comprador).
 
-export interface LeadFechadoPar {
+export interface LeadCandidato {
   id: string
   nome: string | null
+  telefone: string | null
   veiculo_interesse: string | null
+  status: string | null
+  created_at: string | null
   updated_at: string | null
   veiculo_id: string | null
-}
-
-export interface VeiculoVendidoPar {
-  id: string
-  marca: string | null
-  modelo: string | null
-  placa: string | null
-  data_venda: string | null
-}
-
-export interface SugestaoPar {
-  lead: LeadFechadoPar
-  veiculo: VeiculoVendidoPar
-  /** Diferença em dias entre a venda e a última atualização do lead (null sem data). */
-  dias: number | null
-  /** Este veículo tem só este lead como candidato. */
-  unico: boolean
 }
 
 const semAcento = (s: string) =>
   s
     .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
+    .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
 
 function lerData(v: string | null): number | null {
@@ -50,29 +35,33 @@ export function modeloCitado(modelo: string | null, texto: string | null): boole
   return new RegExp(`(^|[^a-z0-9])${escapado}([^a-z0-9]|$)`).test(semAcento(texto))
 }
 
-export function sugerirPares(
-  leads: LeadFechadoPar[],
-  veiculos: VeiculoVendidoPar[],
-): SugestaoPar[] {
-  const jaLigados = new Set(leads.map((l) => l.veiculo_id).filter(Boolean) as string[])
-  const livres = leads.filter((l) => !l.veiculo_id)
-  const pares: SugestaoPar[] = []
-  for (const v of veiculos) {
-    if (jaLigados.has(v.id)) continue
-    const candidatos = livres.filter((l) => modeloCitado(v.modelo, l.veiculo_interesse))
-    for (const lead of candidatos) {
-      const a = lerData(v.data_venda)
-      const b = lerData(lead.updated_at)
-      pares.push({
-        lead,
-        veiculo: v,
-        dias: a !== null && b !== null ? Math.round(Math.abs(a - b) / 86_400_000) : null,
-        unico: candidatos.length === 1,
-      })
-    }
+/**
+ * Leads que citaram o modelo, do mais provável para o menos: já fechados primeiro, depois os que
+ * chegaram mais perto da venda. Fica de fora quem chegou depois da venda e quem já é o comprador
+ * de outro carro.
+ */
+export function candidatosDaVenda(
+  venda: { veiculoId: string; modelo: string | null; dataVenda: string | null },
+  leads: LeadCandidato[],
+  leadsComVenda: Set<string>,
+): LeadCandidato[] {
+  const dia = lerData(venda.dataVenda)
+  const distancia = (l: LeadCandidato) => {
+    const criado = lerData(l.created_at)
+    return dia !== null && criado !== null ? Math.abs(dia - criado) : Number.MAX_SAFE_INTEGER
   }
-  // Mais prováveis primeiro: par único e datas próximas.
-  return pares.sort(
-    (x, y) => Number(y.unico) - Number(x.unico) || (x.dias ?? 9999) - (y.dias ?? 9999),
-  )
+  return leads
+    .filter((l) => {
+      if (leadsComVenda.has(l.id)) return false
+      if (l.status === 'fechado' && l.veiculo_id && l.veiculo_id !== venda.veiculoId) return false
+      const criado = lerData(l.created_at)
+      // Um dia de folga: o lead pode ter sido cadastrado no fim do dia da venda.
+      if (dia !== null && criado !== null && criado > dia + 86_400_000) return false
+      return modeloCitado(venda.modelo, l.veiculo_interesse)
+    })
+    .sort(
+      (a, b) =>
+        Number(b.status === 'fechado') - Number(a.status === 'fechado') ||
+        distancia(a) - distancia(b),
+    )
 }

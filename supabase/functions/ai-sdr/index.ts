@@ -44,7 +44,7 @@ import {
   responderEmAudio,
 } from './voz-clara.ts'
 import { normalizarNapista as normalizarTextoBusca } from '../_shared/napista-client.ts'
-import { montarNotaFicha } from './ficha.ts'
+import { camposDeIntencao, montarNotaFicha } from './ficha.ts'
 import {
   TEMPLATE_ABERTURA_PORTAL,
   TEMPLATE_ABERTURA_PORTAL_SERVICO,
@@ -227,7 +227,7 @@ O cliente chegou por um anúncio da Meta. Título: "${anuncio.anuncio_titulo ?? 
       const { data: fichaLead } = await supabase
         .from('leads')
         .select(
-          'telefone, nome, email, forma_pagamento, trade_in_car, carro_marca, carro_modelo, carro_ano, carro_km, ai_summary, observacoes, temperatura',
+          'telefone, nome, email, forma_pagamento, trade_in_car, carro_marca, carro_modelo, carro_ano, carro_km, ai_summary, observacoes, temperatura, intencao, cidade, faixa_orcamento',
         )
         .eq('id', leadId)
         .maybeSingle()
@@ -503,6 +503,9 @@ async function executeFunction(name: string, args: any, leadId: string): Promise
     if (args.veiculo_troca_descricao !== undefined && args.veiculo_troca_descricao !== '') {
       update.trade_in_car = args.veiculo_troca_descricao
     }
+    // 21/12/2026 (pedido da Adriana): intenção, cidade e faixa de orçamento, só quando o cliente
+    // menciona. Valor fora da lista é ignorado: não pode derrubar o resto da atualização.
+    Object.assign(update, camposDeIntencao(args))
 
     // 19/09/2026 -- captura de dados/objeções que não têm campo estruturado
     // próprio (achado: simulação de seguro/consórcio e objeções do cliente
@@ -544,7 +547,7 @@ async function executeFunction(name: string, args: any, leadId: string): Promise
     if (Object.keys(update).length === 0 && !args.tipo_interesse_especial)
       return {
         error:
-          'informe status, temperatura, veiculo_interesse, forma_pagamento, veiculo_troca_descricao e/ou tipo_interesse_especial',
+          'informe status, temperatura, veiculo_interesse, forma_pagamento, veiculo_troca_descricao, intencao, cidade, faixa_orcamento e/ou tipo_interesse_especial',
       }
 
     if (Object.keys(update).length > 0) {

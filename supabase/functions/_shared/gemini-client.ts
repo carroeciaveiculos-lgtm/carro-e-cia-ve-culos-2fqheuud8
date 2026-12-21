@@ -153,6 +153,23 @@ export const CRM_FUNCTIONS = [
           description:
             'Se o cliente mencionou um carro pra dar de entrada/troca, descreva o que ele ja disse (marca, modelo, ano, quilometragem aproximada — so o que ele informou, sem inventar). Ex: "Jeep Compass Limited Diesel 2018, uso particular". Preencha junto com forma_pagamento quando for troca_valor_menor ou troca_valor_maior.',
         },
+        intencao: {
+          type: 'STRING',
+          description:
+            'O que o cliente quer, pelo que ELE disse na conversa: compra (quer comprar um veiculo), troca (quer trocar o carro dele por outro), venda (quer vender o carro dele pra loja), consignacao (quer deixar o carro na loja pra loja vender). Preencha quando ficar claro e atualize se mudar. Nao deduza: na duvida, nao envie este campo e nao faca pergunta so pra preencher.',
+          enum: ['compra', 'troca', 'venda', 'consignacao'],
+        },
+        cidade: {
+          type: 'STRING',
+          description:
+            'So o nome da cidade do cliente (ex: "Uberaba"), quando ele mencionar. Nunca envie rua, bairro, numero ou CEP, e nao pergunte so pra preencher.',
+        },
+        faixa_orcamento: {
+          type: 'STRING',
+          description:
+            'Faixa de quanto o cliente disse que pretende gastar no veiculo, quando ele mencionar um valor. Nunca use renda ou salario, nem o preco do anuncio, e nao pergunte so pra preencher.',
+          enum: ['ate_50mil', '50_a_80mil', '80_a_120mil', '120_a_200mil', 'acima_200mil'],
+        },
         tipo_interesse_especial: {
           type: 'STRING',
           description:

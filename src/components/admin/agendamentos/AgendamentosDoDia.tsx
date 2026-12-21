@@ -1,3 +1,4 @@
+import { rotuloPagamento } from '@/lib/negociacao'
 import { Link } from 'react-router-dom'
 import { MessageSquare, Phone, Mail, Car } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
@@ -110,7 +111,7 @@ export function AgendamentosDoDia({
                 <Dado rotulo="Origem" valor={a.leads?.origem} />
                 <Dado rotulo="Etapa do lead" valor={a.leads?.status?.replace(/_/g, ' ')} />
                 <Dado rotulo="Temperatura" valor={a.leads?.temperatura} />
-                <Dado rotulo="Pagamento" valor={a.leads?.forma_pagamento} />
+                <Dado rotulo="Pagamento" valor={rotuloPagamento(a.leads?.forma_pagamento)} />
               </dl>
 
               {!a.veiculos && a.leads?.veiculo_interesse && (
