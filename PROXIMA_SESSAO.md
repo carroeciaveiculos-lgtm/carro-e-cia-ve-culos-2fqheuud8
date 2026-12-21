@@ -4,15 +4,15 @@ Atualizado em: 12/12/2026
 Substitui: 11/12/2026
 Referência do `main` ao fechar a sessão de 12/12: `d5b0d18` (merge do PR #133; o PR de memória desta sessão vem depois). Conferir contra `git log --oneline -1` antes de confiar.
 
-## 21/12/2026 — origem, eventos e relatório do funil (Etapas 3 a 5, PR AGUARDANDO O SIM DELA para publicar)
+## 21/12/2026 — origem, eventos e relatório do funil (Etapas 3 a 5, PR #217; ela autorizou publicar e ligar a Meta em 21/12 22:15Z)
 - Ela disse "Sim para começar" (21/12 22:01Z): construir, sem publicar. "Pode seguir" (22:10Z) para a regra de lead qualificado: intenção + carro + (pagamento OU orçamento OU visita marcada).
 - **ORDEM OBRIGATÓRIA: aplicar as migrations ANTES do merge.** `receive-leads`, `lead-automation`, `google-ads-leads` e o formulário do site passam a gravar `anuncio_id`/`campanha_id`; sem as colunas, lead novo se perde.
-- Migrations (nenhuma aplicada): `20261221230100` (origem e carro de interesse), `20261221230200` (eventos, tudo DESLIGADO em `eventos_anuncio_config`), `20261221230300` (`relatorio_funil`), `20261221230400` (artigo). `20261221230500` é o cron do e-mail semanal e **precisa de sim próprio**, depois de um ensaio (`relatorio-semanal-funil` com `{"ensaio":true}`).
+- Migration única `20261221230100_funil_origem_eventos_relatorio` (origem, eventos, `relatorio_funil`, artigo), a aplicar antes do merge. `20261221230500` é o cron do e-mail semanal e **precisa de sim próprio**, depois de um ensaio (`relatorio-semanal-funil` com `{"ensaio":true}`).
 - O cron está na pasta de migrations: não rodar `supabase db push`, que o aplicaria junto.
-- Eventos: `enviar-eventos-anuncio` só envia com a chave ligada. Ligar só depois do advogado (LGPD). O Google ainda exige uma ação de conversão do tipo `UPLOAD_CLICKS` (não existe na conta) e o escopo `datamanager`; o formato segue a documentação e nunca foi testado contra o Google.
+- Eventos: `enviar-eventos-anuncio` só envia com a chave ligada. A Meta liga por decisão dela (21/12); o Google continua desligado e ainda exige uma ação de conversão do tipo `UPLOAD_CLICKS` (não existe na conta) e o escopo `datamanager`; o formato segue a documentação e nunca foi testado contra o Google.
 - `meta-capi-postback` deixou de mandar a compra pelo pixel sem dados do cliente. A pausa de anúncio de carro vendido ficou como estava; pela leitura do código ela pode estar falhando no login (não verificado). Consertar passaria a pausar anúncios sozinho: decisão dela.
 - Achado (21/12): 11 conversas de 14 a 19/12 gravadas como `whatsapp_organico` começam com a frase pronta do anúncio de Pesquisa do Google. Daqui para a frente a frase identifica a campanha (`anuncio_mensagens`); corrigir as 11 antigas depende do sim dela.
-- Limites do relatório: investimento do Google e coleta diária da Meta dependem do PR #212 e do cron; visitas realizadas dão 0 enquanto a equipe não marcar "realizado"; qualificados contam desde a publicação.
+- Limites do relatório: investimento do Google e coleta diária da Meta vêm da coleta do Monitoramento (PR #212 no ar; cron diário sendo ligado em 21/12); visitas realizadas dão 0 enquanto a equipe não marcar "realizado"; qualificados contam desde a publicação.
 - Testado: SQL em Postgres 16 local (perfis gestão, vendedor, bloqueado, visitante), functions executadas no bun com banco e plataformas falsos, telas com backend falso, lint, build. NÃO testado: login real, Deno, Meta e Google reais.
 
 ## 21/12/2026 — registro de vendas e conciliação (Etapas 1 e 2 do funil, PR #215, autorizado por ela em 21/12)
