@@ -786,7 +786,8 @@ extração sem esse problema, a comparação real deu zero diferenças.
   isso só reavalia marca/modelo/versão/cor/câmbio/combustível
   internamente, não fala com a Webmotors. Resultado: `revisao_necessaria`,
   motivo modelo — o catálogo RAM na Webmotors só tem "1500"/"2500"/"3500",
-  não tem "RAMPAGE" cadastrado ainda. Fica pendente de mapeamento manual
+  não tem "RAMPAGE" cadastrado ainda. **(Desatualizado: era a NOSSA cópia do catálogo
+  que estava velha — ver "Achado real (21/12/2026)" no fim do arquivo.)** Fica pendente de mapeamento manual
   antes de publicar de verdade (não publicado ainda, como pedido). RAM
   Rampage já está publicado de verdade no Mercado Livre e na NaPista
   (confirmado ao vivo nas duas), só faltava a Webmotors.
@@ -991,3 +992,26 @@ Para flex automático 2018 valem: `347051` "2.0 MPFI GL…" (2017–2022), `3470
   gera envio à Webmotors (não está na lista do `trigger_wm_sync_on_veiculo_change`), mas gera `pending_update` no Mercado Livre;
   e salvar pelo painel não refaz o mapeamento WM de carro já `mapeado` (o `wm-mapear-veiculo` pula). Consulta usada: `wm_mapeamento_veiculos` ⋈ `veiculos` ⋈ `wm_versoes`,
   `ano_modelo = any(anos_modelo)`. Prevenção planejada em `docs/cadastro-busca-fipe.md` (campo "Lugares").
+
+## Achado real (21/12/2026): cópia do catálogo de modelos parada desde 04/08 — RAM Rampage "não existia"
+
+**Sintoma:** ao salvar uma RAM Rampage Rebel 2024, a tela "Confirmar veículo na Webmotors" oferecia só
+1500/2500/3500 ("Modelo ... sem correspondencia confiavel").
+
+**Causa:** `wm_modelos` (cópia local do catálogo, usada por `match_wm_modelo`) foi carregada uma única vez em
+04/08/2026 e nunca mais atualizada. A Webmotors já tem `RAMPAGE` (código 3913) na marca RAM 344. A segunda marca
+RAM (5069) volta **vazia** da própria Webmotors (`ObterModelo` só devolve um item com código 0) — não é bug nosso.
+
+**Correção (com o "sim" da Dryka):** `wm-sync-catalogo` (`action: sync_modelos_batch`, lotes de 20 marcas) rodado
+para as 255 marcas via `net.http_post`: 1.854 → 2.108 modelos (254 novos, nenhum removido, nenhum erro). A Rampage
+ficou `mapeado` (modelo 3913, versão 379410).
+
+**Prevenção:** cron `wm-catalogo-semanal` (migration `20261221114650_cron_wm_catalogo_semanal.sql`), todo domingo
+06:00–06:12 UTC (03:00–03:12 Brasília), um lote por minuto com `offset = minuto * 20`. Só lê a Webmotors e faz
+upsert em `wm_modelos`; não publica nada. Rollback: `select cron.unschedule('wm-catalogo-semanal');`.
+**Limites:** não atualiza a lista de MARCAS (`wm_marcas`) — marca nova na Webmotors ainda precisa de carga manual;
+se passarem de 260 marcas, o último lote (minuto 12) não cobre as excedentes — aumentar a faixa de minutos.
+
+**Conferir se rodou:** `select status_code, left(content::text,300) from net._http_response order by id desc limit 13;`
+na segunda-feira, ou `select count(*) from wm_modelos where created_at > now() - interval '7 days';`.
+
