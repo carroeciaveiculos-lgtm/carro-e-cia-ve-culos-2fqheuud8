@@ -70,7 +70,7 @@ Deno.serve(async (req) => {
 
     const { data: ag, error } = await supabase
       .from('agendamentos_visita')
-      .select('id, created_at, data_hora, tipo, status, veiculo_id, lead_id')
+      .select('id, created_at, data_hora, tipo, status, veiculo_id, lead_id, reagendado_de')
       .eq('id', agendamento_id)
       .maybeSingle()
     if (error) throw error
@@ -128,7 +128,9 @@ Deno.serve(async (req) => {
       hour: '2-digit',
       minute: '2-digit',
     })
-    const tipoTexto = ag.tipo === 'avaliacao' ? 'avaliação' : 'visita'
+    const tipoBase = ag.tipo === 'avaliacao' ? 'avaliação' : 'visita'
+    // 21/12/2026: reagendamento feito no painel usa o mesmo aviso, dizendo que é remarcação.
+    const tipoTexto = ag.reagendado_de ? `${tipoBase} (reagendamento)` : tipoBase
     const parametros = [
       quem,
       lead?.nome || 'Cliente',

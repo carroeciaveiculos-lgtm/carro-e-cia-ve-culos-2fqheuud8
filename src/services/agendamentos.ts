@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/supabase/client'
 import type { Database } from '@/lib/supabase/types'
+import { mensagemErroAmigavel } from '@/lib/friendly-error'
 
 type AgendamentoRow = Database['public']['Tables']['agendamentos_visita']['Row']
 type LeadRow = Database['public']['Tables']['leads']['Row']
@@ -31,6 +32,10 @@ export const STATUS_LABEL: Record<string, string> = {
   cancelado: 'Cancelado',
   nao_compareceu: 'Não compareceu',
 }
+
+/** Cancelado porque ganhou outro horário aparece como "Reagendado" na tela. */
+export const rotuloStatus = (status: string, reagendado: boolean) =>
+  reagendado && status === 'cancelado' ? 'Reagendado' : STATUS_LABEL[status] || status
 
 export const STATUS_COLOR: Record<string, string> = {
   agendado: 'bg-blue-100 text-blue-700 border-blue-200',
@@ -132,7 +137,7 @@ export const resumirAgendamentos = (
  * equipe no WhatsApp e no sino do painel como o aviso da Clara.
  *
  * Atenção: o agendamento entra nos mesmos robôs dos da Clara — o lembrete ao
- * cliente pelo WhatsApp 1 a 3 h antes (`lembrete-agendamento-cron`) e, se
+ * cliente pelo WhatsApp às 7h do dia (`lembrete-agendamento-cron`) e, se
  * ficar sem resultado 2 h depois do horário, vira "Não compareceu" com
  * mensagem de remarcar (`agendamento-no-show-cron`).
  */
@@ -164,15 +169,42 @@ export const criarAgendamentoManual = async (novo: NovoAgendamentoManual) => {
     .eq('id', novo.leadId)
   // Aviso à equipe no WhatsApp e no sino, igual ao da Clara (pedido da Adriana, 16/12/2026).
   // Falha no aviso não desfaz o agendamento: só fica no log da função.
-  if (data?.id) {
-    supabase.functions
-      .invoke('aviso-agendamento-manual', { body: { agendamento_id: data.id } })
-      .then(({ error: erroAviso }) => {
-        if (erroAviso) console.error('Aviso de agendamento manual falhou:', erroAviso)
-      })
-  }
+  if (data?.id) avisarEquipe(data.id)
   return { error: erroLead }
 }
+
+const avisarEquipe = (agendamentoId: string) => {
+  supabase.functions
+    .invoke('aviso-agendamento-manual', { body: { agendamento_id: agendamentoId } })
+    .then(({ error }) => {
+      if (error) console.error('Aviso de agendamento manual falhou:', error)
+    })
+}
+
+/**
+ * Reagendar (21/12/2026, pedido da Adriana): o horário antigo sai como
+ * cancelado (ou continua "Não compareceu", se o cliente já tinha faltado) e
+ * nasce um agendamento novo ligado a ele por `reagendado_de`. A função do banco
+ * faz tudo de uma vez: ou grava as duas coisas, ou nenhuma. A equipe recebe o
+ * mesmo aviso do agendamento manual, com a palavra "reagendamento".
+ */
+export const reagendarAgendamento = async (id: string, dataHora: string, observacoes: string) => {
+  const { data, error } = await supabase.rpc('reagendar_agendamento', {
+    p_id: id,
+    p_data_hora: dataHora,
+    p_observacoes: observacoes,
+  })
+  if (error) {
+    // P0001 = recusa escrita em português na própria função do banco.
+    return { error: error.code === 'P0001' ? error.message : mensagemErroAmigavel(error) }
+  }
+  if (data) avisarEquipe(data)
+  return { error: null }
+}
+
+/** Ids dos agendamentos que já foram trocados por um novo horário. */
+export const idsReagendados = (lista: Pick<Agendamento, 'reagendado_de'>[]) =>
+  new Set(lista.map((a) => a.reagendado_de).filter((id): id is string => !!id))
 
 /**
  * Quantos agendamentos ativos já existem no mesmo período (manhã até 11:59,
@@ -180,16 +212,19 @@ export const criarAgendamentoManual = async (novo: NovoAgendamentoManual) => {
  * passou em 19/09/2026 é de 3 por período; a Clara bloqueia acima disso, o
  * formulário manual só avisa (quem combinou com o cliente decide).
  */
-export const contarAgendadosNoPeriodo = async (dia: string, hora: string) => {
+export const contarAgendadosNoPeriodo = async (dia: string, hora: string, ignorarId?: string) => {
   const manha = Number(hora.slice(0, 2)) < 12
   const inicio = new Date(`${dia}T${manha ? '00:00:00' : '12:00:00'}-03:00`).toISOString()
   const fim = new Date(`${dia}T${manha ? '11:59:59' : '23:59:59'}-03:00`).toISOString()
-  const { count, error } = await supabase
+  let consulta = supabase
     .from('agendamentos_visita')
     .select('id', { count: 'exact', head: true })
     .eq('status', 'agendado')
     .gte('data_hora', inicio)
     .lte('data_hora', fim)
+  // No reagendamento, o horário que está saindo não ocupa vaga.
+  if (ignorarId) consulta = consulta.neq('id', ignorarId)
+  const { count, error } = await consulta
   return { count: count ?? 0, manha, error }
 }
 

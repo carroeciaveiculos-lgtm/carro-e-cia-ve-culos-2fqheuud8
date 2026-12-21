@@ -1,6 +1,7 @@
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts'
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 import { isInternalRequestAuthorized, unauthorizedResponse } from '../_shared/internal-auth.ts'
+import { deveLembrarAgora, fimDoDia } from './regras.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -9,12 +10,17 @@ const corsHeaders = {
     'authorization, x-client-info, x-supabase-client-platform, apikey, content-type',
 }
 
-// Bloco 4 do fluxo de agendamentos (13/08/2026, pedido da Adriana). Roda de
-// hora em hora (cron); janela de 1h a 3h à frente garante que todo
-// agendamento seja pego uma vez, mesmo com granularidade horária. Usa o
-// template lembrete_agendamento (aprovado pela Meta) porque pode já ter
-// passado mais de 24h desde a última mensagem do cliente — texto livre
-// falharia nesse caso.
+// Bloco 4 do fluxo de agendamentos (13/08/2026, pedido da Adriana). Roda de hora em hora (cron).
+// Desde 21/12/2026 o cliente recebe às 7h do dia da visita (ver regras.ts); quem marca no próprio
+// dia, depois das 7h, recebe de 1 a 3 h antes. Usa template aprovado pela Meta porque pode já ter
+// passado mais de 24h desde a última mensagem do cliente — texto livre falharia nesse caso.
+//
+// `confirmacao_visita_dia` pergunta se o cliente confirma a presença. Enquanto a Meta não aprovar,
+// segue o `lembrete_agendamento`; a troca é automática pelo status em whatsapp_templates. Os dois
+// têm as mesmas variáveis: {{1}} nome, {{2}} horário.
+const TEMPLATE_CONFIRMACAO = 'confirmacao_visita_dia'
+const TEMPLATE_LEMBRETE = 'lembrete_agendamento'
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
   if (!isInternalRequestAuthorized(req)) return unauthorizedResponse(corsHeaders)
@@ -29,21 +35,31 @@ Deno.serve(async (req) => {
       Deno.env.get('WHATSAPP_PHONE_NUMBER_ID') || Deno.env.get('META_PHONE_NUMBER_ID')!
 
     const agora = new Date()
-    const janelaInicio = new Date(agora.getTime() + 60 * 60 * 1000)
-    const janelaFim = new Date(agora.getTime() + 3 * 60 * 60 * 1000)
-
-    const { data: agendamentos, error } = await supabase
+    const { data: abertosHoje, error } = await supabase
       .from('agendamentos_visita')
-      .select('id, data_hora, lead_id, leads(nome, telefone)')
+      .select('id, data_hora, created_at, lead_id, leads(nome, telefone)')
       .eq('status', 'agendado')
       .is('lembrete_enviado_em', null)
-      .gte('data_hora', janelaInicio.toISOString())
-      .lte('data_hora', janelaFim.toISOString())
+      .gte('data_hora', agora.toISOString())
+      .lt('data_hora', fimDoDia(agora).toISOString())
 
     if (error) throw error
 
+    const agendamentos = (abertosHoje || []).filter((ag) =>
+      deveLembrarAgora(agora, new Date(ag.data_hora), new Date(ag.created_at)),
+    )
+
+    const { data: aprovado } = await supabase
+      .from('whatsapp_templates')
+      .select('nome')
+      .eq('nome', TEMPLATE_CONFIRMACAO)
+      .eq('status', 'APPROVED')
+      .limit(1)
+      .maybeSingle()
+    const template = aprovado ? TEMPLATE_CONFIRMACAO : TEMPLATE_LEMBRETE
+
     let enviados = 0
-    for (const ag of agendamentos || []) {
+    for (const ag of agendamentos) {
       const lead = (ag as any).leads
       if (!lead?.telefone) continue
 
@@ -62,7 +78,7 @@ Deno.serve(async (req) => {
             to: lead.telefone.replace(/\D/g, ''),
             type: 'template',
             template: {
-              name: 'lembrete_agendamento',
+              name: template,
               language: { code: 'pt_BR' },
               components: [
                 {
@@ -91,7 +107,7 @@ Deno.serve(async (req) => {
           const linha = {
             lead_id: ag.lead_id,
             sender: 'bot',
-            message_text: `[Template: lembrete_agendamento] Lembrete da visita às ${horaFormatada}`,
+            message_text: `[Template: ${template}] Lembrete da visita às ${horaFormatada}`,
           }
           const { error: histError } = await supabase
             .from('conversation_history')
@@ -116,7 +132,7 @@ Deno.serve(async (req) => {
     }
 
     return new Response(
-      JSON.stringify({ success: true, candidatos: agendamentos?.length || 0, enviados }),
+      JSON.stringify({ success: true, candidatos: agendamentos.length, enviados }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
     )
   } catch (err: any) {

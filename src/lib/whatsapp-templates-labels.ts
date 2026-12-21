@@ -7,6 +7,7 @@
 // conferir o corpo real em `whatsapp_templates.corpo` antes de usar.
 export const ROTULOS_VARIAVEIS_TEMPLATE: Record<string, Record<number, string>> = {
   lembrete_agendamento: { 1: 'Nome do cliente', 2: 'Horário da visita' },
+  confirmacao_visita_dia: { 1: 'Nome do cliente', 2: 'Horário da visita' },
   simulacao_financiamento_recebida: { 1: 'Nome do cliente' },
   veiculo_similar_disponivel: { 1: 'Nome do cliente', 2: 'Veículo' },
   retomar_conversa: { 1: 'Nome do cliente' },

@@ -34,6 +34,9 @@ Deno.serve(async (req) => {
       .from('agendamentos_visita')
       .select('id, data_hora, tipo, lead_id, leads(nome, telefone)')
       .eq('status', 'agendado')
+      // 21/12/2026: quem já foi marcado como falta uma vez e alguém clicou em "Reabrir" voltava
+      // para cá na hora seguinte e o cliente recebia a mesma mensagem de novo.
+      .is('follow_up_enviado_em', null)
       .lt('data_hora', limite.toISOString())
 
     if (error) throw error
@@ -45,7 +48,10 @@ Deno.serve(async (req) => {
     // 29/10/2026: o fallback era 5534999484285, número de OUTRA empresa do grupo. Sem destino
     // configurado, o aviso interno de no-show não é enviado (o follow-up ao cliente segue normal).
     const ownerPhone = config?.whatsapp_number
-    if (!ownerPhone) console.error('agendamento-no-show-cron: social_configuracoes.whatsapp_number vazio, aviso interno NÃO enviado')
+    if (!ownerPhone)
+      console.error(
+        'agendamento-no-show-cron: social_configuracoes.whatsapp_number vazio, aviso interno NÃO enviado',
+      )
 
     let processados = 0
     for (const ag of agendamentos || []) {
@@ -83,13 +89,19 @@ Deno.serve(async (req) => {
             const linha = {
               lead_id: ag.lead_id,
               sender: 'bot',
-              message_text: '[Template: visita_reagendar] Oferta de reagendamento após falta na visita',
+              message_text:
+                '[Template: visita_reagendar] Oferta de reagendamento após falta na visita',
             }
             const { error: histError } = await supabase
               .from('conversation_history')
               .insert(
                 wamid
-                  ? { ...linha, wamid, status_envio: 'enviado', status_em: new Date().toISOString() }
+                  ? {
+                      ...linha,
+                      wamid,
+                      status_envio: 'enviado',
+                      status_em: new Date().toISOString(),
+                    }
                   : linha,
               )
             if (histError && wamid) await supabase.from('conversation_history').insert(linha)

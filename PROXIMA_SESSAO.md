@@ -4,6 +4,13 @@ Atualizado em: 12/12/2026
 Substitui: 11/12/2026
 Referência do `main` ao fechar a sessão de 12/12: `d5b0d18` (merge do PR #133; o PR de memória desta sessão vem depois). Conferir contra `git log --oneline -1` antes de confiar.
 
+## 21/12/2026 — reagendar visita + lembrete às 7h (branch `claude/project-thread-rbzg8j`, PR aguardando o sim da Dryka)
+- Verificado em produção: o lembrete saía ~2h45 antes da visita (não às 7h); o texto `lembrete_agendamento` não pergunta se o cliente vem.
+- Feito: botão Reagendar (tela Agendamentos e ficha do lead) via função do banco `reagendar_agendamento` (antigo vira cancelado, novo ligado por `reagendado_de`); a Clara usa a mesma troca em `agendar_visita`; lembrete às 7h (`lembrete-agendamento-cron/regras.ts`); no-show não repete mensagem depois de "Reabrir".
+- Modelo `confirmacao_visita_dia` (pede SIM/REMARCAR): o robô passa a usá-lo sozinho quando `whatsapp_templates` marcar APPROVED. Falta enviar à Meta.
+- Ordem para publicar: migration `reagendar_agendamento` ANTES do merge (Clara e aviso dependem dela); depois cron das 7h e artigo.
+- Testado: SQL em Postgres 16 local, 11 casos da regra do horário, telas com backend falso. NÃO testado: login real, WhatsApp real, Deno.
+
 ## 18/12/2026 — áudio, ligar e ver foto no chat de Conversas (branch `claude/project-thread-kjq55l`, PR aguardando o sim da Dryka)
 - Pedido dela (itens 1 a 7 autorizados): gravar áudio no chat (vai como MENSAGEM DE VOZ OGG/OPUS; Chrome grava WebM e `src/lib/audio-ogg.ts` troca a caixa para OGG sem recodificar), botão Ligar (`tel:`), ver foto na tela sem baixar (`VisualizadorFotos.tsx`, link assinado SEM download), voz da IA como mensagem de voz (`ai-sdr/voz-clara.ts`: pede `opus_48000_32` à ElevenLabs, confere OggS/OpusHead, senão cai para MP3; sobe na Meta `/media`, sem cópia pública no R2), preferência do cliente áudio/texto (`leads.preferencia_resposta`, ferramenta `definir_preferencia_resposta`), áudio do cliente guardado no bucket privado (`conversation_history.audio_caminho`; o texto da mensagem continua a transcrição).
 - Investigação 17/12: o áudio sem resposta da IA era de lead com IA pausada (atendente humano na conversa): comportamento esperado. Achado: em 16/12 um cliente disse que o áudio da IA "não aparece" (era MP3).

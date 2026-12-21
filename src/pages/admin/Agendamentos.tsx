@@ -40,10 +40,13 @@ import {
   atualizarStatusAgendamento,
   contaNoNumeroDoDia,
   diaDoAgendamento,
+  idsReagendados,
   listarAgendamentos,
+  rotuloStatus,
 } from '@/services/agendamentos'
 import { AcoesAgendamento } from '@/components/admin/agendamentos/AcoesAgendamento'
 import { AgendamentosDoDia } from '@/components/admin/agendamentos/AgendamentosDoDia'
+import { ReagendarModal } from '@/components/admin/agendamentos/ReagendarModal'
 import { RelatorioAgendamentos } from '@/components/admin/agendamentos/RelatorioAgendamentos'
 
 const TODOS = 'todos'
@@ -98,6 +101,7 @@ export default function Agendamentos() {
   const [atualizando, setAtualizando] = useState<string | null>(null)
   const [mes, setMes] = useState(() => startOfMonth(new Date()))
   const [diaAberto, setDiaAberto] = useState<string | null>(null)
+  const [reagendando, setReagendando] = useState<Agendamento | null>(null)
   const [fStatus, setFStatus] = useState(TODOS)
   const [fTipo, setFTipo] = useState(TODOS)
   const [fVeiculo, setFVeiculo] = useState(TODOS)
@@ -146,6 +150,8 @@ export default function Agendamentos() {
     }
     setAgendamentos((prev) => prev.map((a) => (a.id === id ? { ...a, status } : a)))
   }
+
+  const reagendados = useMemo(() => idsReagendados(agendamentos), [agendamentos])
 
   const opcoes = useMemo(() => {
     const veiculos = new Map<string, string>()
@@ -383,14 +389,16 @@ export default function Agendamentos() {
                 </div>
               </div>
               <Badge variant="outline" className={cn('shrink-0', STATUS_COLOR[a.status] || '')}>
-                {STATUS_LABEL[a.status] || a.status}
+                {rotuloStatus(a.status, reagendados.has(a.id))}
               </Badge>
             </div>
             <div className="flex justify-end">
               <AcoesAgendamento
                 status={a.status}
                 desabilitado={atualizando === a.id}
+                reagendado={reagendados.has(a.id)}
                 onMudar={(status) => atualizarStatus(a.id, status)}
+                onReagendar={() => setReagendando(a)}
               />
             </div>
           </div>
@@ -449,14 +457,16 @@ export default function Agendamentos() {
                 <TableCell className="capitalize">{a.tipo}</TableCell>
                 <TableCell>
                   <Badge variant="outline" className={STATUS_COLOR[a.status] || ''}>
-                    {STATUS_LABEL[a.status] || a.status}
+                    {rotuloStatus(a.status, reagendados.has(a.id))}
                   </Badge>
                 </TableCell>
                 <TableCell className="text-right">
                   <AcoesAgendamento
                     status={a.status}
                     desabilitado={atualizando === a.id}
+                    reagendado={reagendados.has(a.id)}
                     onMudar={(status) => atualizarStatus(a.id, status)}
+                    onReagendar={() => setReagendando(a)}
                   />
                 </TableCell>
               </TableRow>
@@ -468,9 +478,20 @@ export default function Agendamentos() {
       <AgendamentosDoDia
         dia={diaAberto}
         agendamentos={diaAberto ? (porDia.get(diaAberto) ?? []) : []}
+        reagendados={reagendados}
         atualizandoId={atualizando}
         onFechar={() => setDiaAberto(null)}
         onMudarStatus={atualizarStatus}
+        onReagendar={setReagendando}
+      />
+
+      <ReagendarModal
+        agendamento={reagendando && { ...reagendando, nomeCliente: reagendando.leads?.nome }}
+        onFechar={() => setReagendando(null)}
+        onConcluido={() => {
+          setReagendando(null)
+          carregar()
+        }}
       />
     </div>
   )
