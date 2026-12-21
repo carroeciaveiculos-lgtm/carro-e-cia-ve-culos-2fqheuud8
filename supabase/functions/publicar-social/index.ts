@@ -69,16 +69,6 @@ function mensagemErroAmigavel(errorLog: Record<string, any>): string {
   return partes.join(' | ') || 'Falha desconhecida ao publicar'
 }
 
-// Função para garantir que fotos .webp do Supabase sejam servidas em .jpeg para o Meta aceitar
-function sanitizeImage(url: string): string {
-  if (url.includes('supabase.co/storage/v1/object/public/')) {
-    return (
-      url.replace('/storage/v1/object/public/', '/storage/v1/render/image/public/') + '?format=jpeg'
-    )
-  }
-  return url
-}
-
 // Polling inteligente para aguardar o Meta processar o upload do vídeo antes de publicar
 async function waitForInstagramMediaReady(
   containerId: string,
@@ -287,7 +277,9 @@ Deno.serve(async (req: Request) => {
       let igMediaId: string | null = null
       const errorLog: any = {}
 
-      const imageUrlSanitized = post.imagem ? sanitizeImage(post.imagem) : null
+      // A mídia já deve estar no formato final. Preserve a URL pública original;
+      // o Storage do Supabase não aceita format=jpeg e a transformação quebra JPEGs e vídeos.
+      const mediaUrl = post.imagem || null
 
       const isStories = post.content_type === 'stories'
 
@@ -311,11 +303,11 @@ Deno.serve(async (req: Request) => {
         let payload: any = { access_token: fbToken, message: post.texto }
 
         // Se houver imagem, publica como foto, senão como post comum de texto
-        if (imageUrlSanitized) {
+        if (mediaUrl) {
           fbUrl = `https://graph.facebook.com/v20.0/${pageId}/photos`
           payload = {
             access_token: fbToken,
-            url: imageUrlSanitized,
+            url: mediaUrl,
             message: post.texto,
           }
         }
@@ -344,9 +336,9 @@ Deno.serve(async (req: Request) => {
       }
 
       // 2. PUBLICAR NO INSTAGRAM
-      if (redes.instagram && igId && token && imageUrlSanitized) {
+      if (redes.instagram && igId && token && mediaUrl) {
         console.log(`Iniciando publicação do post ${post.id} no Instagram...`)
-        const isVideo = imageUrlSanitized.match(/\.(mp4|mov|webm)/i)
+        const isVideo = mediaUrl.match(/\.(mp4|mov|webm)/i)
         // Stories conectado em 20/08/2026 — o seletor "Tipo de Conteúdo"
         // já existia no formulário desde antes, mas não fazia diferença
         // nenhuma aqui. Stories aceita foto OU vídeo com media_type=STORIES.
@@ -355,7 +347,7 @@ Deno.serve(async (req: Request) => {
         try {
           const containerBody: Record<string, any> = {
             access_token: token,
-            [isVideo ? 'video_url' : 'image_url']: imageUrlSanitized,
+            [isVideo ? 'video_url' : 'image_url']: mediaUrl,
             media_type: mediaType,
           }
           // Stories não exibe legenda via API — o Meta ignora `caption`
@@ -506,7 +498,7 @@ Deno.serve(async (req: Request) => {
       }
       if (requestedIg && !igSuccess && !errorLog.instagram) {
         errorLog.instagram = {
-          error: imageUrlSanitized
+          error: mediaUrl
             ? 'Instagram não configurado (conta ou token ausente).'
             : 'O Instagram só publica com imagem ou vídeo — este post não tem.',
         }
