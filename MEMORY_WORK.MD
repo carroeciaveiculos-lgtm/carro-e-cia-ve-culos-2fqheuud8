@@ -17,7 +17,7 @@ REGRA: não leia este arquivo inteiro. Leia o índice, escolha o bloco, use offs
 
 # Memória de trabalho — Carro e Cia
 
-## [22/12/2026] Kanban Compra e Venda construído, não publicado
+## [22/12/2026] Kanban Compra e Venda publicado (PR #227)
 
 - Liga quem quer comprar a quem quer vender com o carro ficando com o dono. Detalhes, ordem de publicação e o que falta testar em `PROXIMA_SESSAO.md`.
 

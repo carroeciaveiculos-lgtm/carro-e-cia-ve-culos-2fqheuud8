@@ -1,4 +1,4 @@
--- 22/12/2026: artigo da Central de Ajuda do Kanban "Compra e Venda" (tela da migration 20261222190000).
+-- 22/12/2026: artigo da Central de Ajuda do Kanban "Compra e Venda" (tela da migration 20261222211926).
 insert into public.ajuda_conteudos (titulo, setor_id, categoria, caminho, grupo, o_que_e, para_que_serve, quando_utilizar, como_utilizar, dependencias)
 select
   'Ligar quem quer comprar a quem quer vender (Compra e Venda)',
