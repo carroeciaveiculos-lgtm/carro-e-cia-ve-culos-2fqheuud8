@@ -1,6 +1,7 @@
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts'
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 import { GeminiClient } from '../_shared/gemini-client.ts'
+import { isFuncionarioAtivoOuInterno } from '../_shared/funcionario-auth.ts'
 
 // "Resumo com IA" do lead (08/12/2026, paridade com o Skalo: botão no cabeçalho do Conversador).
 // A coluna leads.ai_summary existia e nenhuma function escrevia nela.
@@ -36,6 +37,8 @@ Use SOMENTE o que está na conversa. Se algo não foi dito, escreva "não inform
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
   if (req.method !== 'POST') return json({ error: 'Método não permitido' }, 405)
+  // verify_jwt aceita a chave pública do site; aqui só passa quem é da equipe (22/12/2026).
+  if (!(await isFuncionarioAtivoOuInterno(req))) return json({ error: 'Não autorizado' }, 401)
 
   const corpo = await req.json().catch(() => ({}))
   const leadId = String(corpo?.lead_id ?? '')
