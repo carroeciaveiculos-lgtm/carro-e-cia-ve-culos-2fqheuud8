@@ -49,13 +49,15 @@ import { useIsMobile } from '@/hooks/use-mobile'
 import { MotivoPerdaModal } from '@/components/admin/leads/MotivoPerdaModal'
 import { VendaFechadaModal } from '@/components/admin/leads/VendaFechadaModal'
 import { AgendamentoManualModal } from '@/components/admin/leads/AgendamentoManualModal'
-import { LeadFormModal } from '@/components/admin/leads/LeadFormModal'
+import { NovoLeadDialog } from '@/components/admin/leads/NovoLeadDialog'
 import { ImportarLeadsDialog } from '@/components/admin/leads/ImportarLeadsDialog'
 import { LeadManagementPanel } from '@/components/admin/leads/LeadManagementPanel'
 import { getOriginIcon } from '@/lib/lead-origin'
 import { getCanalBadge } from '@/lib/lead-canal'
 import { etapaDoLead } from '@/lib/lead-etapas'
 import { buscarTodasAsPaginas } from '@/services/leads'
+import { buscarLeadPorId } from '@/services/nova-conversa'
+import { mensagemErroAmigavel } from '@/lib/friendly-error'
 
 // Agrupa valores de `tipo` por significado — 'compra' (ML/site) e 'comprador'
 // (Clara) representam a mesma coisa com nomes diferentes por origem (ver
@@ -211,7 +213,8 @@ export default function AdminLeads() {
               // iPhone e alguns navegadores não aceitam aviso direto da página: o toast acima já avisa
             }
           }
-          setLeads((prev) => [payload.new, ...prev])
+          // O lead cadastrado nesta tela já entrou na lista: não repetir o cartão.
+          setLeads((prev) => [payload.new, ...prev.filter((l) => l.id !== payload.new.id)])
         } else if (payload.eventType === 'UPDATE') {
           setLeads((prev) => prev.map((l) => (l.id === payload.new.id ? payload.new : l)))
           setSelectedLead((curr) => (curr?.id === payload.new.id ? payload.new : curr))
@@ -306,6 +309,19 @@ export default function AdminLeads() {
     }, 500)
     return () => clearTimeout(timer)
   }, [search, tipoFilter])
+
+  const abrirLeadPorId = async (id: string) => {
+    const { data, error } = await buscarLeadPorId(id)
+    if (data) setSelectedLead(data)
+    else
+      toast({
+        title: 'Não foi possível abrir o lead',
+        description: error
+          ? mensagemErroAmigavel(error)
+          : 'Ele não está mais disponível para você.',
+        variant: 'destructive',
+      })
+  }
 
   const updateLeadField = async (field: string, value: any) => {
     setSelectedLead((prev: any) => ({ ...prev, [field]: value }))
@@ -699,12 +715,21 @@ export default function AdminLeads() {
         onImportado={loadLeads}
       />
 
-      <LeadFormModal
+      <NovoLeadDialog
         open={novoLeadAberto}
         onOpenChange={setNovoLeadAberto}
-        lead={null}
-        statusInicial={etapaNovoLead}
-        onSuccess={loadLeads}
+        etapaInicial={etapaNovoLead}
+        vendedores={vendedoresDisponiveis}
+        veiculosMap={veiculosMap}
+        onAbrirLead={abrirLeadPorId}
+        onCriado={(novo, etapa) => {
+          setLeads((prev) => [novo, ...prev.filter((l) => l.id !== novo.id)])
+          // Agendamento, venda e perda pedem os dados delas; cancelar deixa o lead na etapa "Lead".
+          if (etapa === 'agendamento') setLeadIdPendenteAgendamento(novo.id)
+          else if (etapa === 'fechado') setLeadIdPendenteVenda(novo.id)
+          else if (etapa === 'perdido') setLeadIdPendenteMotivo(novo.id)
+          else setSelectedLead(novo)
+        }}
       />
 
       <MotivoPerdaModal

@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/select'
 import { CalendarClock, CalendarCheck, Tag as IconeTag, ListTodo, Megaphone } from 'lucide-react'
 import { ETAPAS_LEAD, etapaDoLead } from '@/lib/lead-etapas'
-import { getCanalBadge } from '@/lib/lead-canal'
+import { CANAIS_LEAD, getCanalBadge } from '@/lib/lead-canal'
 import { cn } from '@/lib/utils'
 import { useToast } from '@/hooks/use-toast'
 import { useLeadTags } from '@/hooks/use-lead-tags'
@@ -39,27 +39,6 @@ import {
 
 const cartao = 'bg-card p-4 rounded-xl border shadow-sm space-y-3'
 const tituloCartao = 'text-xs font-bold text-muted-foreground uppercase block border-b pb-2'
-
-// Canais que o operador pode escolher (o Skalo tem 33; estes são os que a loja usa).
-// O valor é o texto que fica em leads.origem; getCanalBadge reconhece todos.
-const CANAIS: { value: string; label: string }[] = [
-  { value: 'whatsapp', label: 'WhatsApp' },
-  { value: 'facebook_ads', label: 'Meta Ads (Facebook)' },
-  { value: 'instagram_ads', label: 'Meta Ads (Instagram)' },
-  { value: 'google_ads', label: 'Google Ads' },
-  { value: 'olx', label: 'OLX' },
-  { value: 'webmotors', label: 'Webmotors' },
-  { value: 'napista', label: 'NaPista' },
-  { value: 'mercadolivre', label: 'Mercado Livre' },
-  { value: 'icarros', label: 'iCarros' },
-  { value: 'site', label: 'Site da loja' },
-  { value: 'instagram', label: 'Instagram' },
-  { value: 'facebook', label: 'Facebook' },
-  { value: 'manual', label: 'Cadastro manual' },
-  { value: 'indicacao', label: 'Indicação' },
-  { value: 'cliente_de_porta', label: 'Cliente de porta' },
-  { value: 'ligacao', label: 'Ligação' },
-]
 
 function CampoSalvaAoSair({
   rotulo,
@@ -136,7 +115,7 @@ export function FichaDados({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lead.id, lead.anuncio_id, lead.campanha_id])
   const origemAtual = (lead.origem || lead.source || '') as string
-  const canalConhecido = CANAIS.some((c) => c.value === origemAtual)
+  const canalConhecido = CANAIS_LEAD.some((c) => c.value === origemAtual)
   const etapa = etapaDoLead(lead.status)
   const nomeResponsavel = vendedores.find((v) => v.id === lead.responsavel_id)?.nome
 
@@ -219,7 +198,7 @@ export function FichaDados({
             {!canalConhecido && origemAtual && (
               <SelectItem value={origemAtual}>{getCanalBadge(origemAtual).label}</SelectItem>
             )}
-            {CANAIS.map((c) => (
+            {CANAIS_LEAD.map((c) => (
               <SelectItem key={c.value} value={c.value}>
                 {c.label}
               </SelectItem>

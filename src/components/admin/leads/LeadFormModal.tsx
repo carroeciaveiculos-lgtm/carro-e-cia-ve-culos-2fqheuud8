@@ -18,6 +18,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { mensagemErroAmigavel } from '@/lib/friendly-error'
+import { CANAIS_LEAD, getCanalBadge } from '@/lib/lead-canal'
 import { fetchTodosMotivosPerdaAtivos } from '@/lib/motivos-perda'
 
 // Campos que este formulário realmente edita — salvar só esses (achado
@@ -30,29 +32,19 @@ const CAMPOS_EDITAVEIS = [
   'email',
   'veiculo_interesse',
   'origem',
-  'temperatura',
   'motivo_perda',
 ] as const
 
-export function LeadFormModal({ open, onOpenChange, lead, onSuccess, statusInicial }: any) {
+// Só edição. O cadastro de lead novo é o NovoLeadDialog.
+export function LeadFormModal({ open, onOpenChange, lead, onSuccess }: any) {
   const [formData, setFormData] = useState<any>({})
   const [loading, setLoading] = useState(false)
   const [motivosPerda, setMotivosPerda] = useState<string[]>([])
   const { toast } = useToast()
 
   useEffect(() => {
-    if (lead) setFormData(lead)
-    else
-      setFormData({
-        nome: '',
-        telefone: '',
-        email: '',
-        veiculo_interesse: '',
-        origem: 'manual',
-        temperatura: 'frio',
-        status: statusInicial || 'novo',
-      })
-  }, [lead, open, statusInicial])
+    setFormData(lead || {})
+  }, [lead, open])
 
   useEffect(() => {
     if (open) fetchTodosMotivosPerdaAtivos().then(setMotivosPerda)
@@ -64,25 +56,13 @@ export function LeadFormModal({ open, onOpenChange, lead, onSuccess, statusInici
       const dadosParaSalvar = Object.fromEntries(
         CAMPOS_EDITAVEIS.map((campo) => [campo, formData[campo] ?? null]),
       )
-      if (lead?.id) {
-        const { error } = await supabase.from('leads').update(dadosParaSalvar).eq('id', lead.id)
-        if (error) throw error
-        toast({ title: 'Lead atualizado com sucesso' })
-      } else {
-        const { error } = await supabase
-          .from('leads')
-          // 16/12/2026: `tipo` é obrigatório no banco (sem valor padrão). Sem ele o "Novo Lead"
-          // falhava sempre (0 leads 'manual' na base até hoje).
-          .insert([
-            { ...dadosParaSalvar, tipo: 'compra', status: formData.status || 'novo' } as any,
-          ])
-        if (error) throw error
-        toast({ title: 'Lead criado com sucesso' })
-      }
+      const { error } = await supabase.from('leads').update(dadosParaSalvar).eq('id', lead.id)
+      if (error) throw error
+      toast({ title: 'Lead atualizado com sucesso' })
       onSuccess()
       onOpenChange(false)
     } catch (e: any) {
-      toast({ title: 'Erro', description: e.message, variant: 'destructive' })
+      toast({ title: 'Erro', description: mensagemErroAmigavel(e), variant: 'destructive' })
     } finally {
       setLoading(false)
     }
@@ -92,7 +72,7 @@ export function LeadFormModal({ open, onOpenChange, lead, onSuccess, statusInici
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
-          <DialogTitle>{lead ? 'Editar Lead' : 'Novo Lead Manual'}</DialogTitle>
+          <DialogTitle>Editar Lead</DialogTitle>
         </DialogHeader>
         <div className="grid gap-4 py-4">
           <div className="grid grid-cols-4 items-center gap-4">
@@ -130,26 +110,25 @@ export function LeadFormModal({ open, onOpenChange, lead, onSuccess, statusInici
             />
           </div>
           <div className="grid grid-cols-4 items-center gap-4">
-            <Label className="text-right">Origem</Label>
-            <Input
-              className="col-span-3"
-              value={formData.origem || ''}
-              onChange={(e) => setFormData({ ...formData, origem: e.target.value })}
-            />
-          </div>
-          <div className="grid grid-cols-4 items-center gap-4">
-            <Label className="text-right">Temp.</Label>
+            <Label className="text-right">Canal</Label>
             <Select
-              value={formData.temperatura || 'frio'}
-              onValueChange={(v) => setFormData({ ...formData, temperatura: v })}
+              value={formData.origem || undefined}
+              onValueChange={(v) => setFormData({ ...formData, origem: v })}
             >
               <SelectTrigger className="col-span-3">
-                <SelectValue placeholder="Temperatura" />
+                <SelectValue placeholder="Escolha o canal" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="frio">Frio (Azul)</SelectItem>
-                <SelectItem value="morno">Morno (Laranja)</SelectItem>
-                <SelectItem value="quente">Quente (Vermelho)</SelectItem>
+                {formData.origem && !CANAIS_LEAD.some((c) => c.value === formData.origem) && (
+                  <SelectItem value={formData.origem}>
+                    {getCanalBadge(formData.origem).label}
+                  </SelectItem>
+                )}
+                {CANAIS_LEAD.map((c) => (
+                  <SelectItem key={c.value} value={c.value}>
+                    {c.label}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>

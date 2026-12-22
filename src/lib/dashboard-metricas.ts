@@ -70,6 +70,12 @@ const ORIGENS: Record<string, string> = {
   mercado_livre: 'Mercado Livre',
   olx: 'OLX',
   icarros: 'iCarros',
+  indicacao: 'Indicação',
+  cliente_de_porta: 'Cliente de porta',
+  ligacao: 'Ligação',
+  cliente_antigo: 'Cliente antigo',
+  prospeccao: 'Prospecção',
+  feirao: 'Feirão',
   // 16/12/2026: lead que veio de link de veículo compartilhado (/s/<slug>).
   site_compartilhamento: 'Compartilhamento',
 }
