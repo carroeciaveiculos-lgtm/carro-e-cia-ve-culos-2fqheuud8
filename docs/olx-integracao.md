@@ -271,6 +271,11 @@ O `olx-sync` usa `LIMITE_PLANO = 30` e **publica os mais novos no estoque primei
 - **Não encontrei na API nada chamado "destaque ouro".** A API fala em "bump"/"Destaques Pro". Se o "ouro" for outro produto, pode ser só pelo painel da OLX. **A confirmar com a OLX.**
 - Status da importação: `POST /autoupload/import/{token}` com `{access_token}` no corpo. `autoupload_status` done/pending; por anúncio `status` pending/queued/accepted/refused/error, `list_id`, `url` (leva alguns minutos para aparecer no site) e `image_errors`. O token de importação vale 7 dias. Mensagens de recusa incluem `NOT_ENOUGH_AD_SLOTS`, `REFUSED_SUSPECT_DUPLICATES` e `REFUSED_SUSPECT_AUTOS`.
 
+**Contador em Portais (22/12/2026):** o cartão "OLX" de "Veículos por modalidade" lê a ação `saldo` ao abrir a tela
+(`getUsoPlanoOlx`): Básico = `ads.performed`/`total`, Destaque Ouro = `bumps.plan.performed`/`total`. Antes lia
+`estoque_publicacoes`, onde a `olx-sync` nunca grava, e mostrava 0 com 22 anúncios aceitos. Que `bumps` seja o "Destaque Ouro"
+segue como interpretação (painel da OLX com 6, API com 6). Não verificado: resposta real com destaque em uso.
+
 **Ações do `olx-sync`:**
 
 | Ação | Muda a OLX? | O que faz |

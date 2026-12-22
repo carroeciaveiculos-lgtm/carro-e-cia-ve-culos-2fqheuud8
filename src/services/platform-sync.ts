@@ -117,7 +117,8 @@ export async function triggerPlatformSync(
       // sync-plataforma (ML) responde {success, message} pra 1 veículo, sem
       // "results" — trata separado de wm-sync (que processa em lote).
       if (platform === 'mercadolivre') {
-        if (!data?.success) return { success: false, error: data?.message || `Falha ao sincronizar com ${platform}` }
+        if (!data?.success)
+          return { success: false, error: data?.message || `Falha ao sincronizar com ${platform}` }
         return { success: true, processed: 1 }
       }
       if (data && data.error) return { success: false, error: data.error }
@@ -154,7 +155,9 @@ export async function triggerPlatformSync(
   return { success: false, error: lastError, isNetworkError: true }
 }
 
-export async function getPlatformSyncDashboard(platform: string): Promise<PlatformSyncDashboardData> {
+export async function getPlatformSyncDashboard(
+  platform: string,
+): Promise<PlatformSyncDashboardData> {
   const { data, error } = await supabase.rpc('get_platform_sync_dashboard', {
     p_platform: platform,
   })
@@ -263,10 +266,11 @@ export async function getContadoresModalidadeTodasPlataformas(): Promise<Contado
   // mas com a flag em false). Agora usa `get_veiculos_publicados_plataforma`,
   // que pega só a linha mais recente por veículo em `estoque_publicacoes`
   // (a tabela acumula uma linha por evento de sync, sem dedup).
-  const outrasPlataformas: Array<[string, string]> = [
-    ['napista', 'NaPista'],
-    ['olx', 'OLX'],
-  ]
+  //
+  // 22/12/2026: a OLX saiu daqui. A olx-sync grava em `olx_anuncios`, nunca em
+  // `estoque_publicacoes`, então a OLX aparecia sempre zerada (com 22 anúncios
+  // no ar). O número dela agora vem da própria OLX: ver getUsoPlanoOlx.
+  const outrasPlataformas: Array<[string, string]> = [['napista', 'NaPista']]
   for (const [slug, label] of outrasPlataformas) {
     const { data: rows } = await supabase.rpc('get_veiculos_publicados_plataforma', {
       p_platform: slug,
@@ -288,7 +292,63 @@ export async function getContadoresModalidadeTodasPlataformas(): Promise<Contado
   return resultado
 }
 
-export async function getPlatformSyncLogs(platform: string, limit = 20): Promise<PlatformSyncLog[]> {
+export interface UsoPlano {
+  usados: number | null
+  limite: number
+}
+
+export interface UsoPlanoOlx {
+  basico: UsoPlano
+  destaqueOuro: UsoPlano
+}
+
+// Limites do plano da loja (Plus Empresa, confirmados pela Adriana em 22/12/2026).
+// Só valem quando a OLX não devolve o total; com o total dela, vale o dela.
+const LIMITE_OLX_BASICO = 30
+const LIMITE_OLX_DESTAQUE_OURO = 6
+
+function lerUsoPlano(saldo: unknown, limitePadrao: number): UsoPlano {
+  const s = (saldo ?? {}) as { performed?: unknown; total?: unknown }
+  return {
+    usados: typeof s.performed === 'number' ? s.performed : null,
+    limite: typeof s.total === 'number' && s.total > 0 ? s.total : limitePadrao,
+  }
+}
+
+// Uso do plano lido na hora na OLX (GET /balance, pela ação `saldo` da olx-sync, que
+// só lê). Os destaques vêm como `bumps.plan`; o painel da OLX chama de "Destaque Ouro"
+// (ver docs/olx-auditoria-documentacao.md, seção 2.6). `usados: null` = a OLX não
+// informou: a tela não pode mostrar 0 nesse caso.
+export async function getUsoPlanoOlx(): Promise<{
+  data: UsoPlanoOlx | null
+  error: string | null
+}> {
+  const { data, error } = await supabase.functions.invoke('olx-sync', {
+    body: { action: 'saldo' },
+  })
+  if (error) {
+    // 403 (nível sem acesso) e 409 (não conectada) trazem o texto em português no corpo.
+    const contexto = (error as { context?: { json?: () => Promise<{ error?: string }> } }).context
+    const corpo = await contexto?.json?.().catch(() => null)
+    return { data: null, error: corpo?.error || 'Não consegui consultar a OLX agora.' }
+  }
+  if (data?.reconectar)
+    return { data: null, error: 'O acesso à OLX venceu. Reconecte a OLX nesta tela.' }
+  if (!data || data.erro || !data.anuncios)
+    return { data: null, error: 'A OLX não informou o uso do plano agora.' }
+  return {
+    data: {
+      basico: lerUsoPlano(data.anuncios, LIMITE_OLX_BASICO),
+      destaqueOuro: lerUsoPlano(data.destaques?.plan, LIMITE_OLX_DESTAQUE_OURO),
+    },
+    error: null,
+  }
+}
+
+export async function getPlatformSyncLogs(
+  platform: string,
+  limit = 20,
+): Promise<PlatformSyncLog[]> {
   const { data: plat } = await supabase
     .from('plataformas')
     .select('id')
