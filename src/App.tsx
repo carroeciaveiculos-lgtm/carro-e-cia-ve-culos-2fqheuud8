@@ -221,6 +221,7 @@ const Dashboard = lazyWithRetry(() => import('./pages/admin/Dashboard'))
 const AdminEstoque = lazyWithRetry(() => import('./pages/admin/Estoque'))
 const AdminLeads = lazyWithRetry(() => import('./pages/admin/Leads'))
 const Conversas = lazyWithRetry(() => import('./pages/admin/Conversas'))
+const CompraVenda = lazyWithRetry(() => import('./pages/admin/CompraVenda'))
 const Agendamentos = lazyWithRetry(() => import('./pages/admin/Agendamentos'))
 const Design = lazyWithRetry(() => import('./pages/admin/Design'))
 const Financiamento = lazyWithRetry(() => import('./pages/admin/Financiamento'))
@@ -392,6 +393,7 @@ const MainApp = () => (
         <Route path="crm/:submenu" element={<EmConstrucao />} />
         <Route path="conversas" element={<Conversas />} />
         <Route path="agendamentos" element={<Agendamentos />} />
+        <Route path="compra-venda" element={<CompraVenda />} />
 
         {/* Module: Avaliação */}
 

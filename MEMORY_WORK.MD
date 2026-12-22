@@ -17,6 +17,10 @@ REGRA: não leia este arquivo inteiro. Leia o índice, escolha o bloco, use offs
 
 # Memória de trabalho — Carro e Cia
 
+## [22/12/2026] Kanban Compra e Venda construído, não publicado
+
+- Liga quem quer comprar a quem quer vender com o carro ficando com o dono. Detalhes, ordem de publicação e o que falta testar em `PROXIMA_SESSAO.md`.
+
 ## [12/12/2026] Queixa "a Clara não atende como antes" investigada; Clara ligada ao Google Ads (PR #133)
 
 - **Diagnóstico (só leitura, verificado no banco/código):** a Clara responde bem a quem escreve (WhatsApp 28/28 em 14 dias; 1 cliente sem
