@@ -40,6 +40,7 @@ import {
   CameraOff,
   Settings,
   Activity,
+  Link2,
   RefreshCw,
   CheckCircle2,
   XCircle,
@@ -561,18 +562,6 @@ export default function Dashboard() {
           </button>
         </div>
 
-        {ehGestao && (
-          <div className="flex justify-end print:hidden -mt-4">
-            <button
-              onClick={() => setConciliarAberto(true)}
-              className="text-xs text-blue-600 hover:underline font-medium"
-            >
-              Conciliar vendas →
-            </button>
-            <ConciliarVendasDialog open={conciliarAberto} onOpenChange={setConciliarAberto} />
-          </div>
-        )}
-
         {/* Alertas de Qualidade de Estoque */}
         {me && (me.semFoto > 0 || me.parados30d > 0 || me.vendidosSemData > 0) && (
           <div className="flex flex-wrap gap-4">
@@ -599,6 +588,14 @@ export default function Dashboard() {
         <div>
           <h2 className="text-lg font-bold text-slate-800 mb-4">Acesso Rápido aos Módulos</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+            {ehGestao && (
+              <ModuleCard
+                icon={Link2}
+                line1="Conciliar"
+                line2="Vendas"
+                onClick={() => setConciliarAberto(true)}
+              />
+            )}
             {visibleModules.map((m) => (
               <ModuleCard
                 key={m.id}
@@ -617,6 +614,9 @@ export default function Dashboard() {
               />
             ))}
           </div>
+          {ehGestao && (
+            <ConciliarVendasDialog open={conciliarAberto} onOpenChange={setConciliarAberto} />
+          )}
         </div>
       </div>
     </div>
