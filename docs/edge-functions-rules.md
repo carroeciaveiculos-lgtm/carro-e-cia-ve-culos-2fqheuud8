@@ -87,7 +87,7 @@ Isso quebra sincronizações de estoque, automações de leads, disparos de What
 | `lead-automation`               | Server-to-Server / Cron | Automação de leads (Brevo, follow-up)                                      |
 | `sync-plataforma`               | Server-to-Server / Cron | Sincronização genérica de plataforma                                       |
 | `send-lead-email`               | Server-to-Server        | Envio de email de lead                                                     |
-| `consultar-cpf`                 | Server-to-Server        | Consulta de CPF via API Brasil                                             |
+| `consultar-cpf` | Browser autenticado (`verify_jwt = true`) | Consulta de CPF via API Brasil. Desde 22/12/2026 confere `isFuncionarioAtivoOuInterno`: só o `verify_jwt` aceitava a chave pública do site |
 | `enviar-para-assinatura`        | Server-to-Server        | Envio de contrato para assinatura                                          |
 | `gerar-pdf-contrato`            | Server-to-Server        | Geração de PDF de contrato                                                 |
 | `gerar-pdf-proposta`            | Server-to-Server        | Geração de PDF de proposta                                                 |

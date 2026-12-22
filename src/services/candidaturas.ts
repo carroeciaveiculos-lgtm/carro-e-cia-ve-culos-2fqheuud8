@@ -39,3 +39,10 @@ export const updateCandidaturaStatus = async (id: string, status: string) => {
   const { error } = await supabase.from('candidaturas').update({ status }).eq('id', id)
   return { error }
 }
+
+// Link temporário (5 minutos) do currículo no bucket privado `curriculos`. A regra de acesso está
+// no banco (policy em storage.objects): só funcionário ativo consegue gerar o link.
+export const getUrlCurriculo = async (caminho: string) => {
+  const { data, error } = await supabase.storage.from('curriculos').createSignedUrl(caminho, 300)
+  return { data, error }
+}

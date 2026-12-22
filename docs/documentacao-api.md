@@ -113,7 +113,7 @@ e assinatura eletrônica funcional, nova seção em `/admin/modelos-documentos`)
 | `lead-automation` | Automação de leads (Brevo, follow-up) — não sobrepõe `on-lead-created`, caminhos diferentes (ver `docs/leads-e-sdr.md`) | [admin-automacoes-internas.md](admin-automacoes-internas.md) |
 | `notify-new-vehicle` | Notifica equipe quando veículo novo é cadastrado — **possível bug**: fallback manda pro número da Clara, não da equipe | [admin-automacoes-internas.md](admin-automacoes-internas.md) |
 | `content-workflow-notification` | Notificação do fluxo de aprovação de conteúdo | [admin-automacoes-internas.md](admin-automacoes-internas.md) |
-| `enviar-candidatura` | Recebe candidatura de vaga (Trabalhe Conosco), sobe currículo pro R2 | [admin-automacoes-internas.md](admin-automacoes-internas.md) |
+| `enviar-candidatura` | Recebe candidatura de vaga (Trabalhe Conosco), guarda currículo no bucket privado `curriculos` | [admin-automacoes-internas.md](admin-automacoes-internas.md) |
 
 ## 3. Geração de conteúdo/IA e PDFs
 

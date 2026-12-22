@@ -21,7 +21,7 @@ própria.
 | `lembrete-agendamento-cron` | Cron, de hora em hora | Manda lembrete de agendamento 1-3h antes, uma vez só por agendamento |
 | `daily-report-cron` | Cron, diário | Manda resumo do dia (leads, vendas, estoque, anúncios ativos) por WhatsApp |
 | `re-engagement-cron` | Cron, periódico | Reengaja lead frio inativo há 7+ dias, no máximo 3 vezes por lead |
-| `enviar-candidatura` | Público (formulário "Trabalhe Conosco") | Recebe candidatura, sobe currículo (PDF) pro R2, notifica RH |
+| `enviar-candidatura` | Público (formulário "Trabalhe Conosco") | Recebe candidatura, guarda o currículo (PDF) no bucket privado `curriculos` do Supabase (desde 22/12/2026; antes ia pro R2 público), notifica RH com link para o painel |
 
 ## Fatos confirmados
 
@@ -32,7 +32,7 @@ própria.
 | `content-workflow-notification` manda o e-mail de revisão de conteúdo pra `adriana.araujo@kmzero.com.br` **hardcoded** — mesma conta kmzero já achada hardcoded em `admin-plataformas-api` (ver `docs/admin-orquestracao-portais.md`) e que tem senha exposta numa migration antiga (decisão da Adriana foi não trocar) | leitura de `content-workflow-notification/index.ts`, linha 47 |
 | `re-engagement-cron` tem limite de **3 reengajamentos por lead**, contado via marcador de texto em `conversation_history` (não por coluna própria) — motivo documentado no código: mandar template repetido pra quem não responde prejudica a "quality rating" do número no WhatsApp Business, não é só sobre incomodar o cliente | leitura de `re-engagement-cron/index.ts`, linhas 37-44 |
 | `on-lead-created` lê o ID da lista do Brevo do campo `configuracoes_api.auth_token` — apesar do nome do campo sugerir uma chave de API, aqui ele guarda um **número de lista** (`parseInt`) | leitura de `on-lead-created/index.ts`, linha 68 |
-| `enviar-candidatura` valida tipo (`application/pdf` ou extensão `.pdf`) e tamanho (máx. 8MB) do currículo antes de subir pro R2 — validação de verdade, não só decorativa | leitura de `enviar-candidatura/index.ts`, linhas 78-92 |
+| `enviar-candidatura` valida tipo (`application/pdf` ou extensão `.pdf`) e tamanho (máx. 8MB) do currículo antes de guardar — validação de verdade, não só decorativa | leitura de `enviar-candidatura/index.ts`, linhas 78-92 |
 | `lembrete-agendamento-cron` e `agendamento-no-show-cron` usam **templates aprovados pela Meta** (não texto livre) porque pode já ter passado mais de 24h desde a última mensagem do cliente — WhatsApp Business bloqueia texto livre fora dessa janela | comentário no código das duas functions |
 
 ## Becos sem saída — não repetir

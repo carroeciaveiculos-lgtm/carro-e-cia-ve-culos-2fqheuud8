@@ -4,6 +4,11 @@ Atualizado em: 12/12/2026
 Substitui: 11/12/2026
 Referência do `main` ao fechar a sessão de 12/12: `d5b0d18` (merge do PR #133; o PR de memória desta sessão vem depois). Conferir contra `git log --oneline -1` antes de confiar.
 
+## 22/12/2026 — trava na consulta de CPF e currículos privados (autorizado por ela em 22/12 21:18Z)
+- `consultar-cpf` só responde a funcionário ativo ou chamada interna (`_shared/funcionario-auth.ts`). `consultar-placa`, `consultar-cnpj` e `resumir-lead` seguem sem essa checagem: precisam de sim próprio.
+- Currículos saem do R2 público (`candidaturas/`) para o bucket privado `curriculos` do Supabase; `candidaturas.curriculo_url` guarda o caminho; o painel gera link de 5 minutos.
+- Ordem: migration `20261222213000`, cópia dos 12 arquivos, merge, só então apagar a cópia pública e limpar o cache.
+
 ## 22/12/2026 — conciliação e cadastro manual de lead
 - NO AR (autorizado por ela): card "Conciliar Vendas" no início (PR #218), só administrador na tela e no banco (PR #220), "Ligou na loja" e texto em "Outro motivo" (PR #221). Primeira venda conciliada por ela conferida no banco; as demais ela vai fazendo.
 - **Meta recusava todos os eventos (erro 400): causa achada em 22/12.** O WhatsApp da loja (`1530053735172401`) NÃO tem conjunto de dados na Meta (GET `/{conta}/dataset` devolveu vazio) e o código mandava `page_id`, que é do Messenger, para o `carroecia_mensagens`. **Não vincular página no Gerenciador de Eventos.** Correção em `_shared/meta-messaging-capi.ts`: usa o conjunto do próprio WhatsApp, `whatsapp_business_account_id` + `ctwa_clid`, sem telefone. Sem conjunto criado, não envia nada.
