@@ -190,6 +190,11 @@ verify_jwt = false
 [functions.aviso-lead-novo]
 verify_jwt = false
 
+# 22/12/2026: aviso à equipe quando surge um par forte em Compra e Venda. Só a regra do banco chama,
+# com x-internal-secret.
+[functions.aviso-par-compra-venda]
+verify_jwt = false
+
 # 16/12/2026: aviso à equipe quando um colaborador registra agendamento pelo Kanban. Só o
 # navegador logado chama; a função confere dentro se é funcionário ativo.
 [functions.aviso-agendamento-manual]
