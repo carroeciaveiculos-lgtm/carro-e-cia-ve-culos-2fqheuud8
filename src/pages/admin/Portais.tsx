@@ -14,7 +14,9 @@ import {
   updateAdType,
   fetchMLErrors,
   triggerNapistaSync,
+  getSituacaoOlx,
   type Plataforma,
+  type SituacoesOlx,
   type VeiculoSync,
   type FiltrosPortais,
 } from '@/services/plataformas'
@@ -128,6 +130,16 @@ export default function Portais() {
       .catch(() => toast({ title: 'Erro ao carregar plataformas', variant: 'destructive' }))
   }, [toast])
 
+  // Situação de cada carro lida na própria OLX (null = ainda consultando).
+  const [situacoesOlx, setSituacoesOlx] = useState<SituacoesOlx | null>(null)
+  useEffect(() => {
+    getSituacaoOlx()
+      .then(setSituacoesOlx)
+      .catch(() =>
+        setSituacoesOlx({ veiculos: new Map(), aviso: 'Não consegui conferir a OLX agora.' }),
+      )
+  }, [])
+
   const loadVeiculos = useCallback(async () => {
     setLoading(true)
     try {
@@ -182,7 +194,11 @@ export default function Portais() {
   }, [loadVeiculos])
 
   const filteredVehicles = activePortalFilter
-    ? vehicles.filter((v) => v[SLUG_MAP[activePortalFilter]] as boolean)
+    ? vehicles.filter((v) =>
+        activePortalFilter === 'olx'
+          ? (situacoesOlx?.veiculos.get(v.id)?.publicado ?? false)
+          : (v[SLUG_MAP[activePortalFilter]] as boolean),
+      )
     : vehicles
 
   const allSelected =
@@ -767,6 +783,7 @@ export default function Portais() {
               key={v.id}
               veiculo={v}
               plataformas={plataformas}
+              situacoesOlx={situacoesOlx}
               isSelected={selectedIds.has(v.id)}
               onSelect={(c) => handleSelect(v.id, c)}
               onSync={handleSync}
@@ -875,9 +892,9 @@ export default function Portais() {
                 </AccordionTrigger>
                 <AccordionContent>
                   <p className="text-xs text-gray-500 px-1">
-                    Sem integração real com {p.nome} ainda — o botão de publicar aqui só marca uma
-                    flag interna, não avisa a plataforma. Nenhum anúncio é criado, atualizado ou
-                    removido lá de verdade.
+                    {p.slug === 'olx'
+                      ? 'O cartão de cada veículo mostra a situação lida na própria OLX. Publicar, destacar ou tirar do ar ainda não é feito por esta tela.'
+                      : `Sem integração real com ${p.nome} ainda — o botão de publicar aqui só marca uma flag interna, não avisa a plataforma. Nenhum anúncio é criado, atualizado ou removido lá de verdade.`}
                   </p>
                   {p.slug === 'olx' && (
                     <div className="border-t pt-4 mt-4">

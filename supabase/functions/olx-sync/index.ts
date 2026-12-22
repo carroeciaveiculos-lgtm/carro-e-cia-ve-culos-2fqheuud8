@@ -12,12 +12,15 @@ import {
   type ItemCatalogo,
   type VeiculoOlx,
 } from './montar.ts'
+import { montarSituacao, type AnuncioOlx, type DestaqueOlx } from './situacao.ts'
 
 // Sincronização do estoque com a OLX (Autos). Ver docs/olx-integracao.md.
 //
 // Ações:
 //   ensaio            monta e valida SEM enviar nada (não lê o token, não grava)  {veiculo_ids?, checar_fotos?}
 //   saldo             lê plano e vagas na OLX (somente leitura)
+//   situacao          lista na OLX os anúncios da conta e quais estão em destaque (somente leitura,
+//                     não grava nada); é o que os cartões de veículo em Portais mostram
 //   status            consulta o status das importações e atualiza olx_anuncios (leitura na OLX)
 //   conferencia_diaria  (cron diário) status + conta carros fora do estoque ainda anunciados;
 //                     grava sync_log e integracao_batimentos. Não muda nada na OLX.
@@ -342,6 +345,58 @@ async function acaoOlx(admin: Admin, body: Record<string, unknown>): Promise<Res
       destaques: j?.bumps ?? null,
       proxima_renovacao: j?.next_renew_date ?? null,
       erro: res.ok ? null : (j?.message ?? j?.reason ?? 'erro'),
+    })
+  }
+
+  // ── Situação real de cada veículo (leitura; não grava nada) ──
+  if (acao === 'situacao') {
+    const ler = (url: string) =>
+      fetch(url, {
+        headers: { Authorization: `Bearer ${token}`, 'User-Agent': UA },
+        signal: AbortSignal.timeout(20000),
+      })
+    const anuncios: AnuncioOlx[] = []
+    let pagina: string | null = null
+    // Até 10 páginas de 200. Lista incompleta viraria "não publicado" falso: melhor dar erro.
+    for (let n = 0; ; n++) {
+      if (n === 10) return json({ error: 'A lista de anúncios da OLX veio grande demais.' }, 502)
+      const res = await ler(
+        `${OLX}/v1/published${pagina ? `?page_token=${encodeURIComponent(pagina)}` : ''}`,
+      )
+      if (res.status === 401) return reconectar()
+      const j = await res.json().catch(() => null)
+      if (!res.ok || !Array.isArray(j?.data))
+        return json({ error: `A OLX não devolveu a lista de anúncios (HTTP ${res.status}).` }, 502)
+      anuncios.push(...j.data)
+      pagina = j.next_token ?? null
+      if (!pagina) break
+    }
+
+    const { data: ligacoes, error: erroLigacoes } = await admin
+      .from('olx_anuncios')
+      .select('id, veiculo_id, list_id')
+    if (erroLigacoes) throw new Error(`olx_anuncios: ${erroLigacoes.message}`)
+
+    // Destaques: até 10 anúncios por consulta. Falha aqui não derruba a situação dos anúncios.
+    const noAr = anuncios
+      .filter((a) => a.status === 'published' && a.list_id != null)
+      .map((a) => String(a.list_id))
+    const destaques = new Map<string, DestaqueOlx>()
+    let destaques_erro: string | null = null
+    for (let k = 0; k < noAr.length; k += 10) {
+      const res = await ler(`${OLX}/v1/bump/ads?list_ids=${noAr.slice(k, k + 10).join(',')}`)
+      const j = await res.json().catch(() => null)
+      if (!res.ok || !Array.isArray(j)) {
+        destaques_erro = `HTTP ${res.status}`
+        break
+      }
+      for (const d of j as DestaqueOlx[]) destaques.set(String(d.id), d)
+    }
+    return json({
+      ok: true,
+      publicados: noAr.length,
+      destaques_erro,
+      ...montarSituacao(anuncios, ligacoes ?? [], destaques, Date.now()),
     })
   }
 
@@ -753,7 +808,7 @@ Deno.serve(async (req: Request) => {
 
     if (body?.action === 'conferencia_diaria') return await conferenciaDiaria(admin)
 
-    if (['saldo', 'publicar', 'status', 'remover'].includes(body?.action))
+    if (['saldo', 'situacao', 'publicar', 'status', 'remover'].includes(body?.action))
       return await acaoOlx(admin, body)
 
     if (body?.action !== 'ensaio') return json({ error: 'Ação inválida' }, 400)

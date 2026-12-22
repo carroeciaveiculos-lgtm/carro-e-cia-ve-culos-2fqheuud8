@@ -124,11 +124,15 @@ const FAIXAS_TEMPO_ESTOQUE: Record<string, { minDias?: number; maxDias?: number 
 // estavam "publicado" em estoque_publicacoes; os outros 10 estavam em erro).
 // Mercado Livre: ml_listings.status = 'active'. Demais: a linha MAIS RECENTE de cada veículo em
 // estoque_publicacoes (a tabela guarda várias linhas por veículo+plataforma).
-// Devolve null para plataforma sem sincronização real (OLX/iCarros): aí vale a bandeira.
+// OLX: a lista da própria OLX (ver getSituacaoOlx). Devolve null para iCarros: aí vale a bandeira.
 async function veiculoIdsPublicadosReais(slug: string): Promise<string[] | null> {
   if (slug === 'mercadolivre') {
     const { data } = await supabase.from('ml_listings').select('veiculo_id').eq('status', 'active')
     return (data || []).map((l: any) => l.veiculo_id)
+  }
+  if (slug === 'olx') {
+    const { veiculos } = await getSituacaoOlx()
+    return [...veiculos.values()].filter((v) => v.publicado).map((v) => v.veiculo_id)
   }
   if (slug !== 'webmotors' && slug !== 'napista') return null
   const { data } = await supabase
@@ -184,6 +188,16 @@ export async function fetchVeiculosForPortais(
     const tierLabel = getTierLabel('webmotors', filtros.modalidade)
     const ids = await resolverVeiculoIdsPorModalidadeWebmotors(tierLabel)
     if (!ids || ids.length === 0) return { vehicles: [], total: 0 }
+    query = query.in('id', ids)
+  }
+
+  if (filtros?.plataforma === 'olx' && filtros.modalidade) {
+    const { veiculos } = await getSituacaoOlx()
+    const querDestaque = filtros.modalidade === 'destaque_ouro'
+    const ids = [...veiculos.values()]
+      .filter((v) => v.publicado && v.destaque === querDestaque)
+      .map((v) => v.veiculo_id)
+    if (ids.length === 0) return { vehicles: [], total: 0 }
     query = query.in('id', ids)
   }
 
@@ -413,6 +427,105 @@ export async function getOlxStatus(): Promise<{ data: OlxStatus | null; error: s
   })
   if (error) return { data: null, error: error.message }
   return { data, error: null }
+}
+
+export interface SituacaoOlx {
+  veiculo_id: string
+  publicado: boolean
+  rotulo: string
+  url: string | null
+  // null = não informado (não é o mesmo que "sem destaque")
+  destaque: boolean | null
+}
+
+export interface SituacoesOlx {
+  veiculos: Map<string, SituacaoOlx>
+  // Preenchido quando a OLX não pôde ser consultada e a tela usa o nosso registro.
+  aviso: string | null
+}
+
+const ROTULO_STATUS_OLX: Record<string, string> = {
+  published: 'Publicado',
+  pending_review: 'Em análise',
+  refused: 'Recusado',
+  deleted: 'Fora do ar',
+}
+
+const ROTULO_REGISTRO_OLX: Record<string, string> = {
+  aceito: 'Publicado',
+  enviado: 'Em análise',
+  recusado: 'Recusado',
+  erro: 'Erro',
+  removido: 'Fora do ar',
+}
+
+let situacaoOlxEmMemoria: { em: number; pedido: Promise<SituacoesOlx> } | null = null
+
+// 22/12/2026: a flag `publicado_olx` dizia 1 carro com 21 anúncios no ar. A situação de
+// cada carro agora vem da lista da própria OLX (só leitura). O filtro e os cartões pedem a
+// mesma coisa ao abrir a tela: reaproveita a resposta por 1 minuto.
+export function getSituacaoOlx(): Promise<SituacoesOlx> {
+  if (situacaoOlxEmMemoria && Date.now() - situacaoOlxEmMemoria.em < 60_000)
+    return situacaoOlxEmMemoria.pedido
+  const pedido = consultarSituacaoOlx()
+  situacaoOlxEmMemoria = { em: Date.now(), pedido }
+  return pedido
+}
+
+async function consultarSituacaoOlx(): Promise<SituacoesOlx> {
+  const { data, error } = await supabase.functions.invoke('olx-sync', {
+    body: { action: 'situacao' },
+  })
+  if (!error && data?.ok && Array.isArray(data.veiculos)) {
+    const lista = data.veiculos as Array<{
+      veiculo_id: string
+      status: string
+      url: string | null
+      destaque: boolean | null
+    }>
+    return {
+      veiculos: new Map(
+        lista.map((v) => [
+          v.veiculo_id,
+          {
+            veiculo_id: v.veiculo_id,
+            publicado: v.status === 'published',
+            rotulo: ROTULO_STATUS_OLX[v.status] ?? 'Situação desconhecida',
+            url: v.url,
+            destaque: v.destaque,
+          },
+        ]),
+      ),
+      aviso: null,
+    }
+  }
+
+  // Sem resposta da OLX (ou usuário sem nível de gerente): mostra o nosso registro e avisa.
+  const { data: linhas, error: erroRegistro } = (await supabase
+    .from('olx_anuncios' as never)
+    .select('veiculo_id, status, url')) as unknown as {
+    data: { veiculo_id: string; status: string; url: string | null }[] | null
+    error: { message: string } | null
+  }
+  return {
+    veiculos: new Map(
+      (linhas ?? [])
+        .filter((l) => l.status !== 'pendente')
+        .map((l) => [
+          l.veiculo_id,
+          {
+            veiculo_id: l.veiculo_id,
+            publicado: l.status === 'aceito',
+            rotulo: ROTULO_REGISTRO_OLX[l.status] ?? 'Situação desconhecida',
+            url: l.url,
+            destaque: null,
+          },
+        ]),
+    ),
+    aviso: erroRegistro
+      ? 'Não consegui conferir a OLX agora.'
+      : 'Pelo nosso registro: não foi possível conferir na OLX agora.',
+  }
 }
 
 export async function getOlxAuthUrl(): Promise<{ url: string | null; error: string | null }> {
