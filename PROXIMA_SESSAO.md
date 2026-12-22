@@ -7,10 +7,10 @@ Referência do `main` ao fechar a sessão de 12/12: `d5b0d18` (merge do PR #133;
 ## 22/12/2026 — conciliação e cadastro manual de lead
 - NO AR (autorizado por ela): card "Conciliar Vendas" no início (PR #218), só administrador na tela e no banco (PR #220), "Ligou na loja" e texto em "Outro motivo" (PR #221). Primeira venda conciliada por ela conferida no banco; as demais ela vai fazendo.
 - **Meta RECUSA todos os eventos (erro 400)**: o conjunto `carroecia_mensagens` não está vinculado à página dos anúncios. Só se corrige no Gerenciador de Eventos, por ela.
-- Cadastro manual completo (`NovoLeadDialog.tsx`, `services/lead-manual.ts`), construído com "autorizo sua sugestão"; a publicação espera o sim dela depois de ver a tela. `LeadFormModal` agora é só edição.
+- Cadastro manual completo (`NovoLeadDialog.tsx`, `services/lead-manual.ts`), publicado com o "SIM" dela em 22/12 15:34Z (PR #222). `LeadFormModal` agora é só edição.
 - Regras: nome, telefone, canal e intenção obrigatórios; CPF só na ficha; sem iCarros; Clara ligada por padrão e NENHUMA mensagem sai ao salvar; telefone de lead ativo não cadastra de novo. Agendamento, Vendas e Perdido gravam em "novo" e abrem o formulário da etapa: nunca inserir lead como `fechado` (o gatilho avisa compra à Meta sem carro nem valor).
 - Lista única de canais em `src/lib/lead-canal.ts`; canal novo também vai em `dashboard-metricas`, `aviso-lead-novo` e `canal_do_lead`.
-- Migration `20261222160000_novo_lead_completo_canais_e_artigo` (canais no Funil + artigo): aplicar com o sim e renomear para a versão real.
+- Migration `20261222153522_novo_lead_completo_canais_e_artigo` (canais no Funil + artigo) APLICADA e conferida.
 - Testado: SQL em Postgres 16 local, telas com backend falso (administrador, gerente, vendedor; computador e celular), lint, build. NÃO testado: login real.
 
 ## 21/12/2026 — origem, eventos e relatório do funil (Etapas 3 a 5, PR #217; ela autorizou publicar e ligar a Meta em 21/12 22:15Z)
