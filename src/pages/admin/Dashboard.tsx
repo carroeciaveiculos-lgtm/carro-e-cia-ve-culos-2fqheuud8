@@ -230,18 +230,7 @@ export default function Dashboard() {
             </h1>
             <p className="text-slate-500 text-sm">Resumo do seu centro de comando hoje</p>
           </div>
-          <div className="flex flex-wrap items-center gap-2 print:hidden">
-            {ehGestao && (
-              <>
-                <button
-                  onClick={() => setConciliarAberto(true)}
-                  className="h-9 inline-flex items-center gap-2 rounded-md bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-700"
-                >
-                  <Link2 className="w-4 h-4" /> Conciliar vendas
-                </button>
-                <ConciliarVendasDialog open={conciliarAberto} onOpenChange={setConciliarAberto} />
-              </>
-            )}
+          <div className="flex items-center gap-2 print:hidden">
             <label htmlFor="periodo-dashboard" className="text-sm text-slate-500">
               Período
             </label>
@@ -599,6 +588,14 @@ export default function Dashboard() {
         <div>
           <h2 className="text-lg font-bold text-slate-800 mb-4">Acesso Rápido aos Módulos</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+            {ehGestao && (
+              <ModuleCard
+                icon={Link2}
+                line1="Conciliar"
+                line2="Vendas"
+                onClick={() => setConciliarAberto(true)}
+              />
+            )}
             {visibleModules.map((m) => (
               <ModuleCard
                 key={m.id}
@@ -617,6 +614,9 @@ export default function Dashboard() {
               />
             ))}
           </div>
+          {ehGestao && (
+            <ConciliarVendasDialog open={conciliarAberto} onOpenChange={setConciliarAberto} />
+          )}
         </div>
       </div>
     </div>
