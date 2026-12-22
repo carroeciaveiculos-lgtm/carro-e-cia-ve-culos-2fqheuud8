@@ -47,7 +47,12 @@ import {
   postarVagaNasRedes,
   LIMITE_CARACTERES_RESUMO_REDES,
 } from '@/services/vagas'
-import { Candidatura, listCandidaturas, updateCandidaturaStatus } from '@/services/candidaturas'
+import {
+  Candidatura,
+  getUrlCurriculo,
+  listCandidaturas,
+  updateCandidaturaStatus,
+} from '@/services/candidaturas'
 import { Badge } from '@/components/ui/badge'
 import { RichTextEditor } from '@/components/RichTextEditor'
 import { stripHtml } from '@/lib/utils'
@@ -106,6 +111,24 @@ export default function VagasAdmin() {
   useEffect(() => {
     carregarDados()
   }, [])
+
+  const abrirCurriculo = async (c: Candidatura) => {
+    // A aba abre antes da espera: o Safari bloqueia janela aberta depois de um await.
+    const aba = window.open('', '_blank')
+    if (aba) aba.opener = null
+    const { data, error } = await getUrlCurriculo(c.curriculo_url)
+    if (error || !data) {
+      aba?.close()
+      toast({
+        title: 'Não foi possível abrir o currículo',
+        description: 'Tente de novo. Se continuar, saia e entre no painel outra vez.',
+        variant: 'destructive',
+      })
+      return
+    }
+    if (aba) aba.location.href = data.signedUrl
+    else window.location.href = data.signedUrl
+  }
 
   const abrirNovaVaga = () => {
     setVagaEmEdicao(null)
@@ -530,10 +553,8 @@ export default function VagasAdmin() {
                     </p>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    <Button variant="outline" size="sm" asChild>
-                      <a href={c.curriculo_url} target="_blank" rel="noopener noreferrer">
-                        <FileText className="w-4 h-4 mr-1" /> Currículo
-                      </a>
+                    <Button variant="outline" size="sm" onClick={() => abrirCurriculo(c)}>
+                      <FileText className="w-4 h-4 mr-1" /> Currículo
                     </Button>
                     {c.status === 'novo' && (
                       <Button size="sm" onClick={() => handleStatusCandidatura(c, 'lido')}>

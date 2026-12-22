@@ -1,6 +1,5 @@
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts'
-import { createClient } from 'jsr:@supabase/supabase-js@2'
-import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3'
+import { createClient, type SupabaseClient } from 'jsr:@supabase/supabase-js@2'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -12,45 +11,22 @@ const corsHeaders = {
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY') || ''
 const RH_EMAIL = 'rh@carroeciamotors.com.br'
 const MAX_FILE_SIZE = 8 * 1024 * 1024 // 8MB
-const R2_PUBLIC_BASE = 'https://imagens.carroeciamotors.com.br'
+const BUCKET_CURRICULOS = 'curriculos'
+const PAINEL_VAGAS_URL = 'https://www.carroeciamotors.com.br/admin/vagas'
 
 // Endpoint público (sem login) — quem preenche o formulário "Trabalhe Conosco"
 // não tem conta no site. Por isso o upload do currículo acontece aqui dentro,
-// direto pro R2 com a chave de serviço, em vez de usar get-r2-presigned-url
-// (que exige JWT de usuário autenticado). Validação de tipo/tamanho de
-// arquivo é feita aqui, já que é a única barreira antes do R2 num endpoint
-// público.
-async function uploadCurriculoParaR2(file: File): Promise<string> {
-  const R2_ACCESS_KEY_ID = Deno.env.get('R2_ACCESS_KEY_ID')
-  const R2_SECRET_ACCESS_KEY = Deno.env.get('R2_SECRET_ACCESS_KEY')
-  const R2_ENDPOINT = Deno.env.get('R2_ENDPOINT')
-  const R2_BUCKET = Deno.env.get('R2_BUCKET') || 'carroeciamotors-imagens'
-
-  if (!R2_ACCESS_KEY_ID || !R2_SECRET_ACCESS_KEY || !R2_ENDPOINT) {
-    throw new Error('R2 não configurado')
-  }
-
-  const s3Client = new S3Client({
-    region: 'auto',
-    endpoint: R2_ENDPOINT,
-    credentials: { accessKeyId: R2_ACCESS_KEY_ID, secretAccessKey: R2_SECRET_ACCESS_KEY },
-    forcePathStyle: true,
-  })
-
-  const sanitizedFileName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_')
-  const key = `candidaturas/${Date.now()}_${sanitizedFileName}`
-  const bytes = new Uint8Array(await file.arrayBuffer())
-
-  await s3Client.send(
-    new PutObjectCommand({
-      Bucket: R2_BUCKET,
-      Key: key,
-      Body: bytes,
-      ContentType: 'application/pdf',
-    }),
-  )
-
-  return `${R2_PUBLIC_BASE}/${key}`
+// com a chave de serviço. Validação de tipo/tamanho de arquivo é feita aqui.
+// Desde 22/12/2026 o arquivo vai para um bucket PRIVADO do Supabase (antes ia
+// para o R2 de imagens, que é público). Devolve o caminho, nunca um link: o
+// painel gera link temporário só para funcionário ativo.
+async function guardarCurriculo(supabase: SupabaseClient, file: File): Promise<string> {
+  const caminho = `${crypto.randomUUID()}.pdf`
+  const { error } = await supabase.storage
+    .from(BUCKET_CURRICULOS)
+    .upload(caminho, await file.arrayBuffer(), { contentType: 'application/pdf' })
+  if (error) throw error
+  return caminho
 }
 
 Deno.serve(async (req) => {
@@ -69,10 +45,10 @@ Deno.serve(async (req) => {
     const curriculo = formData.get('curriculo')
 
     if (!nome || !telefone || !email) {
-      return new Response(
-        JSON.stringify({ error: 'Nome, telefone e e-mail são obrigatórios' }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
-      )
+      return new Response(JSON.stringify({ error: 'Nome, telefone e e-mail são obrigatórios' }), {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
     }
 
     if (!(curriculo instanceof File) || curriculo.size === 0) {
@@ -96,12 +72,12 @@ Deno.serve(async (req) => {
       })
     }
 
-    const curriculoUrl = await uploadCurriculoParaR2(curriculo)
-
     const supabase = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '',
     )
+
+    const curriculoCaminho = await guardarCurriculo(supabase, curriculo)
 
     const { data: candidatura, error: insertError } = await supabase
       .from('candidaturas')
@@ -110,7 +86,7 @@ Deno.serve(async (req) => {
         telefone,
         email,
         informacoes_adicionais: informacoesAdicionais || null,
-        curriculo_url: curriculoUrl,
+        curriculo_url: curriculoCaminho,
         curriculo_nome_arquivo: curriculo.name,
         vaga_id: vagaId,
       })
@@ -121,7 +97,11 @@ Deno.serve(async (req) => {
 
     let vagaTitulo = 'Candidatura espontânea'
     if (vagaId) {
-      const { data: vaga } = await supabase.from('vagas').select('titulo').eq('id', vagaId).maybeSingle()
+      const { data: vaga } = await supabase
+        .from('vagas')
+        .select('titulo')
+        .eq('id', vagaId)
+        .maybeSingle()
       if (vaga?.titulo) vagaTitulo = vaga.titulo
     }
 
@@ -145,7 +125,7 @@ Deno.serve(async (req) => {
             <p><b>Telefone:</b> ${telefone}</p>
             <p><b>E-mail:</b> ${email}</p>
             <p><b>Informações adicionais:</b><br>${(informacoesAdicionais || 'Não informado').replace(/\n/g, '<br>')}</p>
-            <p><b>Currículo:</b> <a href="${curriculoUrl}">${curriculoUrl}</a></p>
+            <p><b>Currículo:</b> <a href="${PAINEL_VAGAS_URL}">abrir no painel</a> (Vagas, aba Candidaturas Recebidas)</p>
           </div>
           <div style="background:#1A1A1A;padding:15px;text-align:center">
             <p style="color:#888;font-size:12px;margin:0">Carro e Cia Veículos - Uberaba, MG</p>
