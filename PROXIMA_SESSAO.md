@@ -10,10 +10,10 @@ Referência do `main` ao fechar a sessão de 12/12: `d5b0d18` (merge do PR #133;
 - Migrations APLICADAS e conferidas: `20261222223746` (prompt) e `20261222223748` (artigo). Prompt anterior: `ai_prompts_historico` id `65dd8faa-32a5-4693-b332-fb8665d92b0a`. Falta ver o primeiro caso real.
 - Mudança de fluxo: a Clara deixa de colher dados de financiamento e de troca.
 
-## 22/12/2026 — aviso à equipe de par forte em Compra e Venda (NÃO publicado, aguarda o sim da Dryka)
+## 22/12/2026 — aviso à equipe de par forte em Compra e Venda (PR #230, ligado com o sim da Dryka em 22/12 22:37Z)
 - `aviso-par-compra-venda`: sino do painel + WhatsApp do aparelho da equipe de vendas, uma vez por par (`compra_venda_avisos`), sem nome de cliente. A tela e o aviso usam o mesmo arquivo de regras (`regras.ts` da função).
-- **ORDEM:** merge (publica a função), ensaio `{ficha_id, dry_run:true}` e 401 sem segredo, só então a migration `20261222223000_aviso_par_compra_venda` (gatilho).
-- O WhatsApp depende do modelo `aviso_par_compra_venda` (UTILITY) aprovado pela Meta; até lá só o sino. O robô diário `sync-whatsapp-templates` atualiza o status e o envio liga sozinho.
+- Função publicada, ensaio 200 e 401 sem segredo; migration `20261222223920_aviso_par_compra_venda` APLICADA e conferida.
+- Modelo `aviso_par_compra_venda` (UTILITY, id 1488712036054847) enviado à Meta em 22/12, PENDING; até aprovar, só o sino. O robô diário `sync-whatsapp-templates` atualiza o status e o envio liga sozinho.
 - Testado: função no bun com banco e Meta falsos, SQL em Postgres 16 local, lint, build. NÃO testado: envio real.
 
 ## 22/12/2026 — trava na consulta de CPF e currículos privados (autorizado por ela em 22/12 21:18Z)
