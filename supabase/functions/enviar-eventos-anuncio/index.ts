@@ -28,7 +28,6 @@ async function enviar(evento: any, lead: any, config: any): Promise<RespostaPlat
     return await enviarEventoMensagem({
       eventName: 'QualifiedLead',
       eventId: `qualificado-${evento.lead_id}`,
-      telefone: lead.telefone,
       ctwaClid: lead.ctwa_clid,
       ocorridoEm,
       testEventCode: config.meta_codigo_teste || undefined,
@@ -87,7 +86,7 @@ Deno.serve(async (req) => {
     for (const evento of [...(atual.data ?? []), ...(falhos.data ?? [])]) {
       const { data: lead } = await supabase
         .from('leads')
-        .select('telefone, ctwa_clid, gclid')
+        .select('ctwa_clid, gclid')
         .eq('id', evento.lead_id)
         .maybeSingle()
       if (!lead) continue
