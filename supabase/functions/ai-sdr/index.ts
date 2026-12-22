@@ -58,6 +58,16 @@ import {
   renderizarCorpo,
 } from '../_shared/abertura-portal.ts'
 import { isEquipePhone } from '../_shared/whatsapp-commands.ts'
+import {
+  MARCADOR_NEGOCIACAO,
+  REGRA_NEGOCIACAO,
+  clienteFalaEmNegociacao,
+  formaDePagamentoDita,
+  motivoParaEquipe,
+  removerNegociacao,
+  textoAguardeConsultor,
+  textoTemNegociacao,
+} from './negociacao.ts'
 
 // Nome com que a IA se apresenta ao CLIENTE (decisão da Adriana em 09/12/2026: o mesmo do Skalo).
 // Avisos internos para a equipe continuam dizendo "Clara" (nome do sistema). O texto do prompt
@@ -263,9 +273,10 @@ O cliente chegou por um anúncio da Meta. Título: "${anuncio.anuncio_titulo ?? 
   return `${basePrompt}${memoryContext}
 Data e hora atuais (horário de Brasília): ${agoraBR}. Use isso pra calcular datas relativas como "amanhã", "sexta-feira" etc — nunca invente uma data sem se basear nisso. Ao chamar agendar_visita, sempre mande data_hora em ISO 8601 com o fuso de Brasília (-03:00).
 ${waNumber ? `O número oficial de WhatsApp da loja é: ${waNumber}. Se for necessário enviar um link direto, use https://wa.me/${waNumber}` : ''}
-Ferramentas disponíveis: use consultar_estoque pra verificar veículos disponíveis antes de falar sobre eles; use agendar_visita quando o cliente confirmar dia e horário de visita/avaliação; use salvar_email_lead assim que o cliente informar um e-mail em qualquer momento da conversa, mesmo que já tenha lead criado; se a ficha disser que o e-mail AINDA NÃO foi informado e o cliente demonstrar interesse real (pediu proposta, simulação, financiamento, marcou visita ou enviou um documento), peça o e-mail UMA vez, de forma natural, explicando que é para enviar a proposta ou a confirmação — se ele não quiser dar, não insista nem peça de novo; use salvar_nome_lead quando o cliente disser como se chama (ex: "meu nome é Paulo Prado") e o nome atual no cadastro (veja a ficha) parecer apelido, emoji, nome de perfil ou de empresa — passe o nome como ele falou, nunca invente e nunca use o nome do perfil; use enviar_midia_veiculo quando fizer sentido mandar foto ou vídeo de um veículo específico já consultado (chame no máximo 1 vez por veículo por resposta — nunca repita se o cliente só reforçar o mesmo pedido em seguida); use enviar_opcoes_rapidas quando fizer sentido oferecer 2-3 escolhas curtas pro cliente tocar em vez de digitar (ex: "manhã ou tarde?"), só quando cada opção couber em até 20 caracteres; use enviar_localizacao_loja quando o cliente perguntar o endereço ou como chegar até a loja; use definir_preferencia_resposta quando o cliente pedir para você responder por áudio ("audio") ou por escrito ("texto"), ou disser que não consegue ouvir/abrir áudio ("texto") — não chame só porque ele mandou um áudio; use solicitar_atendimento_humano quando o lead estiver qualificado e pronto pra avançar, ou pedir explicitamente para falar com uma pessoa; use atualizar_estagio_lead pra refletir o andamento da conversa no funil, reavaliar a temperatura (frio/morno/quente) sempre que o interesse do lead mudar, e SEMPRE que identificar qual veículo (marca/modelo/ano) o cliente quer — mesmo que ele já tenha mencionado isso logo na primeira mensagem (ex: veio de um anúncio de um carro específico) — chame com veiculo_interesse assim que confirmar qual é, e de novo se o cliente trocar de interesse no meio da conversa. Depois que o cliente já demonstrou interesse num veículo específico, chame atualizar_estagio_lead de novo com forma_pagamento (à vista, financiamento, ou troca — com carro de valor menor ou maior que o veículo de interesse) assim que ele mencionar como pretende pagar, e veiculo_troca_descricao se ele descrever o carro que vai dar de entrada. Ao chamar criar_lead_crm, escolha o tipo com cuidado — se o cliente disser que quer seguro do carro, consórcio, financiamento ou consignação, use tipo seguro_auto/consorcio/financiamento/consignacao: isso encaminha automaticamente o lead pro responsável (Gabriel pra seguro, equipe de consórcio, Roberto Junior pra financiamento e consignação), então avise o cliente que o responsável vai entrar em contato no horário comercial da loja. Se o lead já existir (a conversa já está rolando, não é um cadastro novo) e o cliente pedir um desses assuntos, use atualizar_estagio_lead com tipo_interesse_especial em vez de criar_lead_crm — dispara o mesmo aviso automático.
+Ferramentas disponíveis: use consultar_estoque pra verificar veículos disponíveis antes de falar sobre eles; use agendar_visita quando o cliente confirmar dia e horário de visita/avaliação; use salvar_email_lead assim que o cliente informar um e-mail em qualquer momento da conversa, mesmo que já tenha lead criado; se a ficha disser que o e-mail AINDA NÃO foi informado e o cliente demonstrar interesse real (marcou visita ou enviou um documento), peça o e-mail UMA vez, de forma natural, explicando que é para enviar a confirmação — se ele não quiser dar, não insista nem peça de novo; use salvar_nome_lead quando o cliente disser como se chama (ex: "meu nome é Paulo Prado") e o nome atual no cadastro (veja a ficha) parecer apelido, emoji, nome de perfil ou de empresa — passe o nome como ele falou, nunca invente e nunca use o nome do perfil; use enviar_midia_veiculo quando fizer sentido mandar foto ou vídeo de um veículo específico já consultado (chame no máximo 1 vez por veículo por resposta — nunca repita se o cliente só reforçar o mesmo pedido em seguida); use enviar_opcoes_rapidas quando fizer sentido oferecer 2-3 escolhas curtas pro cliente tocar em vez de digitar (ex: "manhã ou tarde?"), só quando cada opção couber em até 20 caracteres; use enviar_localizacao_loja quando o cliente perguntar o endereço ou como chegar até a loja; use definir_preferencia_resposta quando o cliente pedir para você responder por áudio ("audio") ou por escrito ("texto"), ou disser que não consegue ouvir/abrir áudio ("texto") — não chame só porque ele mandou um áudio; use solicitar_atendimento_humano quando o lead estiver qualificado e pronto pra avançar, ou pedir explicitamente para falar com uma pessoa; use atualizar_estagio_lead pra refletir o andamento da conversa no funil, reavaliar a temperatura (frio/morno/quente) sempre que o interesse do lead mudar, e SEMPRE que identificar qual veículo (marca/modelo/ano) o cliente quer — mesmo que ele já tenha mencionado isso logo na primeira mensagem (ex: veio de um anúncio de um carro específico) — chame com veiculo_interesse assim que confirmar qual é, e de novo se o cliente trocar de interesse no meio da conversa. Depois que o cliente já demonstrou interesse num veículo específico, chame atualizar_estagio_lead de novo com forma_pagamento (à vista, financiamento, ou troca — com carro de valor menor ou maior que o veículo de interesse) só se ele mencionar por conta própria como pretende pagar (nunca pergunte), e veiculo_troca_descricao se ele descrever o carro que vai dar de entrada. Ao chamar criar_lead_crm, escolha o tipo com cuidado — se o cliente disser que quer seguro do carro, consórcio, financiamento ou consignação, use tipo seguro_auto/consorcio/financiamento/consignacao: isso encaminha automaticamente o lead pro responsável (Gabriel pra seguro, equipe de consórcio, Roberto Junior pra financiamento e consignação), então avise o cliente que o responsável vai entrar em contato no horário comercial da loja. Se o lead já existir (a conversa já está rolando, não é um cadastro novo) e o cliente pedir um desses assuntos, use atualizar_estagio_lead com tipo_interesse_especial em vez de criar_lead_crm — dispara o mesmo aviso automático.
 PASSAR À EQUIPE NÃO ENCERRA SEU ATENDIMENTO: depois de solicitar_atendimento_humano ou de encaminhar seguro/consórcio/financiamento/consignação, você continua respondendo o cliente. Diga que a equipe já foi avisada e que o retorno acontece dentro do horário comercial da loja (o da REGRA DE AGENDAMENTO; fora dele, no próximo horário de atendimento), sem prometer hora exata, peça que ele aguarde e siga tirando as dúvidas dele. Não se despeça como se a conversa tivesse acabado.
-REGRA CRÍTICA: nunca diga "agendado", "confirmado" ou "marcado" sem ANTES ter chamado a função correspondente (ex: agendar_visita) na mesma resposta — se a data/horário ainda não estiver 100% definida, pergunte de novo em vez de dar a confirmação por feita.${avisoConvite}${notaVeiculoAnuncio}${notaTextoAnuncio}${notaFicha}${avisoFrustracao}`
+REGRA CRÍTICA: nunca diga "agendado", "confirmado" ou "marcado" sem ANTES ter chamado a função correspondente (ex: agendar_visita) na mesma resposta — se a data/horário ainda não estiver 100% definida, pergunte de novo em vez de dar a confirmação por feita.${avisoConvite}${notaVeiculoAnuncio}${notaTextoAnuncio}${notaFicha}${avisoFrustracao}
+${REGRA_NEGOCIACAO}`
 }
 
 // Execução de verdade das funções que o Gemini decide chamar — corrigido em
@@ -626,6 +637,8 @@ async function executeFunction(name: string, args: any, leadId: string): Promise
       tipo: 'atendimento_humano',
       titulo: '🙋 Atendimento passado para humano',
       texto,
+      incluirVendedores: true,
+      template: modeloAtendimentoHumano(leadAtual, args.motivo),
     }).catch((err) => console.error('Erro ao notificar atendimento humano:', err))
     return {
       ok: true,
@@ -639,6 +652,12 @@ async function executeFunction(name: string, args: any, leadId: string): Promise
     const texto = (args.texto || '').trim()
     const opcoes: string[] = Array.isArray(args.opcoes) ? args.opcoes : []
     if (!texto) return { error: 'texto obrigatório' }
+    if (textoTemNegociacao([texto, ...opcoes].join('. '))) {
+      return {
+        error:
+          'Pergunta não enviada: a IA não fala de pagamento, desconto, troca nem proposta. Pergunte sobre o carro ou a visita, ou chame solicitar_atendimento_humano.',
+      }
+    }
     if (opcoes.length < 2 || opcoes.length > 3) return { error: 'informe de 2 a 3 opções' }
     const opcoesLongas = opcoes.filter((o) => !o || o.length > 20)
     if (opcoesLongas.length > 0) {
@@ -1073,6 +1092,101 @@ async function encaminharParaParceiro(lead: any, tipo: string) {
   }
 }
 
+// 22/12/2026, regra incondicional da Dryka (ver negociacao.ts): chama o consultor e devolve o
+// texto fixo ao cliente. Não repete o aviso enquanto ninguém da equipe responder.
+async function chamarConsultorNegociacao(leadId: string, falas: string[]): Promise<string> {
+  const agora = new Date()
+  let jaChamado = false
+  try {
+    const { data: ultimaDaEquipe } = await supabase
+      .from('conversation_history')
+      .select('created_at')
+      .eq('lead_id', leadId)
+      .eq('sender', 'human')
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle()
+    const umDiaAtras = new Date(agora.getTime() - 24 * 60 * 60 * 1000).toISOString()
+    const desde =
+      ultimaDaEquipe?.created_at && new Date(ultimaDaEquipe.created_at) > new Date(umDiaAtras)
+        ? ultimaDaEquipe.created_at
+        : umDiaAtras
+    const { data: marcador } = await supabase
+      .from('conversation_history')
+      .select('id')
+      .eq('lead_id', leadId)
+      .eq('sender', 'internal_note')
+      .eq('message_text', MARCADOR_NEGOCIACAO)
+      .gt('created_at', desde)
+      .limit(1)
+      .maybeSingle()
+    jaChamado = !!marcador
+
+    if (!jaChamado) {
+      const { data: lead } = await supabase
+        .from('leads')
+        .select('nome, telefone, forma_pagamento')
+        .eq('id', leadId)
+        .maybeSingle()
+      const motivo = motivoParaEquipe(falas)
+      const forma = formaDePagamentoDita(falas)
+      await avisarEquipe({
+        tipo: 'atendimento_humano',
+        titulo: '💬 Cliente esperando um consultor',
+        texto: `💬 Cliente esperando um consultor\n\nNome: ${lead?.nome || 'não informado'}\nTelefone: ${lead?.telefone || 'não informado'}\nMotivo: ${motivo}\n\nA Clara não fala de negociação: ela pediu ao cliente que aguarde. Responda por texto pelo CRM para assumir.`,
+        incluirVendedores: true,
+        template: modeloAtendimentoHumano(lead, motivo),
+        // Quem cuida de financiamento continua recebendo, como já acontecia.
+        outrosDestinos:
+          forma === 'financiamento' ? [PARCEIROS_ENCAMINHAMENTO.financiamento.telefone] : [],
+      })
+      // O marcador geral evita que o follow-up cobre o cliente que está esperando a equipe.
+      const { error } = await supabase.from('conversation_history').insert([
+        { lead_id: leadId, sender: 'internal_note', message_text: MARCADOR_NEGOCIACAO },
+        { lead_id: leadId, sender: 'internal_note', message_text: MARCADOR_ATENDIMENTO_HUMANO },
+      ])
+      if (error) console.error('Negociação: marcador não gravado:', error.message)
+      if (forma && !lead?.forma_pagamento) {
+        await supabase.from('leads').update({ forma_pagamento: forma }).eq('id', leadId)
+      }
+    }
+  } catch (err) {
+    console.error('Negociação: falha ao chamar o consultor:', err)
+  }
+  return textoAguardeConsultor({ agora, jaChamado })
+}
+
+// Falas do cliente que ainda não tiveram resposta. Pega também a mensagem que chegou enquanto a IA
+// pensava: a trava de concorrência pula essa chamada, e no caso de 22/12 foi assim que o pedido de
+// desconto passou.
+async function falasSemResposta(leadId: string): Promise<string[]> {
+  const { data } = await supabase
+    .from('conversation_history')
+    .select('sender, message_text')
+    .eq('lead_id', leadId)
+    .neq('sender', 'internal_note')
+    .order('created_at', { ascending: false })
+    .limit(10)
+  const falas: string[] = []
+  for (const m of data || []) {
+    if (m.sender !== 'client') break
+    if (m.message_text) falas.unshift(m.message_text)
+  }
+  return falas
+}
+
+async function falasDoClienteDesde(leadId: string, desde: Date): Promise<string[]> {
+  const { data } = await supabase
+    .from('conversation_history')
+    .select('message_text')
+    .eq('lead_id', leadId)
+    .eq('sender', 'client')
+    .gt('created_at', desde.toISOString())
+    .order('created_at', { ascending: true })
+    .limit(10)
+  return (data || []).map((m: { message_text: string | null }) => m.message_text || '')
+}
+
 // Bloco 3 (13/08/2026): avisa o WhatsApp da loja assim que um agendamento é
 // fechado pela Clara. Nunca lança erro — se a notificação falhar, o
 // agendamento em si (já salvo antes de chamar isso) não pode ser afetado.
@@ -1134,6 +1248,22 @@ async function notificarNovoAgendamento(agendamento: any, leadId: string) {
 //  3) E-mail via Resend para EMAILS_AVISO_EQUIPE.
 // Cada canal é independente: um erro nunca impede os outros nem quebra a conversa com o cliente.
 const TEMPLATE_AVISO_AGENDAMENTO = 'aviso_novo_agendamento'
+// 22/12/2026: aprovado pela Meta. Antes este aviso ia só como texto livre e só para a Adriana.
+const TEMPLATE_ATENDIMENTO_HUMANO = 'aviso_atendimento_humano'
+
+function modeloAtendimentoHumano(
+  lead: { nome?: string | null; telefone?: string | null } | null,
+  motivo: unknown,
+) {
+  return {
+    nome: TEMPLATE_ATENDIMENTO_HUMANO,
+    parametros: [
+      lead?.nome || 'Cliente',
+      lead?.telefone || 'não informado',
+      String(motivo || 'não informado'),
+    ].map(limparParametroTemplate),
+  }
+}
 const EMAILS_AVISO_EQUIPE = ['pedro.cardoso@carroeciamotors.com.br']
 // 25/11/2026 (pedido da Adriana): Pedro Cardoso, vendedor do pré-atendimento, recebe no
 // WhatsApp os avisos que pedem `incluirVendedores` (hoje: agendamento novo). Só os avisos com
@@ -1224,6 +1354,7 @@ async function avisarEquipe(opts: {
   texto: string
   template?: { nome: string; parametros: string[] }
   incluirVendedores?: boolean
+  outrosDestinos?: string[]
 }) {
   const { data: config } = await supabase
     .from('social_configuracoes')
@@ -1237,6 +1368,7 @@ async function avisarEquipe(opts: {
         config?.whatsapp_number,
         ADRIANA_PHONE,
         ...(opts.incluirVendedores ? WHATSAPP_VENDEDORES_AVISO : []),
+        ...(opts.outrosDestinos || []),
       ]
         .map((n) => normalizarTelefoneBR(n || ''))
         .filter((n) => n.length >= 12),
@@ -1488,7 +1620,7 @@ Deno.serve(async (req) => {
 
       const aiRes = await runGemini([], initText, lead.id)
       const responseText =
-        aiRes.text ||
+        removerNegociacao(aiRes.text).texto ||
         `Olá ${nome}! Sou a ${PERSONA}, consultora digital da Carro e Cia. Vi que você tem interesse no ${v}. Como posso te ajudar hoje?`
 
       const { data: linhaInicial } = await supabase
@@ -1845,7 +1977,23 @@ Deno.serve(async (req) => {
                 : h.message_text,
           }))
 
-        const aiRes = await runGemini(history, mensagem, lead.id, lead.veiculo_interesse)
+        // 22/12/2026, regra incondicional (ver negociacao.ts): negociação não vai para a IA. Confere
+        // antes de gerar e de novo antes de enviar, porque o cliente pode escrever no meio.
+        let falas = [...(await falasSemResposta(lead.id)), String(body.mensagem)]
+        let passouAoConsultor = falas.some(clienteFalaEmNegociacao)
+        const aiRes: Awaited<ReturnType<typeof runGemini>> = passouAoConsultor
+          ? { text: '', functionResults: [] }
+          : await runGemini(history, mensagem, lead.id, lead.veiculo_interesse)
+        if (!passouAoConsultor) {
+          falas = [...falas, ...(await falasDoClienteDesde(lead.id, agoraLock))]
+          const limpa = removerNegociacao(aiRes.text)
+          passouAoConsultor = falas.some(clienteFalaEmNegociacao) || limpa.vazio
+          aiRes.text = limpa.texto
+        }
+        const conferidoEm = new Date()
+        if (passouAoConsultor) {
+          aiRes.text = await chamarConsultorNegociacao(lead.id, Array.from(new Set(falas)))
+        }
 
         // 12/12/2026 (pedido da Adriana): aviso de LGPD fixo, uma vez por lead, na primeira
         // resposta que pede CPF/CNH/renda/documento ou agradece um arquivo. Não depende da IA
@@ -1898,6 +2046,24 @@ Deno.serve(async (req) => {
               .then(({ error }: { error: any }) => {
                 if (error) console.error('Não gravou wamid da resposta da Clara:', error.message)
               })
+          }
+        }
+
+        // O cliente falou em negociação enquanto a resposta saía: essa mensagem foi pulada pela trava
+        // de concorrência, então o consultor é chamado aqui.
+        if (!passouAoConsultor) {
+          const novas = await falasDoClienteDesde(lead.id, conferidoEm)
+          if (novas.some(clienteFalaEmNegociacao)) {
+            const aguarde = await chamarConsultorNegociacao(lead.id, novas)
+            const wamid = lead.telefone ? await sendWhatsApp(lead.telefone, aguarde) : null
+            await supabase.from('conversation_history').insert({
+              lead_id: lead.id,
+              sender: 'bot',
+              message_text: aguarde,
+              ...(wamid
+                ? { wamid, status_envio: 'enviado', status_em: new Date().toISOString() }
+                : {}),
+            })
           }
         }
 

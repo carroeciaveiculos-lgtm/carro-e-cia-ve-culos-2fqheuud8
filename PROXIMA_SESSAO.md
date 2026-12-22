@@ -4,6 +4,12 @@ Atualizado em: 12/12/2026
 Substitui: 11/12/2026
 Referência do `main` ao fechar a sessão de 12/12: `d5b0d18` (merge do PR #133; o PR de memória desta sessão vem depois). Conferir contra `git log --oneline -1` antes de confiar.
 
+## 22/12/2026 — a Clara não fala de negociação (PR #231, publicado com o sim da Dryka em 22/12 22:37Z)
+- Regra incondicional dela: cliente falou em fechar, forma de pagar ou desconto, a IA não responde nada disso; chama o consultor e pede que aguarde. Trava em código: `ai-sdr/negociacao.ts` (texto fixo, sem IA) + corte de frase da IA que toque no assunto.
+- Achados do caso: o aviso à equipe saía só para a Adriana (texto livre), sino e e-mail; agora vai também ao aparelho de vendas com o modelo `aviso_atendimento_humano` (aprovado). "Laudo aprovado" veio do texto de propaganda do anúncio; o campo `veiculos.laudo_cautelar` está `false` em todos os 22 disponíveis.
+- Migrations APLICADAS e conferidas: `20261222223746` (prompt) e `20261222223748` (artigo). Prompt anterior: `ai_prompts_historico` id `65dd8faa-32a5-4693-b332-fb8665d92b0a`. Falta ver o primeiro caso real.
+- Mudança de fluxo: a Clara deixa de colher dados de financiamento e de troca.
+
 ## 22/12/2026 — aviso à equipe de par forte em Compra e Venda (NÃO publicado, aguarda o sim da Dryka)
 - `aviso-par-compra-venda`: sino do painel + WhatsApp do aparelho da equipe de vendas, uma vez por par (`compra_venda_avisos`), sem nome de cliente. A tela e o aviso usam o mesmo arquivo de regras (`regras.ts` da função).
 - **ORDEM:** merge (publica a função), ensaio `{ficha_id, dry_run:true}` e 401 sem segredo, só então a migration `20261222223000_aviso_par_compra_venda` (gatilho).
