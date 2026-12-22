@@ -36,7 +36,8 @@ interface Props {
   ehGestao: boolean
   vendidosSemData: number | null
   portaisComProblema: string[]
-  onLigarVendas: () => void
+  /** Só vem para administrador; sem ela, o link "Conciliar vendas" não aparece. */
+  onLigarVendas?: () => void
   /** Muda quando o botão de atualizar do painel é clicado. */
   recarregarChave: number
 }
@@ -282,13 +283,15 @@ export function MinhaListaDeHoje({
                   cor="cinza"
                 >
                   <div className="flex flex-wrap gap-3 text-xs">
-                    <button
-                      type="button"
-                      onClick={onLigarVendas}
-                      className="text-blue-600 hover:underline"
-                    >
-                      Conciliar vendas
-                    </button>
+                    {onLigarVendas && (
+                      <button
+                        type="button"
+                        onClick={onLigarVendas}
+                        className="text-blue-600 hover:underline"
+                      >
+                        Conciliar vendas
+                      </button>
+                    )}
                     <Link to="/admin/estoque" className="text-blue-600 hover:underline">
                       Abrir Estoque
                     </Link>

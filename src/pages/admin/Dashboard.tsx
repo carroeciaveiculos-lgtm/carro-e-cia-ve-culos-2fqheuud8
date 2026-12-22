@@ -86,7 +86,9 @@ export default function Dashboard() {
   const [userName, setUserName] = useState('')
   const [userModules, setUserModules] = useState<string[]>([])
   const [periodo, setPeriodo] = useState<PeriodoDashboard>(PERIODO_PADRAO)
-  const { podeAtribuir: ehGestao } = usePermissoes()
+  const { podeAtribuir: ehGestao, nivel } = usePermissoes()
+  // Pedido da Dryka em 22/12/2026: conciliar vendas aparece só para administrador (gerente não vê).
+  const podeConciliar = nivel === 'admin_master'
   const [conciliarAberto, setConciliarAberto] = useState(false)
 
   // Linhas brutas (buscadas uma vez); os números saem delas conforme o período.
@@ -272,7 +274,7 @@ export default function Dashboard() {
           ehGestao={ehGestao}
           vendidosSemData={me ? me.vendidosSemData : null}
           portaisComProblema={portaisComProblema}
-          onLigarVendas={() => setConciliarAberto(true)}
+          onLigarVendas={podeConciliar ? () => setConciliarAberto(true) : undefined}
           recarregarChave={recarregarLista}
         />
 
@@ -588,7 +590,7 @@ export default function Dashboard() {
         <div>
           <h2 className="text-lg font-bold text-slate-800 mb-4">Acesso Rápido aos Módulos</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-            {ehGestao && (
+            {podeConciliar && (
               <ModuleCard
                 icon={Link2}
                 line1="Conciliar"
@@ -614,7 +616,7 @@ export default function Dashboard() {
               />
             ))}
           </div>
-          {ehGestao && (
+          {podeConciliar && (
             <ConciliarVendasDialog open={conciliarAberto} onOpenChange={setConciliarAberto} />
           )}
         </div>
