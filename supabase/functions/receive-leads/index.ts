@@ -954,7 +954,6 @@ Deno.serve(async (req: Request) => {
                       const resposta = await enviarEventoMensagem({
                         eventName: 'LeadSubmitted',
                         eventId: `lead-${leadId}`,
-                        telefone: senderPhone,
                         ctwaClid: ctwaClidDetectado,
                       })
                       await registrarRespostaEvento(supabase, {

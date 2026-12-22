@@ -1,45 +1,21 @@
-// Conversions API for Messaging (24/08/2026, pedido da Adriana) — dataset
-// separado do Pixel do site (esse aqui é ligado ao WhatsApp Business,
-// carroecia_mensagens, ID 1740865157112022). Manda de volta pra Meta o que
-// realmente aconteceu com um lead vindo de anúncio clique-para-WhatsApp
-// (LeadSubmitted na captura, Purchase no fechamento), pro algoritmo de
-// anúncio aprender a buscar gente parecida com quem compra de verdade, não
-// só quem manda "oi". Estrutura de payload conferida campo a campo contra o
-// Payload Helper real da conta (não adivinhada) — action_source
-// 'business_messaging' + messaging_channel 'whatsapp', diferente do
-// action_source 'website' usado no CAPI de Purchase do Pixel
-// (meta-capi-postback).
+// Conversions API da Meta para anúncio clique-para-WhatsApp (24/08/2026, refeita em 22/12/2026).
+// Conta à Meta o que aconteceu com o lead (LeadSubmitted, QualifiedLead, Purchase), para o anúncio
+// procurar gente parecida com quem compra. É separado do pixel do site.
 //
-// page_id: achado 24/08/2026 — o FACEBOOK_PAGE_ID já configurado no projeto
-// (1419304271478565, usado por publicar-social) é uma Página DIFERENTE da
-// que a tela do Payload Helper mostrava como "conta conectada"
-// (150270571501412). A Adriana confirmou que 1419304271478565 é a Página
-// certa — hardcoded aqui como fallback, não reaproveita FACEBOOK_PAGE_ID
-// direto pra não criar acoplamento com outro uso caso um dos dois mude.
+// Por que foi refeita: de agosto a dezembro a Meta recusou todos os envios. Eles iam para o conjunto
+// `carroecia_mensagens`, que não está ligado ao WhatsApp da loja, e levavam `page_id`, que é do
+// Messenger. Para WhatsApp a Meta pede `whatsapp_business_account_id` e `ctwa_clid`, no conjunto
+// ligado à própria conta do WhatsApp (GET /{conta}/dataset). Conferido em 22/12/2026 em
+// developers.facebook.com/docs/marketing-api/conversions-api/business-messaging
+//
+// LGPD: vai só o código do clique que a própria Meta gerou. Nenhum telefone, nem codificado.
 
-const DATASET_ID = Deno.env.get('META_MESSAGING_DATASET_ID') || '1740865157112022'
-const PAGE_ID = Deno.env.get('META_MESSAGING_PAGE_ID') || '1419304271478565'
-const API_BASE = 'https://graph.facebook.com/v20.0'
-
-export async function hashSha256(valor: string): Promise<string> {
-  const normalizado = valor.trim().toLowerCase()
-  const dados = new TextEncoder().encode(normalizado)
-  const hashBuffer = await crypto.subtle.digest('SHA-256', dados)
-  return Array.from(new Uint8Array(hashBuffer))
-    .map((b) => b.toString(16).padStart(2, '0'))
-    .join('')
-}
-
-function normalizarTelefone(telefone: string): string {
-  // Meta exige telefone em E.164 sem "+" antes de hashear (so digitos,
-  // com codigo de pais). Numeros ja chegam com 55 na frente neste projeto.
-  return telefone.replace(/\D/g, '')
-}
+const CONTA_WHATSAPP = Deno.env.get('WHATSAPP_WABA_ID') || '1530053735172401'
+const API_BASE = 'https://graph.facebook.com/v21.0'
 
 export interface EventoMensagemParams {
   eventName: 'LeadSubmitted' | 'QualifiedLead' | 'Purchase'
   eventId: string
-  telefone?: string | null
   ctwaClid?: string | null
   valor?: number | null
   moeda?: string
@@ -48,25 +24,43 @@ export interface EventoMensagemParams {
   ocorridoEm?: Date
 }
 
+export interface RespostaMensagem {
+  ok: boolean
+  status: number
+  body: any
+}
+
+let conjuntoEmMemoria: string | null = null
+
+/** Só consulta. Criar o conjunto é um passo único e autorizado, nunca feito por aqui. */
+async function buscarConjunto(token: string): Promise<{ id: string } | RespostaMensagem> {
+  if (conjuntoEmMemoria) return { id: conjuntoEmMemoria }
+  const res = await fetch(`${API_BASE}/${CONTA_WHATSAPP}/dataset`, {
+    headers: { Authorization: `Bearer ${token}` },
+  })
+  const body = await res.json()
+  if (!res.ok) return { ok: false, status: res.status, body }
+  const id = body?.data?.[0]?.id ?? body?.id
+  if (!id) {
+    const error = 'Nada foi enviado: o WhatsApp da loja ainda não tem conjunto de dados na Meta.'
+    return { ok: false, status: 424, body: { error } }
+  }
+  conjuntoEmMemoria = String(id)
+  return { id: conjuntoEmMemoria }
+}
+
 export async function enviarEventoMensagem(
   params: EventoMensagemParams,
-): Promise<{ ok: boolean; status: number; body: any }> {
-  const token = Deno.env.get('META_MESSAGING_CAPI_TOKEN') || ''
-  if (!token) {
-    return { ok: false, status: 0, body: { error: 'META_MESSAGING_CAPI_TOKEN nao configurado' } }
+): Promise<RespostaMensagem> {
+  const token = Deno.env.get('WHATSAPP_TOKEN') || ''
+  if (!token) return { ok: false, status: 0, body: { error: 'WHATSAPP_TOKEN nao configurado' } }
+  if (!params.ctwaClid) {
+    const error = 'Nada foi enviado: o lead não tem o código do clique no anúncio.'
+    return { ok: false, status: 422, body: { error } }
   }
 
-  // Achado 24/08/2026, testado de verdade contra o validador da Meta antes
-  // de ir pra produção: page_id NÃO é campo de topo do evento (como a
-  // ordem da tela do Payload Helper sugeria) — a Meta rejeita com
-  // "Falta a identificação da Página" se não estiver dentro de user_data.
-  const userData: Record<string, unknown> = { page_id: PAGE_ID }
-  if (params.telefone) {
-    userData.ph = [await hashSha256(normalizarTelefone(params.telefone))]
-  }
-  if (params.ctwaClid) {
-    userData.ctwa_clid = params.ctwaClid
-  }
+  const conjunto = await buscarConjunto(token)
+  if (!('id' in conjunto)) return conjunto
 
   const evento: Record<string, unknown> = {
     event_name: params.eventName,
@@ -74,20 +68,22 @@ export async function enviarEventoMensagem(
     action_source: 'business_messaging',
     messaging_channel: 'whatsapp',
     event_id: params.eventId,
-    user_data: userData,
+    user_data: {
+      whatsapp_business_account_id: CONTA_WHATSAPP,
+      ctwa_clid: params.ctwaClid,
+    },
   }
   if (params.valor !== undefined && params.valor !== null) {
     evento.custom_data = { currency: params.moeda || 'BRL', value: params.valor }
   }
 
-  const body: Record<string, unknown> = { data: [evento] }
-  if (params.testEventCode) body.test_event_code = params.testEventCode
+  const corpo: Record<string, unknown> = { data: [evento] }
+  if (params.testEventCode) corpo.test_event_code = params.testEventCode
 
-  const res = await fetch(`${API_BASE}/${DATASET_ID}/events`, {
+  const res = await fetch(`${API_BASE}/${conjunto.id}/events`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ...body, access_token: token }),
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(corpo),
   })
-  const responseBody = await res.json()
-  return { ok: res.ok, status: res.status, body: responseBody }
+  return { ok: res.ok, status: res.status, body: await res.json() }
 }

@@ -14,7 +14,7 @@ const corsHeaders = {
 // leads_ctwa_clid_e_trigger_purchase_capi) sempre que leads.status vira
 // 'fechado'. Manda o evento Purchase pro Conversions API for Messaging —
 // mesmo padrao ja usado em meta-capi-postback pro Pixel do site, mas nesse
-// dataset separado (carroecia_mensagens), ligado ao WhatsApp.
+// dataset separado, ligado ao WhatsApp da loja.
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
 
@@ -22,10 +22,10 @@ Deno.serve(async (req) => {
   if (!isInternalRequestAuthorized(req)) return unauthorizedResponse(corsHeaders)
 
   try {
-    const { lead_id, telefone, ctwa_clid, veiculo_interesse } = await req.json()
+    const { lead_id, ctwa_clid, veiculo_interesse } = await req.json()
 
-    if (!lead_id || !telefone) {
-      return new Response(JSON.stringify({ error: 'lead_id e telefone sao obrigatorios' }), {
+    if (!lead_id) {
+      return new Response(JSON.stringify({ error: 'lead_id e obrigatorio' }), {
         status: 400,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })
@@ -64,7 +64,6 @@ Deno.serve(async (req) => {
     const resultado = await enviarEventoMensagem({
       eventName: 'Purchase',
       eventId: `purchase-${lead_id}`,
-      telefone,
       ctwaClid: ctwa_clid || null,
       valor: config?.meta_valor_venda ? valor : null,
     })
