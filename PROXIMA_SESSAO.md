@@ -4,6 +4,12 @@ Atualizado em: 12/12/2026
 Substitui: 11/12/2026
 Referência do `main` ao fechar a sessão de 12/12: `d5b0d18` (merge do PR #133; o PR de memória desta sessão vem depois). Conferir contra `git log --oneline -1` antes de confiar.
 
+## 22/12/2026 — aviso à equipe de par forte em Compra e Venda (NÃO publicado, aguarda o sim da Dryka)
+- `aviso-par-compra-venda`: sino do painel + WhatsApp do aparelho da equipe de vendas, uma vez por par (`compra_venda_avisos`), sem nome de cliente. A tela e o aviso usam o mesmo arquivo de regras (`regras.ts` da função).
+- **ORDEM:** merge (publica a função), ensaio `{ficha_id, dry_run:true}` e 401 sem segredo, só então a migration `20261222223000_aviso_par_compra_venda` (gatilho).
+- O WhatsApp depende do modelo `aviso_par_compra_venda` (UTILITY) aprovado pela Meta; até lá só o sino. O robô diário `sync-whatsapp-templates` atualiza o status e o envio liga sozinho.
+- Testado: função no bun com banco e Meta falsos, SQL em Postgres 16 local, lint, build. NÃO testado: envio real.
+
 ## 22/12/2026 — trava na consulta de CPF e currículos privados (autorizado por ela em 22/12 21:18Z)
 - `consultar-cpf` só responde a funcionário ativo ou chamada interna (`_shared/funcionario-auth.ts`). A mesma trava foi posta em `consultar-placa`, `consultar-cnpj` e `resumir-lead` (sim dela em 22/12 22:14Z).
 - Currículos saem do R2 público (`candidaturas/`) para o bucket privado `curriculos` do Supabase; `candidaturas.curriculo_url` guarda o caminho; o painel gera link de 5 minutos.
