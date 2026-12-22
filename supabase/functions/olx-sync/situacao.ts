@@ -33,14 +33,14 @@ const SETE_DIAS = 7 * 24 * 60 * 60 * 1000
 const datas = (v: unknown): number[] =>
   (Array.isArray(v) ? v : v ? [v] : []).map((d) => Date.parse(String(d))).filter(Number.isFinite)
 
+// Só chamar para anúncio cuja consulta de destaque deu certo. Em 22/12/2026 a OLX confirmou 6
+// anúncios em destaque de 22 no ar, igual ao saldo (6 de 6): os que vêm sem datas são os básicos.
 // O destaque vale 7 dias a partir de cada aplicação; com aplicação futura marcada, segue em uso.
 export function destaqueAtivo(d: DestaqueOlx | undefined, agora: number): boolean | null {
-  if (!d) return null
-  if (d.reason === 'NOT_FOUND') return false
-  if (d.reason) return null
+  if (!d) return false
+  if (d.reason) return d.reason.toUpperCase().includes('NOT_FOUND') ? false : null
   const ultimas = datas(d.last_bumps ?? d.lastBumps)
   const proximas = datas(d.next_bumps ?? d.nextBumps ?? d.nextBump)
-  if (!ultimas.length && !proximas.length) return null
   return ultimas.some((t) => agora - t < SETE_DIAS) || proximas.some((t) => t > agora)
 }
 
@@ -49,6 +49,8 @@ export function montarSituacao(
   anuncios: AnuncioOlx[],
   ligacoes: { id: number; veiculo_id: string; list_id: string | null }[],
   destaques: Map<string, DestaqueOlx>,
+  // list_ids cuja consulta de destaque deu certo (os demais ficam como não informado)
+  consultados: Set<string>,
   agora: number,
 ): { veiculos: SituacaoVeiculo[]; sem_ligacao: number } {
   const porId = new Map(ligacoes.map((l) => [String(l.id), l.veiculo_id]))
@@ -74,7 +76,9 @@ export function montarSituacao(
       status,
       url: a.url ?? null,
       destaque:
-        status === 'published' && list_id ? destaqueAtivo(destaques.get(list_id), agora) : null,
+        status === 'published' && list_id && consultados.has(list_id)
+          ? destaqueAtivo(destaques.get(list_id), agora)
+          : null,
     })
   }
   return { veiculos: [...saida.values()], sem_ligacao }
