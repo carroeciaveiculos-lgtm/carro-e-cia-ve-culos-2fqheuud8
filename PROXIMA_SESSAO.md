@@ -4,6 +4,12 @@ Atualizado em: 12/12/2026
 Substitui: 11/12/2026
 Referência do `main` ao fechar a sessão de 12/12: `d5b0d18` (merge do PR #133; o PR de memória desta sessão vem depois). Conferir contra `git log --oneline -1` antes de confiar.
 
+## 22/12/2026 — a Clara não fala de negociação (branch `claude/project-thread-wjaf0r`, aguarda o sim da Dryka)
+- Regra incondicional dela: cliente falou em fechar, forma de pagar ou desconto, a IA não responde nada disso; chama o consultor e pede que aguarde. Trava em código: `ai-sdr/negociacao.ts` (texto fixo, sem IA) + corte de frase da IA que toque no assunto.
+- Achados do caso: o aviso à equipe saía só para a Adriana (texto livre), sino e e-mail; agora vai também ao aparelho de vendas com o modelo `aviso_atendimento_humano` (aprovado). "Laudo aprovado" veio do texto de propaganda do anúncio; o campo `veiculos.laudo_cautelar` está `false` em todos os 22 disponíveis.
+- Depende de sim: merge (publica só o `ai-sdr`), migration do prompt `20261222230500` (confere o md5 do texto atual) e do artigo `20261222230600`. Renomear os arquivos para a versão real depois de aplicar.
+- Mudança de fluxo: a Clara deixa de colher dados de financiamento e de troca.
+
 ## 22/12/2026 — trava na consulta de CPF e currículos privados (autorizado por ela em 22/12 21:18Z)
 - `consultar-cpf` só responde a funcionário ativo ou chamada interna (`_shared/funcionario-auth.ts`). A mesma trava foi posta em `consultar-placa`, `consultar-cnpj` e `resumir-lead` (sim dela em 22/12 22:14Z).
 - Currículos saem do R2 público (`candidaturas/`) para o bucket privado `curriculos` do Supabase; `candidaturas.curriculo_url` guarda o caminho; o painel gera link de 5 minutos.
