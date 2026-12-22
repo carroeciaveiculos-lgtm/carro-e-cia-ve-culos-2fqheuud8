@@ -40,6 +40,7 @@ import {
   CameraOff,
   Settings,
   Activity,
+  Link2,
   RefreshCw,
   CheckCircle2,
   XCircle,
@@ -229,7 +230,18 @@ export default function Dashboard() {
             </h1>
             <p className="text-slate-500 text-sm">Resumo do seu centro de comando hoje</p>
           </div>
-          <div className="flex items-center gap-2 print:hidden">
+          <div className="flex flex-wrap items-center gap-2 print:hidden">
+            {ehGestao && (
+              <>
+                <button
+                  onClick={() => setConciliarAberto(true)}
+                  className="h-9 inline-flex items-center gap-2 rounded-md bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-700"
+                >
+                  <Link2 className="w-4 h-4" /> Conciliar vendas
+                </button>
+                <ConciliarVendasDialog open={conciliarAberto} onOpenChange={setConciliarAberto} />
+              </>
+            )}
             <label htmlFor="periodo-dashboard" className="text-sm text-slate-500">
               Período
             </label>
@@ -560,18 +572,6 @@ export default function Dashboard() {
             Acessar
           </button>
         </div>
-
-        {ehGestao && (
-          <div className="flex justify-end print:hidden -mt-4">
-            <button
-              onClick={() => setConciliarAberto(true)}
-              className="text-xs text-blue-600 hover:underline font-medium"
-            >
-              Conciliar vendas →
-            </button>
-            <ConciliarVendasDialog open={conciliarAberto} onOpenChange={setConciliarAberto} />
-          </div>
-        )}
 
         {/* Alertas de Qualidade de Estoque */}
         {me && (me.semFoto > 0 || me.parados30d > 0 || me.vendidosSemData > 0) && (

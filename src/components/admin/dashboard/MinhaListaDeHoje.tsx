@@ -287,7 +287,7 @@ export function MinhaListaDeHoje({
                       onClick={onLigarVendas}
                       className="text-blue-600 hover:underline"
                     >
-                      Ligar vendas antigas aos leads
+                      Conciliar vendas
                     </button>
                     <Link to="/admin/estoque" className="text-blue-600 hover:underline">
                       Abrir Estoque
