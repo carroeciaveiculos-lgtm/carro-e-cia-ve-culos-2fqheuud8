@@ -382,21 +382,26 @@ async function acaoOlx(admin: Admin, body: Record<string, unknown>): Promise<Res
       .filter((a) => a.status === 'published' && a.list_id != null)
       .map((a) => String(a.list_id))
     const destaques = new Map<string, DestaqueOlx>()
+    const consultados = new Set<string>()
     let destaques_erro: string | null = null
     for (let k = 0; k < noAr.length; k += 10) {
-      const res = await ler(`${OLX}/v1/bump/ads?list_ids=${noAr.slice(k, k + 10).join(',')}`)
+      const lote = noAr.slice(k, k + 10)
+      const res = await ler(`${OLX}/v1/bump/ads?list_ids=${lote.join(',')}`)
       const j = await res.json().catch(() => null)
       if (!res.ok || !Array.isArray(j)) {
         destaques_erro = `HTTP ${res.status}`
         break
       }
       for (const d of j as DestaqueOlx[]) destaques.set(String(d.id), d)
+      for (const id of lote) consultados.add(id)
     }
     return json({
       ok: true,
       publicados: noAr.length,
       destaques_erro,
-      ...montarSituacao(anuncios, ligacoes ?? [], destaques, Date.now()),
+      // Motivos devolvidos pela OLX por anúncio (sem dado de cliente): ajuda a diagnosticar.
+      destaques_motivos: [...new Set([...destaques.values()].map((d) => d.reason).filter(Boolean))],
+      ...montarSituacao(anuncios, ligacoes ?? [], destaques, consultados, Date.now()),
     })
   }
 
