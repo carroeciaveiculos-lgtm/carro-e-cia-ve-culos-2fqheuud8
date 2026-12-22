@@ -24,6 +24,7 @@ export interface DadosVenda {
   veiculoDescricao?: string | null
   leadId: string | null
   motivoSemLead: string | null
+  motivoTexto: string | null
   valor: number | null
   formaPagamento: string | null
   trocaDescricao: string | null
@@ -35,6 +36,7 @@ export interface Venda {
   veiculo_id: string | null
   lead_id: string | null
   motivo_sem_lead: string | null
+  motivo_texto: string | null
   data_venda: string
   valor_negociado: number | null
   forma_pagamento: string | null
@@ -73,6 +75,7 @@ export const registrarVenda = async (v: DadosVenda): Promise<{ error: string | n
     p_valor: v.valor as number,
     p_forma_pagamento: v.formaPagamento as string,
     p_motivo_sem_lead: v.motivoSemLead ?? undefined,
+    p_motivo_texto: v.motivoTexto ?? undefined,
     p_veiculo_descricao: v.veiculoDescricao ?? undefined,
     p_troca_descricao: v.trocaDescricao ?? undefined,
     p_troca_valor: v.trocaValor ?? undefined,
@@ -89,6 +92,7 @@ export const conciliarVenda = async (
     p_data_venda: v.dataVenda,
     p_lead_id: v.leadId ?? undefined,
     p_motivo_sem_lead: v.motivoSemLead ?? undefined,
+    p_motivo_texto: v.motivoTexto ?? undefined,
     p_valor: v.valor ?? undefined,
     p_forma_pagamento: v.formaPagamento ?? undefined,
     p_troca_descricao: v.trocaDescricao ?? undefined,
@@ -108,7 +112,7 @@ export const getDadosConciliacao = async () => {
     supabase
       .from('vendas')
       .select(
-        'id, veiculo_id, lead_id, motivo_sem_lead, data_venda, valor_negociado, forma_pagamento, troca_descricao, troca_valor',
+        'id, veiculo_id, lead_id, motivo_sem_lead, motivo_texto, data_venda, valor_negociado, forma_pagamento, troca_descricao, troca_valor',
       )
       .is('cancelada_em', null),
     buscarTodasAsPaginas<LeadCandidato>(() =>

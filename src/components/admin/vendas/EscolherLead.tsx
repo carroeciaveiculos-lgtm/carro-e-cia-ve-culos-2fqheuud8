@@ -19,7 +19,11 @@ import { mensagemErroAmigavel } from '@/lib/friendly-error'
 export interface EscolhaLead {
   lead: LeadCandidato | null
   motivoSemLead: string
+  /** Escrito pela pessoa quando o motivo é "Outro motivo". */
+  motivoTexto: string
 }
+
+export const ESCOLHA_VAZIA: EscolhaLead = { lead: null, motivoSemLead: '', motivoTexto: '' }
 
 interface Props {
   escolha: EscolhaLead
@@ -91,7 +95,7 @@ export function EscolherLead({ escolha, onChange, sugestoes = [] }: Props) {
           <button
             key={l.id}
             type="button"
-            onClick={() => onChange({ lead: l, motivoSemLead: '' })}
+            onClick={() => onChange({ ...ESCOLHA_VAZIA, lead: l })}
             className="w-full text-left border rounded-md px-3 py-2 hover:bg-muted"
           >
             <DadosLead lead={l} />
@@ -107,7 +111,7 @@ export function EscolherLead({ escolha, onChange, sugestoes = [] }: Props) {
         <Label className="text-xs">Venda sem lead? Diga de onde veio o cliente</Label>
         <Select
           value={escolha.motivoSemLead}
-          onValueChange={(v) => onChange({ lead: null, motivoSemLead: v })}
+          onValueChange={(v) => onChange({ ...escolha, lead: null, motivoSemLead: v })}
         >
           <SelectTrigger aria-label="Motivo da venda sem lead">
             <SelectValue placeholder="Escolha o motivo" />
@@ -120,6 +124,20 @@ export function EscolherLead({ escolha, onChange, sugestoes = [] }: Props) {
             ))}
           </SelectContent>
         </Select>
+        {escolha.motivoSemLead === 'outro' && (
+          <div className="mt-2">
+            <Input
+              aria-label="Qual foi o motivo?"
+              placeholder="Qual foi o motivo? Ex.: feirão, parceiro da loja"
+              maxLength={120}
+              value={escolha.motivoTexto}
+              onChange={(e) => onChange({ ...escolha, motivoTexto: e.target.value })}
+            />
+            <p className="text-xs text-muted-foreground mt-1">
+              Obrigatório. Não escreva nome, CPF nem telefone.
+            </p>
+          </div>
+        )}
       </div>
     </div>
   )
