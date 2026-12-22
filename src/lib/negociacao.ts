@@ -40,10 +40,21 @@ export const PAGAMENTOS_VENDA: Opcao[] = [
 
 export const MOTIVOS_SEM_LEAD: Opcao[] = [
   { id: 'passou_na_loja', rotulo: 'Passou na loja' },
+  { id: 'ligou_na_loja', rotulo: 'Ligou na loja' },
   { id: 'indicacao', rotulo: 'Indicação' },
   { id: 'cliente_antigo', rotulo: 'Cliente antigo' },
   { id: 'outro', rotulo: 'Outro motivo' },
 ]
+
+/** Motivo da venda sem lead por extenso: em "Outro motivo", mostra o texto escrito. */
+export const rotuloMotivo = (motivo: string | null | undefined, texto?: string | null) =>
+  motivo === 'outro' && texto
+    ? `Outro motivo: ${texto}`
+    : MOTIVOS_SEM_LEAD.find((m) => m.id === motivo)?.rotulo
+
+/** "Outro motivo" só vale com o motivo escrito. */
+export const motivoCompleto = (motivo: string, texto: string) =>
+  !!motivo && (motivo !== 'outro' || !!texto.trim())
 
 /** Texto antigo digitado à mão ("À Vista") vira o valor da lista; o resto fica como está. */
 export function normalizarPagamento(valor: string | null | undefined): string {

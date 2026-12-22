@@ -5400,6 +5400,7 @@ export type Database = {
           id: string
           lead_id: string | null
           motivo_sem_lead: string | null
+          motivo_texto: string | null
           registrado_por: string | null
           retroativa: boolean
           troca_descricao: string | null
@@ -5417,6 +5418,7 @@ export type Database = {
           id?: string
           lead_id?: string | null
           motivo_sem_lead?: string | null
+          motivo_texto?: string | null
           registrado_por?: string | null
           retroativa?: boolean
           troca_descricao?: string | null
@@ -5434,6 +5436,7 @@ export type Database = {
           id?: string
           lead_id?: string | null
           motivo_sem_lead?: string | null
+          motivo_texto?: string | null
           registrado_por?: string | null
           retroativa?: boolean
           troca_descricao?: string | null
@@ -5605,6 +5608,7 @@ export type Database = {
           p_forma_pagamento?: string
           p_lead_id?: string
           p_motivo_sem_lead?: string
+          p_motivo_texto?: string
           p_troca_descricao?: string
           p_troca_valor?: number
           p_valor?: number
@@ -5617,6 +5621,7 @@ export type Database = {
           p_forma_pagamento: string
           p_lead_id: string
           p_motivo_sem_lead?: string
+          p_motivo_texto?: string
           p_troca_descricao?: string
           p_troca_valor?: number
           p_valor: number

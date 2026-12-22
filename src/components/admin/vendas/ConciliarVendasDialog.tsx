@@ -11,7 +11,13 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useToast } from '@/hooks/use-toast'
 import { mensagemErroAmigavel } from '@/lib/friendly-error'
-import { emReais, lerValorReais, MOTIVOS_SEM_LEAD, rotuloPagamento } from '@/lib/negociacao'
+import {
+  emReais,
+  lerValorReais,
+  motivoCompleto,
+  rotuloMotivo,
+  rotuloPagamento,
+} from '@/lib/negociacao'
 import { candidatosDaVenda, type LeadCandidato } from '@/lib/vendas-pares'
 import {
   conciliarVenda,
@@ -150,7 +156,7 @@ export function ConciliarVendasDialog({ open, onOpenChange }: Props) {
                       <span className="block text-xs text-muted-foreground">
                         {[
                           leadAtual?.nome ||
-                            MOTIVOS_SEM_LEAD.find((m) => m.id === venda.motivo_sem_lead)?.rotulo,
+                            rotuloMotivo(venda.motivo_sem_lead, venda.motivo_texto),
                           emReais(venda.valor_negociado) || 'sem valor',
                           rotuloPagamento(venda.forma_pagamento),
                         ]
@@ -208,6 +214,7 @@ function FormConciliar({ veiculo, venda, dia, leadAtual, sugestoes, onSalvo }: F
   const [escolha, setEscolha] = useState<EscolhaLead>({
     lead: leadAtual,
     motivoSemLead: venda?.motivo_sem_lead || '',
+    motivoTexto: venda?.motivo_texto || '',
   })
   const [valores, setValores] = useState<ValoresVenda>({
     valor: valorCampo(venda?.valor_negociado),
@@ -219,7 +226,7 @@ function FormConciliar({ veiculo, venda, dia, leadAtual, sugestoes, onSalvo }: F
 
   const podeSalvar =
     !!data &&
-    !!(escolha.lead || escolha.motivoSemLead) &&
+    (!!escolha.lead || motivoCompleto(escolha.motivoSemLead, escolha.motivoTexto)) &&
     !valorInvalido(valores.valor) &&
     !valorInvalido(valores.trocaValor)
 
@@ -230,6 +237,7 @@ function FormConciliar({ veiculo, venda, dia, leadAtual, sugestoes, onSalvo }: F
       dataVenda: data,
       leadId: escolha.lead?.id ?? null,
       motivoSemLead: escolha.lead ? null : escolha.motivoSemLead,
+      motivoTexto: escolha.lead ? null : escolha.motivoTexto.trim() || null,
       valor: lerValorReais(valores.valor),
       formaPagamento: valores.formaPagamento || null,
       trocaDescricao: valores.trocaDescricao.trim() || null,

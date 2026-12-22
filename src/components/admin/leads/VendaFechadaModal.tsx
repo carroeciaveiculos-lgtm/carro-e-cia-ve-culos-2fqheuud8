@@ -13,14 +13,18 @@ import { ScrollArea } from '@/components/ui/scroll-area'
 import { useToast } from '@/hooks/use-toast'
 import { mensagemErroAmigavel } from '@/lib/friendly-error'
 import { getVeiculosParaVenda, registrarVenda, type VeiculoParaVenda } from '@/services/vendas-lead'
-import { lerValorReais } from '@/lib/negociacao'
+import { lerValorReais, motivoCompleto } from '@/lib/negociacao'
 import {
   CamposVenda,
   VALORES_VAZIOS,
   valorInvalido,
   type ValoresVenda,
 } from '@/components/admin/vendas/CamposVenda'
-import { EscolherLead, type EscolhaLead } from '@/components/admin/vendas/EscolherLead'
+import {
+  ESCOLHA_VAZIA,
+  EscolherLead,
+  type EscolhaLead,
+} from '@/components/admin/vendas/EscolherLead'
 
 interface VendaFechadaModalProps {
   /** Lead que vai para "Venda fechada". Sem lead e sem carro = modal fechado. */
@@ -54,7 +58,7 @@ export function VendaFechadaModal({
   const [foraDoEstoque, setForaDoEstoque] = useState(false)
   const [descricao, setDescricao] = useState('')
   const [valores, setValores] = useState<ValoresVenda>(VALORES_VAZIOS)
-  const [escolhaLead, setEscolhaLead] = useState<EscolhaLead>({ lead: null, motivoSemLead: '' })
+  const [escolhaLead, setEscolhaLead] = useState<EscolhaLead>(ESCOLHA_VAZIA)
   const aberto = !!(leadId || veiculoId)
 
   useEffect(() => {
@@ -63,7 +67,7 @@ export function VendaFechadaModal({
     setForaDoEstoque(false)
     setDescricao('')
     setValores(VALORES_VAZIOS)
-    setEscolhaLead({ lead: null, motivoSemLead: '' })
+    setEscolhaLead(ESCOLHA_VAZIA)
     setEscolhido(veiculoId || veiculoSugeridoId || null)
     setCarregando(true)
     getVeiculosParaVenda().then(({ data, error }) => {
@@ -93,13 +97,15 @@ export function VendaFechadaModal({
     ? 'Escolha o carro vendido.'
     : !lead && !escolhaLead.motivoSemLead
       ? 'Escolha o lead ou o motivo da venda sem lead.'
-      : !valor
-        ? 'Informe o valor negociado.'
-        : !valores.formaPagamento
-          ? 'Escolha a forma de pagamento.'
-          : valorInvalido(valores.trocaValor)
-            ? 'Confira o valor do carro da troca.'
-            : ''
+      : !lead && !motivoCompleto(escolhaLead.motivoSemLead, escolhaLead.motivoTexto)
+        ? 'Escreva qual foi o outro motivo.'
+        : !valor
+          ? 'Informe o valor negociado.'
+          : !valores.formaPagamento
+            ? 'Escolha a forma de pagamento.'
+            : valorInvalido(valores.trocaValor)
+              ? 'Confira o valor do carro da troca.'
+              : ''
 
   const salvar = async () => {
     if (falta) return
@@ -109,6 +115,7 @@ export function VendaFechadaModal({
       veiculoDescricao: foraDoEstoque ? descricao.trim() : null,
       leadId: lead,
       motivoSemLead: lead ? null : escolhaLead.motivoSemLead,
+      motivoTexto: lead ? null : escolhaLead.motivoTexto.trim() || null,
       valor,
       formaPagamento: valores.formaPagamento,
       trocaDescricao: valores.trocaDescricao.trim() || null,
