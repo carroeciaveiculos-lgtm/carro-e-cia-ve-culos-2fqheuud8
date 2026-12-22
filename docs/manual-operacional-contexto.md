@@ -318,4 +318,6 @@ nenhum lugar do painel hoje — a seção "Área de Ajuda" no menu novo
 
 **Atualização 09/12/2026:** 5 artigos novos na Central de Ajuda (Vendas → Leads/Conversas) — ✅ "Criar e usar tags nos leads", ✅ "Mudar vários leads de uma vez (Selecionar)", ✅ "Saber quais leads mandaram mensagem nova", ✅ "Quadro, Lista, tela cheia e tema escuro no CRM", ✅ "Ver os templates do WhatsApp no Conversador" (migration `20261209142336`). Escritos a partir do código; **sem teste logado** na tela.
 
+**Atualização 22/12/2026:** artigo ✅ "Ligar quem quer comprar a quem quer vender (Compra e Venda)" (Vendas, `/admin/compra-venda`, migration `20261222211941`, aplicada em 22/12). **Sem teste logado** na tela.
+
 **Atualização 21/12/2026:** artigos ✅ "Registrar a venda com valor e conciliar vendas sem lead" e ✅ "Anotar o que o cliente quer, a cidade e o orçamento" (migration `20261221212720`, aplicada em 21/12). Escritos a partir do código; **sem teste logado** na tela.

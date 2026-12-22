@@ -5390,6 +5390,138 @@ export type Database = {
         }
         Relationships: []
       }
+      compra_venda_andamentos: {
+        Row: {
+          comprador_id: string
+          id: number
+          observacao: string | null
+          registrado_em: string
+          registrado_por: string | null
+          situacao: string
+          vendedor_id: string
+        }
+        Insert: {
+          comprador_id: string
+          id?: number
+          observacao?: string | null
+          registrado_em?: string
+          registrado_por?: string | null
+          situacao: string
+          vendedor_id: string
+        }
+        Update: {
+          comprador_id?: string
+          id?: number
+          observacao?: string | null
+          registrado_em?: string
+          registrado_por?: string | null
+          situacao?: string
+          vendedor_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'compra_venda_andamentos_comprador_id_fkey'
+            columns: ['comprador_id']
+            isOneToOne: false
+            referencedRelation: 'compra_venda_fichas'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'compra_venda_andamentos_vendedor_id_fkey'
+            columns: ['vendedor_id']
+            isOneToOne: false
+            referencedRelation: 'compra_venda_fichas'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'compra_venda_andamentos_registrado_por_fkey'
+            columns: ['registrado_por']
+            isOneToOne: false
+            referencedRelation: 'usuarios'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      compra_venda_fichas: {
+        Row: {
+          ano: number | null
+          atualizado_em: string
+          autorizacao_forma: string | null
+          autorizado: boolean
+          autorizado_em: string | null
+          autorizado_por: string | null
+          comissao_pct: number | null
+          criado_em: string
+          criado_por: string | null
+          disponibilidade: string | null
+          id: string
+          km: number | null
+          lado: string
+          lead_id: string
+          marca: string
+          modelo: string
+          pendencias: string | null
+          situacao: string
+          valida_ate: string | null
+          valor: number | null
+          versao: string | null
+        }
+        Insert: {
+          ano?: number | null
+          atualizado_em?: string
+          autorizacao_forma?: string | null
+          autorizado?: boolean
+          autorizado_em?: string | null
+          autorizado_por?: string | null
+          comissao_pct?: number | null
+          criado_em?: string
+          criado_por?: string | null
+          disponibilidade?: string | null
+          id?: string
+          km?: number | null
+          lado: string
+          lead_id: string
+          marca: string
+          modelo: string
+          pendencias?: string | null
+          situacao?: string
+          valida_ate?: string | null
+          valor?: number | null
+          versao?: string | null
+        }
+        Update: {
+          ano?: number | null
+          atualizado_em?: string
+          autorizacao_forma?: string | null
+          autorizado?: boolean
+          autorizado_em?: string | null
+          autorizado_por?: string | null
+          comissao_pct?: number | null
+          criado_em?: string
+          criado_por?: string | null
+          disponibilidade?: string | null
+          id?: string
+          km?: number | null
+          lado?: string
+          lead_id?: string
+          marca?: string
+          modelo?: string
+          pendencias?: string | null
+          situacao?: string
+          valida_ate?: string | null
+          valor?: number | null
+          versao?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'compra_venda_fichas_lead_id_fkey'
+            columns: ['lead_id']
+            isOneToOne: false
+            referencedRelation: 'leads'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       vendas: {
         Row: {
           atualizado_em: string
@@ -5615,6 +5747,33 @@ export type Database = {
           p_veiculo_id: string
         }
         Returns: string
+      }
+      compra_venda_criar: {
+        Args: { p_fichas: Json; p_lead: Json; p_lead_id?: string }
+        Returns: string
+      }
+      compra_venda_quadro: {
+        Args: never
+        Returns: {
+          ano: number | null
+          autorizado: boolean
+          comissao_pct: number | null
+          criado_em: string
+          disponibilidade: string | null
+          id: string
+          km: number | null
+          lado: string
+          marca: string
+          modelo: string
+          pendencias: string | null
+          valida_ate: string | null
+          valor: number | null
+          versao: string | null
+          pode_abrir: boolean
+          lead_id: string | null
+          cliente_nome: string | null
+          responsavel_nome: string | null
+        }[]
       }
       registrar_venda: {
         Args: {

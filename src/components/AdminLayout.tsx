@@ -27,6 +27,7 @@ import {
   ClipboardCheck,
   ClipboardList,
   ChevronDown,
+  ArrowLeftRight,
   Menu,
 } from 'lucide-react'
 import { useAuth } from '@/hooks/use-auth'
@@ -62,6 +63,7 @@ const SIDEBAR_MENUS = [
         items: [
           { label: 'Leads (CRM)', path: '/admin/crm', icon: Users },
           { label: 'Conversador', path: '/admin/conversas', icon: MessageSquare },
+          { label: 'Compra e Venda', path: '/admin/compra-venda', icon: ArrowLeftRight },
           { label: 'Agendamentos', path: '/admin/agendamentos', icon: CalendarClock },
           { label: 'Avaliação de Veículo', path: '/admin/avaliacao', icon: ClipboardCheck },
           { label: 'Cadastro', path: '/admin/crm-cadastro', icon: ClipboardList },

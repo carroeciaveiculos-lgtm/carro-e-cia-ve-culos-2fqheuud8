@@ -11,6 +11,7 @@ export const ROTA_SETORES: Record<string, string[]> = {
   '/admin/crm': ['Vendas'],
   '/admin/conversas': ['Vendas'],
   '/admin/agendamentos': ['Vendas'],
+  '/admin/compra-venda': ['Vendas'],
   '/admin/avaliacao': ['Vendas'],
   '/admin/relatorios': ['Institucional'],
   // Atalho do relatório de estoque no menu Estoque/Portais (nome sem "s" de propósito: o match é
