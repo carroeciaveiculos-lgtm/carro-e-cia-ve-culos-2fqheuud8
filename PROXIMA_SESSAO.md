@@ -8,6 +8,12 @@ Referência do `main` ao fechar a sessão de 12/12: `d5b0d18` (merge do PR #133;
 - `consultar-cpf` só responde a funcionário ativo ou chamada interna (`_shared/funcionario-auth.ts`). `consultar-placa`, `consultar-cnpj` e `resumir-lead` seguem sem essa checagem: precisam de sim próprio.
 - Currículos saem do R2 público (`candidaturas/`) para o bucket privado `curriculos` do Supabase; `candidaturas.curriculo_url` guarda o caminho; o painel gera link de 5 minutos.
 - Ordem: migration `20261222212147`, cópia dos 12 arquivos, merge, só então apagar a cópia pública e limpar o cache.
+## 22/12/2026 — Kanban Compra e Venda (PR #227, publicado com o sim da Dryka em 22/12 21:18Z)
+- Tela `/admin/compra-venda`: colunas "Quem quer comprar" e "Quem quer vender", botão "Criar lead", busca de pares por regra (`src/lib/compra-venda.ts`, sem IA). O carro do vendedor fica com ele e NÃO entra em `veiculos` (lá dispara avisos e portais).
+- Migrations APLICADAS e conferidas em 22/12: `20261222211926_compra_e_venda_kanban` e `20261222211941_artigo_ajuda_compra_e_venda`.
+- Regras da Dryka: comissão de 10% a 15%; autorização do cliente registrada, vale 90 dias (o banco carimba). Vendedor não vê o nome do cliente do colega, só o do colega.
+- Testado: SQL em Postgres 16 local, telas ligadas a esse banco com dados fictícios (gerente, vendedor, celular), lint, build. NÃO testado: login real.
+- Depois, só com novo sim: aviso à equipe, Clara perguntar, termo de intermediação. Política de Privacidade: em outra thread.
 
 ## 22/12/2026 — conciliação e cadastro manual de lead
 - NO AR (autorizado por ela): card "Conciliar Vendas" no início (PR #218), só administrador na tela e no banco (PR #220), "Ligou na loja" e texto em "Outro motivo" (PR #221). Primeira venda conciliada por ela conferida no banco; as demais ela vai fazendo.
