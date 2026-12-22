@@ -7,6 +7,32 @@ export interface CanalBadge {
   className: string
 }
 
+/**
+ * Canais que a equipe pode escolher (cadastro manual e ficha do lead). O valor é o texto que fica
+ * em leads.origem. Canal novo: acrescentar também em dashboard-metricas (ORIGENS), aviso-lead-novo
+ * (ORIGENS) e na função canal_do_lead do banco, senão ele cai em "Outros" nos relatórios.
+ */
+export const CANAIS_LEAD: { value: string; label: string }[] = [
+  { value: 'whatsapp', label: 'WhatsApp' },
+  { value: 'cliente_de_porta', label: 'Cliente de porta' },
+  { value: 'ligacao', label: 'Ligação' },
+  { value: 'indicacao', label: 'Indicação' },
+  { value: 'cliente_antigo', label: 'Cliente antigo' },
+  { value: 'prospeccao', label: 'Prospecção' },
+  { value: 'feirao', label: 'Feirão' },
+  { value: 'instagram', label: 'Instagram' },
+  { value: 'facebook', label: 'Facebook' },
+  { value: 'facebook_marketplace', label: 'Facebook Marketplace' },
+  { value: 'site', label: 'Site da loja' },
+  { value: 'olx', label: 'OLX' },
+  { value: 'webmotors', label: 'Webmotors' },
+  { value: 'napista', label: 'NaPista' },
+  { value: 'mercadolivre', label: 'Mercado Livre' },
+  { value: 'facebook_ads', label: 'Meta Ads (Facebook)' },
+  { value: 'instagram_ads', label: 'Meta Ads (Instagram)' },
+  { value: 'google_ads', label: 'Google Ads' },
+]
+
 export function getCanalBadge(origem?: string | null, source?: string | null): CanalBadge {
   const o = (origem || source || '').toLowerCase()
   if (o.includes('whatsapp') || o.includes('wpp'))
@@ -23,6 +49,11 @@ export function getCanalBadge(origem?: string | null, source?: string | null): C
     return {
       label: 'Instagram',
       className: 'bg-pink-100 text-pink-700 dark:bg-pink-950/50 dark:text-pink-300',
+    }
+  if (o === 'facebook_marketplace')
+    return {
+      label: 'Marketplace',
+      className: 'bg-blue-100 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300',
     }
   if (o.includes('facebook'))
     return {
@@ -78,5 +109,7 @@ export function getCanalBadge(origem?: string | null, source?: string | null): C
     }
   if (o.includes('site') || !o || o === '/' || o.startsWith('/'))
     return { label: 'Site', className: 'bg-muted text-muted-foreground' }
+  const daLista = CANAIS_LEAD.find((c) => c.value === o)
+  if (daLista) return { label: daLista.label, className: 'bg-muted text-muted-foreground' }
   return { label: origem || source || 'Outro', className: 'bg-muted text-muted-foreground' }
 }

@@ -37,6 +37,19 @@ const ORIGENS: Record<string, string> = {
   napista: 'NaPista',
   webmotors: 'Webmotors',
   olx: 'OLX',
+  // 22/12/2026: canais do cadastro manual (mesma lista de src/lib/lead-canal.ts).
+  whatsapp: 'WhatsApp',
+  instagram: 'Instagram',
+  facebook: 'Facebook',
+  facebook_marketplace: 'Facebook Marketplace',
+  google_ads: 'Google Ads',
+  site: 'Site da loja',
+  indicacao: 'Indicação',
+  cliente_de_porta: 'Cliente de porta',
+  ligacao: 'Ligação',
+  cliente_antigo: 'Cliente antigo',
+  prospeccao: 'Prospecção',
+  feirao: 'Feirão',
 }
 
 // Parâmetros de template não aceitam quebra de linha, tab nem 4+ espaços seguidos.
