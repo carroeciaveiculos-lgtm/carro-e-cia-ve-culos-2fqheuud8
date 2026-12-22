@@ -7,7 +7,7 @@ Referência do `main` ao fechar a sessão de 12/12: `d5b0d18` (merge do PR #133;
 ## 22/12/2026 — trava na consulta de CPF e currículos privados (autorizado por ela em 22/12 21:18Z)
 - `consultar-cpf` só responde a funcionário ativo ou chamada interna (`_shared/funcionario-auth.ts`). `consultar-placa`, `consultar-cnpj` e `resumir-lead` seguem sem essa checagem: precisam de sim próprio.
 - Currículos saem do R2 público (`candidaturas/`) para o bucket privado `curriculos` do Supabase; `candidaturas.curriculo_url` guarda o caminho; o painel gera link de 5 minutos.
-- Ordem: migration `20261222213000`, cópia dos 12 arquivos, merge, só então apagar a cópia pública e limpar o cache.
+- Ordem: migration `20261222212147`, cópia dos 12 arquivos, merge, só então apagar a cópia pública e limpar o cache.
 
 ## 22/12/2026 — conciliação e cadastro manual de lead
 - NO AR (autorizado por ela): card "Conciliar Vendas" no início (PR #218), só administrador na tela e no banco (PR #220), "Ligou na loja" e texto em "Outro motivo" (PR #221). Primeira venda conciliada por ela conferida no banco; as demais ela vai fazendo.
