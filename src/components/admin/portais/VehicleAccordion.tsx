@@ -4,9 +4,15 @@ import { Badge } from '@/components/ui/badge'
 import { ChevronDown } from 'lucide-react'
 import { QualityScoreMeter } from './QualityScoreMeter'
 import { PortalCard } from './PortalCard'
+import { OlxVeiculoCard } from './OlxVeiculoCard'
 import { calculateAdQualityScore } from '@/lib/ad-quality-score'
 import { getImageUrl } from '@/lib/image-utils'
-import type { VeiculoSync, Plataforma, PublicacaoStatus } from '@/services/plataformas'
+import type {
+  VeiculoSync,
+  Plataforma,
+  PublicacaoStatus,
+  SituacoesOlx,
+} from '@/services/plataformas'
 
 const SLUG_MAP: Record<string, keyof VeiculoSync> = {
   mercadolivre: 'publicado_mercadolivre',
@@ -18,9 +24,13 @@ const SLUG_MAP: Record<string, keyof VeiculoSync> = {
 
 function getPubStatus(
   veiculo: VeiculoSync,
+  publicadoOlx: boolean,
   publicacoes?: PublicacaoStatus[],
 ): { label: string; className: string } {
-  const anyPub = Object.values(SLUG_MAP).some((f) => veiculo[f])
+  // OLX não usa a flag: vale a situação lida na própria OLX.
+  const anyPub =
+    publicadoOlx ||
+    Object.entries(SLUG_MAP).some(([slug, campo]) => slug !== 'olx' && veiculo[campo])
   if (anyPub) return { label: 'Publicado', className: 'bg-green-100 text-green-700' }
   const hasPending = publicacoes?.some((p) => p.status === 'agendado' || p.status === 'pending')
   if (hasPending) return { label: 'Pendente', className: 'bg-amber-100 text-amber-700' }
@@ -30,6 +40,8 @@ function getPubStatus(
 interface Props {
   veiculo: VeiculoSync
   plataformas: Plataforma[]
+  // null = ainda consultando a OLX
+  situacoesOlx: SituacoesOlx | null
   isSelected: boolean
   onSelect: (checked: boolean) => void
   onSync: (
@@ -43,6 +55,7 @@ interface Props {
 export function VehicleAccordion({
   veiculo,
   plataformas,
+  situacoesOlx,
   isSelected,
   onSelect,
   onSync,
@@ -56,7 +69,8 @@ export function VehicleAccordion({
   const dias = veiculo.created_at
     ? Math.floor((Date.now() - new Date(veiculo.created_at).getTime()) / (1000 * 3600 * 24))
     : 0
-  const pubStatus = getPubStatus(veiculo, veiculo.publicacoes)
+  const situacaoOlx = situacoesOlx?.veiculos.get(veiculo.id)
+  const pubStatus = getPubStatus(veiculo, situacaoOlx?.publicado ?? false, veiculo.publicacoes)
   const publicacoes = veiculo.publicacoes || []
 
   return (
@@ -100,7 +114,10 @@ export function VehicleAccordion({
         <QualityScoreMeter score={score.score} missingItems={score.missingItems} />
         <div className="flex gap-1 shrink-0">
           {plataformas.map((p) => {
-            const published = veiculo[SLUG_MAP[p.slug]] as boolean
+            const published =
+              p.slug === 'olx'
+                ? (situacaoOlx?.publicado ?? false)
+                : (veiculo[SLUG_MAP[p.slug]] as boolean)
             return (
               <div
                 key={p.slug}
@@ -125,6 +142,16 @@ export function VehicleAccordion({
           )}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
             {plataformas.map((p) => {
+              if (p.slug === 'olx')
+                return (
+                  <OlxVeiculoCard
+                    key={p.slug}
+                    plataforma={p}
+                    situacao={situacaoOlx}
+                    carregando={!situacoesOlx}
+                    aviso={situacoesOlx?.aviso ?? null}
+                  />
+                )
               const pub = publicacoes.find((x) => x.platform === p.slug)
               return (
                 <PortalCard
