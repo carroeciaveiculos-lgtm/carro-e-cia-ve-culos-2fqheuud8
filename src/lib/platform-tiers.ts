@@ -19,7 +19,7 @@ export const PLATFORM_TIERS: Record<string, AdTier[]> = {
   ],
   olx: [
     { value: 'basico', label: 'Básico' },
-    { value: 'completo', label: 'Completo' },
+    { value: 'destaque_ouro', label: 'Destaque Ouro' },
   ],
   icarros: [],
 }

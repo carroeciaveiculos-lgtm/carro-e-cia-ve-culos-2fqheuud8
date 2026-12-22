@@ -282,6 +282,7 @@ segue como interpretação (painel da OLX com 6, API com 6). Não verificado: re
 | --- | --- | --- |
 | `ensaio` | não | Monta e valida (mais novo primeiro; marca `dentro_do_limite` até 30) |
 | `saldo` | não | Lê plano e vagas |
+| `situacao` | não | Lista os anúncios da conta (`/v1/published`) e os destaques ativos (`/v1/bump/ads`), por veículo. Não grava. Usada nos cartões de Portais (22/12/2026) |
 | `status` | não (grava em `olx_anuncios`) | Consulta a importação e atualiza aceito/recusado/erro, `list_id` |
 | `publicar` | **sim** | Exige `confirmar:true` e `veiculo_ids` (máx. 5 na fase de teste). Só envia o que passou no ensaio (com fotos conferidas) e se houver vaga |
 | `remover` | **sim** | `delete` do mesmo `id`. Exige `confirmar:true` e `veiculo_ids` |
