@@ -5,7 +5,7 @@ Substitui: 11/12/2026
 Referência do `main` ao fechar a sessão de 12/12: `d5b0d18` (merge do PR #133; o PR de memória desta sessão vem depois). Conferir contra `git log --oneline -1` antes de confiar.
 
 ## 22/12/2026 — trava na consulta de CPF e currículos privados (autorizado por ela em 22/12 21:18Z)
-- `consultar-cpf` só responde a funcionário ativo ou chamada interna (`_shared/funcionario-auth.ts`). `consultar-placa`, `consultar-cnpj` e `resumir-lead` seguem sem essa checagem: precisam de sim próprio.
+- `consultar-cpf` só responde a funcionário ativo ou chamada interna (`_shared/funcionario-auth.ts`). A mesma trava foi posta em `consultar-placa`, `consultar-cnpj` e `resumir-lead` (sim dela em 22/12 22:14Z).
 - Currículos saem do R2 público (`candidaturas/`) para o bucket privado `curriculos` do Supabase; `candidaturas.curriculo_url` guarda o caminho; o painel gera link de 5 minutos.
 - Ordem: migration `20261222212147`, cópia dos 12 arquivos, merge, só então apagar a cópia pública e limpar o cache.
 ## 22/12/2026 — Kanban Compra e Venda (PR #227, publicado com o sim da Dryka em 22/12 21:18Z)

@@ -146,6 +146,9 @@ Isso quebra sincronizações de estoque, automações de leads, disparos de What
 | `ad-copy-generator`       | Gera textos de anúncio (Meta/Google/Orgânico) para veículo do estoque, aba "Criador de Anúncios" de `/admin/anuncios` (05/11/2026); lê o veículo no banco e valida limites e preço no código; só browser autenticado |
 | `backup-agora`            | Botão "Fazer backup agora" de Configurações → Backup (17/12/2026); confere admin/gerente, registra em `backups_execucoes` e dispara o workflow `backup-diario.yml` com `GITHUB_BACKUP_TOKEN` |
 
+> **Trava de equipe (22/12/2026).** `consultar-cpf`, `consultar-placa`, `consultar-cnpj` e `resumir-lead` conferem
+> `isFuncionarioAtivoOuInterno`: `verify_jwt = true` sozinho aceita a chave pública do site.
+
 > **Duas portas, um miolo (01/12/2026).** `get-r2-presigned-url`, `consultar-placa`,
 > `wm-mapear-veiculo`, `wm-confirmar-mapeamento`, `napista-mapear-veiculo` e
 > `napista-confirmar-mapeamento` continuam `true` e só o painel as chama. O código de
