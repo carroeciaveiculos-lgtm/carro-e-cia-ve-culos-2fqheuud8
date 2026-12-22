@@ -43,6 +43,7 @@ import {
   RefreshCw,
   CheckCircle2,
   XCircle,
+  Link2,
 } from 'lucide-react'
 
 const ALL_MODULES = [
@@ -616,6 +617,14 @@ export default function Dashboard() {
                 onClick={() => handleModuleClick(m.route, m.id)}
               />
             ))}
+            {ehGestao && (
+              <ModuleCard
+                icon={Link2}
+                line1="Conciliar"
+                line2="Vendas"
+                onClick={() => setConciliarAberto(true)}
+              />
+            )}
           </div>
         </div>
       </div>
