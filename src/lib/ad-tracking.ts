@@ -6,6 +6,11 @@
 // React Router) — por isso captura uma vez, na primeira página que abrir
 // com o parâmetro, e guarda em localStorage pra qualquer formulário usar
 // depois, mesmo em outra página.
+//
+// 23/12/2026: só grava no aparelho com o aceite de cookies. Sem ele, a origem fica na memória
+// desta visita: acompanha o formulário enviado agora e some ao fechar a página.
+import { aceitouCookies } from '@/lib/consentimento'
+
 const STORAGE_KEY = 'cec_ad_attribution'
 const VALIDADE_DIAS = 30
 
@@ -19,6 +24,8 @@ interface AtribuicaoAnuncio {
   capturado_em: string
 }
 
+let daVisita: AtribuicaoAnuncio | null = null
+
 export function capturarAtribuicaoAnuncio(): void {
   if (typeof window === 'undefined') return
   try {
@@ -29,7 +36,11 @@ export function capturarAtribuicaoAnuncio(): void {
     const utm_medium = params.get('utm_medium') || undefined
     const utm_campaign = params.get('utm_campaign') || undefined
 
-    if (!gclid && !campanha_google && !utm_source && !utm_campaign) return
+    if (!gclid && !campanha_google && !utm_source && !utm_campaign) {
+      // Aceite dado depois da primeira página: passa a origem da memória para o aparelho.
+      if (daVisita && aceitouCookies()) localStorage.setItem(STORAGE_KEY, JSON.stringify(daVisita))
+      return
+    }
 
     const dado: AtribuicaoAnuncio = {
       gclid,
@@ -39,7 +50,8 @@ export function capturarAtribuicaoAnuncio(): void {
       utm_campaign,
       capturado_em: new Date().toISOString(),
     }
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(dado))
+    daVisita = dado
+    if (aceitouCookies()) localStorage.setItem(STORAGE_KEY, JSON.stringify(dado))
   } catch {
     // localStorage indisponível (modo privado, cookies bloqueados etc.) —
     // sem rastreio nesse caso, não é motivo pra quebrar a navegação.
@@ -48,6 +60,7 @@ export function capturarAtribuicaoAnuncio(): void {
 
 export function obterAtribuicaoAnuncio(): Partial<AtribuicaoAnuncio> {
   if (typeof window === 'undefined') return {}
+  if (daVisita) return daVisita
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (!raw) return {}

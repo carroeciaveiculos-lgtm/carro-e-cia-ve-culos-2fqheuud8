@@ -28,7 +28,7 @@ export default function IntegracaoGoogleAds() {
               Carro e Cia — Gestão de Anúncios Google Ads
             </h1>
             <p className="text-muted-foreground mt-1">
-              TRANSLUGA ADMINISTRADORA DE VEÍCULOS LTDA (CARRO E CIA MOTORS) — CNPJ:
+              TRANSLUGA ADMINISTRACAO DE VEICULOS LTDA (Carro e Cia Veículos) — CNPJ:
               10.196.974/0001-46
             </p>
           </div>
@@ -77,10 +77,10 @@ export default function IntegracaoGoogleAds() {
           <h2 className="text-xl md:text-2xl font-bold text-left pt-4">Política de Privacidade</h2>
           <p>
             O tratamento de dados relacionado a este app está detalhado na nossa{' '}
-            <Link to="/politica-de-privacidade" className="text-primary hover:underline">
+            <Link to="/politica-de-privacidade#google-ads" className="text-primary hover:underline">
               Política de Privacidade
             </Link>
-            , Seção 4 — "Integração Google Ads".
+            , na seção "Aplicativo interno do Google Ads".
           </p>
 
           <h2 className="text-xl md:text-2xl font-bold text-left pt-4">Contato</h2>

@@ -1,3 +1,4 @@
+import { abrirPreferenciasCookies } from '@/lib/consentimento'
 import { Outlet, Link, useLocation } from 'react-router-dom'
 import { WhatsAppButton } from './WhatsAppButton'
 import {
@@ -211,6 +212,13 @@ export default function PublicLayout() {
             >
               Política de Privacidade
             </Link>
+            <button
+              type="button"
+              onClick={abrirPreferenciasCookies}
+              className="hover:text-primary transition-colors underline underline-offset-2"
+            >
+              Preferências de cookies
+            </button>
           </div>
         </footer>
       </div>

@@ -1,3 +1,4 @@
+import { abrirPreferenciasCookies } from '@/lib/consentimento'
 import { contatoPublicoDaEquipe } from '@/lib/brand'
 import { Link } from 'react-router-dom'
 import { Instagram, Facebook, MapPin, Phone, Mail, Clock } from 'lucide-react'
@@ -252,6 +253,13 @@ export function Footer() {
             <Link to="/politica-de-privacidade" className="hover:text-white">
               Política de Privacidade
             </Link>
+            <button
+              type="button"
+              onClick={abrirPreferenciasCookies}
+              className="hover:text-white"
+            >
+              Preferências de cookies
+            </button>
           </div>
         </div>
       </div>
