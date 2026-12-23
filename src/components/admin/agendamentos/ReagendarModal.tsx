@@ -16,6 +16,7 @@ import {
   contarAgendadosNoPeriodo,
   diaDoAgendamento,
   reagendarAgendamento,
+  rotuloTipo,
 } from '@/services/agendamentos'
 
 const LIMITE_POR_PERIODO = 3
@@ -106,7 +107,7 @@ export function ReagendarModal({ agendamento, onFechar, onConcluido }: Props) {
       <DialogContent className="sm:max-w-[480px] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>
-            Reagendar {agendamento?.tipo === 'avaliacao' ? 'avaliação' : 'visita'}
+            Reagendar {rotuloTipo(agendamento?.tipo ?? 'visita').toLowerCase()}
           </DialogTitle>
           <DialogDescription>
             {agendamento?.nomeCliente || 'Cliente'}: horário atual{' '}

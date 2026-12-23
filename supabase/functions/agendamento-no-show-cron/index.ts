@@ -37,6 +37,9 @@ Deno.serve(async (req) => {
       // 21/12/2026: quem já foi marcado como falta uma vez e alguém clicou em "Reabrir" voltava
       // para cá na hora seguinte e o cliente recebia a mesma mensagem de novo.
       .is('follow_up_enviado_em', null)
+      // 23/12/2026: na videochamada quem liga é o consultor; o cliente não pode receber "você não
+      // pôde comparecer". A equipe marca o resultado na agenda.
+      .neq('tipo', 'videochamada')
       .lt('data_hora', limite.toISOString())
 
     if (error) throw error
@@ -92,18 +95,16 @@ Deno.serve(async (req) => {
               message_text:
                 '[Template: visita_reagendar] Oferta de reagendamento após falta na visita',
             }
-            const { error: histError } = await supabase
-              .from('conversation_history')
-              .insert(
-                wamid
-                  ? {
-                      ...linha,
-                      wamid,
-                      status_envio: 'enviado',
-                      status_em: new Date().toISOString(),
-                    }
-                  : linha,
-              )
+            const { error: histError } = await supabase.from('conversation_history').insert(
+              wamid
+                ? {
+                    ...linha,
+                    wamid,
+                    status_envio: 'enviado',
+                    status_em: new Date().toISOString(),
+                  }
+                : linha,
+            )
             if (histError && wamid) await supabase.from('conversation_history').insert(linha)
           } catch (histErr) {
             console.error('Falha ao gravar reagendamento no histórico:', histErr)
