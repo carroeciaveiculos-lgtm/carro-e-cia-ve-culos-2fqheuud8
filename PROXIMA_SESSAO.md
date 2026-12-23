@@ -4,11 +4,11 @@ Atualizado em: 12/12/2026
 Substitui: 11/12/2026
 Referência do `main` ao fechar a sessão de 12/12: `d5b0d18` (merge do PR #133; o PR de memória desta sessão vem depois). Conferir contra `git log --oneline -1` antes de confiar.
 
-## 23/12/2026 — cancelar visita, videochamada e selo "Confirmou" (NÃO publicado, aguarda o sim da Dryka)
+## 23/12/2026 — cancelar visita, videochamada e selo "Confirmou" (PR #233, publicado com o "perfeito autorizo" da Dryka em 23/12 16:04Z)
 - Clara: `cancelar_agendamento`, `confirmar_presenca` e `agendar_visita` com tipo `videochamada` (`ai-sdr/agenda.ts`). Horário da loja agora é recusado no código. `ai_prompts_config` não foi tocado; as regras novas entram pelo código.
 - "SIM" ao lembrete grava `agendamentos_visita.confirmado_em` por gatilho no banco, mesmo com a Clara pausada. Outras palavras: a Clara registra.
-- Videochamada não recebe a mensagem de falta. Lembrete só depois que a Meta aprovar `lembrete_videochamada` ({{1}} nome, {{2}} hora), que ainda precisa ser enviado.
-- **ORDEM:** aplicar `20261223161000_agendamento_confirmado_em` e `20261223160616_artigo_ajuda_videochamada_confirmou` (esta já APLICADA em 23/12) ANTES do merge.
+- Videochamada não recebe a mensagem de falta. Lembrete só depois que a Meta aprovar `lembrete_videochamada` ({{1}} nome, {{2}} hora), enviado em 23/12 e em análise.
+- Migrations APLICADAS e conferidas em 23/12, antes do merge: `20261223160616_artigo_ajuda_videochamada_confirmou` e `20261223161000_agendamento_confirmado_em`.
 - Testado: ferramentas da Clara no bun com banco falso, SQL em Postgres 16 local, telas com backend falso, lint, build. NÃO testado: a IA real decidindo cancelar.
 
 ## 22/12/2026 — a Clara não fala de negociação (PR #231, publicado com o sim da Dryka em 22/12 22:37Z)
