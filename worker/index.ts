@@ -14,8 +14,9 @@
 //     Instagram, Telegram...) recebe uma página curta com foto, título e preço (Open Graph);
 //     pessoa é levada à página do carro com utm_source=compartilhamento, e o lead que vier dali
 //     entra no CRM com origem "site_compartilhamento".
-//   - /estoque/<slug> colado direto da barra de endereço: só o robô recebe a prévia; a pessoa
-//     segue para o site normalmente (nada muda para ela).
+//   - /estoque/<id> redireciona para /estoque/<slug> quando o veículo tem slug.
+//   - /estoque/<slug> mantém a prévia dos robôs de redes sociais e entrega a ficha aos outros
+//     visitantes, com a URL canônica também no cabeçalho HTTP.
 // Antes, /s/ era desviado (public/_redirects) para a Edge Function og-vehicle no domínio
 // supabase.co, que a Supabase não deixa servir página: GET com text/html vira text/plain
 // (https://supabase.com/docs/guides/functions/http-methods).
@@ -97,6 +98,7 @@ async function buscarVeiculo(env: Env, chave: string): Promise<VeiculoPrevia | n
     '&status=eq.disponivel&exibir_no_site=eq.true&limit=1'
   try {
     const resp = await fetch(url, {
+      signal: AbortSignal.timeout(3000),
       headers: {
         apikey: env.SUPABASE_PUBLISHABLE_KEY,
         Authorization: `Bearer ${env.SUPABASE_PUBLISHABLE_KEY}`,
@@ -201,23 +203,39 @@ export default {
       return linkCompartilhado(request, env, decodeURIComponent(compartilhado[1]))
     }
 
-    // Endereço da página do carro colado direto: só o robô de prévia recebe a página curta.
+    // O endereço anterior continua funcionando, inclusive em campanhas com parâmetros UTM.
     const paginaCarro = url.pathname.match(/^\/estoque\/([^/]+)\/?$/)
-    if (
-      paginaCarro &&
-      request.method === 'GET' &&
-      ROBO.test(request.headers.get('user-agent') || '')
-    ) {
-      const v = await buscarVeiculo(env, decodeURIComponent(paginaCarro[1]))
+    if (paginaCarro && (request.method === 'GET' || request.method === 'HEAD')) {
+      const v = await buscarVeiculo(env, paginaCarro[1])
       if (v) {
-        return new Response(paginaPrevia(v, `${SITE}/estoque/${v.slug || v.id}`), {
-          status: 200,
-          headers: {
-            'Content-Type': 'text/html; charset=utf-8',
-            'Cache-Control': 'public, max-age=300',
-            'X-Content-Type-Options': 'nosniff',
-          },
-        })
+        const path = `/estoque/${encodeURIComponent(v.slug || v.id)}`
+        const canonical = `${SITE}${path}`
+        if (url.pathname !== path) {
+          return new Response(null, {
+            status: 301,
+            headers: { Location: `${canonical}${url.search}`, 'Cache-Control': 'no-store' },
+          })
+        }
+
+        if (request.method === 'GET' && ROBO.test(request.headers.get('user-agent') || '')) {
+          return new Response(paginaPrevia(v, canonical), {
+            status: 200,
+            headers: {
+              'Content-Type': 'text/html; charset=utf-8',
+              'Cache-Control': 'public, max-age=300',
+              'X-Content-Type-Options': 'nosniff',
+            },
+          })
+        }
+
+        const response = await env.ASSETS.fetch(request)
+        if (!response.ok || !response.headers.get('Content-Type')?.includes('text/html')) {
+          return response
+        }
+
+        const canonicalResponse = new Response(response.body, response)
+        canonicalResponse.headers.append('Link', `<${canonical}>; rel="canonical"`)
+        return canonicalResponse
       }
     }
 
