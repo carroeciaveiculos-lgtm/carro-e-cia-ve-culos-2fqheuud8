@@ -20,6 +20,7 @@ export function SEO({
   title,
   description,
   schema,
+  canonical,
   noindex = false,
   keywords,
   image,
@@ -47,6 +48,14 @@ export function SEO({
     }
 
     setMeta('description', description)
+
+    let vehicleCanonical: HTMLLinkElement | undefined
+    if (isVehicle && canonical) {
+      vehicleCanonical = document.createElement('link')
+      vehicleCanonical.rel = 'canonical'
+      vehicleCanonical.href = canonical
+      document.head.appendChild(vehicleCanonical)
+    }
 
     if (!isVehicle) {
       setMeta('og:title', title, true)
@@ -155,11 +164,12 @@ export function SEO({
     }
 
     return () => {
+      vehicleCanonical?.remove()
       if (script && document.head.contains(script)) {
         document.head.removeChild(script)
       }
     }
-  }, [title, description, schema, noindex, keywords, image, isVehicle, brand])
+  }, [title, description, schema, canonical, noindex, keywords, image, isVehicle, brand])
 
   return null
 }
