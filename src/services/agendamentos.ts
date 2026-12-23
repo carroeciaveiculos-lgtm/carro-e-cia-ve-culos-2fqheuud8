@@ -44,6 +44,20 @@ export const STATUS_COLOR: Record<string, string> = {
   nao_compareceu: 'bg-red-100 text-red-700 border-red-200',
 }
 
+export type TipoAgendamento = 'visita' | 'avaliacao' | 'videochamada'
+
+const TIPO_LABEL: Record<string, string> = {
+  visita: 'Visita',
+  avaliacao: 'Avaliação',
+  videochamada: 'Videochamada',
+}
+
+export const rotuloTipo = (tipo: string) => TIPO_LABEL[tipo] || tipo
+
+/** Cliente confirmou a presença e o horário ainda está de pé (selo "Confirmou"). */
+export const presencaConfirmada = (a: Pick<Agendamento, 'status' | 'confirmado_em'>) =>
+  a.status === 'agendado' && !!a.confirmado_em
+
 const FUSO_LOJA = 'America/Sao_Paulo'
 
 /** Dia do agendamento no horário da loja, no formato `2026-11-12` (chave do calendário). */
@@ -145,7 +159,7 @@ export type NovoAgendamentoManual = {
   leadId: string
   /** Data e hora no horário da loja já convertidas para ISO (com -03:00). */
   dataHora: string
-  tipo: 'visita' | 'avaliacao'
+  tipo: TipoAgendamento
   veiculoId: string | null
   observacoes: string | null
 }

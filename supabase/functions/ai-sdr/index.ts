@@ -28,11 +28,16 @@ const SALVAR_NOME_LEAD = {
 // 15/12/2026: descrições de solicitar_atendimento_humano e tipo_interesse_especial ajustadas
 // para a Clara continuar no atendimento depois de passar à equipe (ver handoff.ts).
 // 18/12/2026: definir_preferencia_resposta (cliente pede áudio ou texto), ver voz-clara.ts.
-const FERRAMENTAS_DA_CLARA = ajustarFerramentasHandoff([
-  ...CRM_FUNCTIONS,
-  SALVAR_NOME_LEAD,
-  DEFINIR_PREFERENCIA_RESPOSTA,
-])
+// 23/12/2026: cancelar_agendamento, confirmar_presenca e videochamada, ver agenda.ts.
+const FERRAMENTAS_DA_CLARA = ajustarFerramentasAgenda(
+  ajustarFerramentasHandoff([
+    ...CRM_FUNCTIONS,
+    SALVAR_NOME_LEAD,
+    DEFINIR_PREFERENCIA_RESPOSTA,
+    CANCELAR_AGENDAMENTO,
+    CONFIRMAR_PRESENCA,
+  ]),
+)
 import { COLUNAS_VEICULO_SEGURAS } from '../_shared/veiculo-safe-fields.ts'
 import { enviarContatoBrevo } from '../_shared/brevo.ts'
 import { recalcularAiScore } from '../_shared/lead-score.ts'
@@ -45,6 +50,19 @@ import {
 } from './voz-clara.ts'
 import { normalizarNapista as normalizarTextoBusca } from '../_shared/napista-client.ts'
 import { camposDeIntencao, montarNotaFicha } from './ficha.ts'
+import {
+  type AgendamentoAberto,
+  CANCELAR_AGENDAMENTO,
+  CONFIRMAR_PRESENCA,
+  INSTRUCAO_APOS_CANCELAR,
+  REGRA_AGENDA,
+  ajustarFerramentasAgenda,
+  escolherAgendamento,
+  formatarQuando,
+  montarNotaAgenda,
+  nomeDoTipo,
+  recusaForaDoHorario,
+} from './agenda.ts'
 import {
   TEMPLATE_ABERTURA_PORTAL,
   TEMPLATE_ABERTURA_PORTAL_SERVICO,
@@ -263,6 +281,10 @@ O cliente chegou por um anúncio da Meta. Título: "${anuncio.anuncio_titulo ?? 
     }
   }
 
+  // 23/12/2026: sem isto a Clara não sabia que havia visita marcada quando o cliente respondia
+  // ao lembrete dizendo que não vem.
+  const notaAgenda = leadId ? montarNotaAgenda(await agendamentosAbertos(leadId)) : ''
+
   // Achado em auditoria (ver comentário em detectarFrustracao) — sinal a
   // mais pro modelo priorizar resolver ou escalar mais rápido.
   const possivelFrustracao = leadId ? await detectarFrustracao(leadId) : false
@@ -275,7 +297,8 @@ Data e hora atuais (horário de Brasília): ${agoraBR}. Use isso pra calcular da
 ${waNumber ? `O número oficial de WhatsApp da loja é: ${waNumber}. Se for necessário enviar um link direto, use https://wa.me/${waNumber}` : ''}
 Ferramentas disponíveis: use consultar_estoque pra verificar veículos disponíveis antes de falar sobre eles; use agendar_visita quando o cliente confirmar dia e horário de visita/avaliação; use salvar_email_lead assim que o cliente informar um e-mail em qualquer momento da conversa, mesmo que já tenha lead criado; se a ficha disser que o e-mail AINDA NÃO foi informado e o cliente demonstrar interesse real (marcou visita ou enviou um documento), peça o e-mail UMA vez, de forma natural, explicando que é para enviar a confirmação — se ele não quiser dar, não insista nem peça de novo; use salvar_nome_lead quando o cliente disser como se chama (ex: "meu nome é Paulo Prado") e o nome atual no cadastro (veja a ficha) parecer apelido, emoji, nome de perfil ou de empresa — passe o nome como ele falou, nunca invente e nunca use o nome do perfil; use enviar_midia_veiculo quando fizer sentido mandar foto ou vídeo de um veículo específico já consultado (chame no máximo 1 vez por veículo por resposta — nunca repita se o cliente só reforçar o mesmo pedido em seguida); use enviar_opcoes_rapidas quando fizer sentido oferecer 2-3 escolhas curtas pro cliente tocar em vez de digitar (ex: "manhã ou tarde?"), só quando cada opção couber em até 20 caracteres; use enviar_localizacao_loja quando o cliente perguntar o endereço ou como chegar até a loja; use definir_preferencia_resposta quando o cliente pedir para você responder por áudio ("audio") ou por escrito ("texto"), ou disser que não consegue ouvir/abrir áudio ("texto") — não chame só porque ele mandou um áudio; use solicitar_atendimento_humano quando o lead estiver qualificado e pronto pra avançar, ou pedir explicitamente para falar com uma pessoa; use atualizar_estagio_lead pra refletir o andamento da conversa no funil, reavaliar a temperatura (frio/morno/quente) sempre que o interesse do lead mudar, e SEMPRE que identificar qual veículo (marca/modelo/ano) o cliente quer — mesmo que ele já tenha mencionado isso logo na primeira mensagem (ex: veio de um anúncio de um carro específico) — chame com veiculo_interesse assim que confirmar qual é, e de novo se o cliente trocar de interesse no meio da conversa. Depois que o cliente já demonstrou interesse num veículo específico, chame atualizar_estagio_lead de novo com forma_pagamento (à vista, financiamento, ou troca — com carro de valor menor ou maior que o veículo de interesse) só se ele mencionar por conta própria como pretende pagar (nunca pergunte), e veiculo_troca_descricao se ele descrever o carro que vai dar de entrada. Ao chamar criar_lead_crm, escolha o tipo com cuidado — se o cliente disser que quer seguro do carro, consórcio, financiamento ou consignação, use tipo seguro_auto/consorcio/financiamento/consignacao: isso encaminha automaticamente o lead pro responsável (Gabriel pra seguro, equipe de consórcio, Roberto Junior pra financiamento e consignação), então avise o cliente que o responsável vai entrar em contato no horário comercial da loja. Se o lead já existir (a conversa já está rolando, não é um cadastro novo) e o cliente pedir um desses assuntos, use atualizar_estagio_lead com tipo_interesse_especial em vez de criar_lead_crm — dispara o mesmo aviso automático.
 PASSAR À EQUIPE NÃO ENCERRA SEU ATENDIMENTO: depois de solicitar_atendimento_humano ou de encaminhar seguro/consórcio/financiamento/consignação, você continua respondendo o cliente. Diga que a equipe já foi avisada e que o retorno acontece dentro do horário comercial da loja (o da REGRA DE AGENDAMENTO; fora dele, no próximo horário de atendimento), sem prometer hora exata, peça que ele aguarde e siga tirando as dúvidas dele. Não se despeça como se a conversa tivesse acabado.
-REGRA CRÍTICA: nunca diga "agendado", "confirmado" ou "marcado" sem ANTES ter chamado a função correspondente (ex: agendar_visita) na mesma resposta — se a data/horário ainda não estiver 100% definida, pergunte de novo em vez de dar a confirmação por feita.${avisoConvite}${notaVeiculoAnuncio}${notaTextoAnuncio}${notaFicha}${avisoFrustracao}
+REGRA CRÍTICA: nunca diga "agendado", "confirmado" ou "marcado" sem ANTES ter chamado a função correspondente (ex: agendar_visita) na mesma resposta — se a data/horário ainda não estiver 100% definida, pergunte de novo em vez de dar a confirmação por feita.${avisoConvite}${notaVeiculoAnuncio}${notaTextoAnuncio}${notaFicha}${notaAgenda}${avisoFrustracao}
+${REGRA_AGENDA}
 ${REGRA_NEGOCIACAO}`
 }
 
@@ -299,6 +322,19 @@ function telefoneUsavel(tel: unknown): tel is string {
   if (typeof tel !== 'string') return false
   const digitos = tel.replace(/\D/g, '')
   return digitos.length >= 10 && digitos.length <= 13
+}
+
+// Em aberto = "agendado" e ainda dentro das 2 h em que o robô de falta não agiu.
+async function agendamentosAbertos(leadId: string): Promise<AgendamentoAberto[]> {
+  const { data, error } = await supabase
+    .from('agendamentos_visita')
+    .select('id, data_hora, tipo')
+    .eq('lead_id', leadId)
+    .eq('status', 'agendado')
+    .gte('data_hora', new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString())
+    .order('data_hora', { ascending: true })
+  if (error) console.error('Agendamentos em aberto não lidos:', error.message)
+  return data || []
 }
 
 async function executeFunction(name: string, args: any, leadId: string): Promise<any> {
@@ -335,6 +371,10 @@ async function executeFunction(name: string, args: any, leadId: string): Promise
         error: `data_hora inválida ou no passado: ${dataHora}. Confirme a data certa com o cliente e tente de novo.`,
       }
     }
+
+    // 23/12/2026: o horário da loja era só uma regra do prompt; agora o código também recusa.
+    const foraDoHorario = recusaForaDoHorario(dataParsed)
+    if (foraDoHorario) return { error: foraDoHorario }
 
     // 11/11/2026 (caso Dryka Digital): a Clara chamou agendar_visita 3 vezes em ~4 min para o MESMO
     // horário e criou 3 agendamentos idênticos (e 3 avisos), que ocupavam as 3 vagas da tarde do dia.
@@ -456,7 +496,73 @@ async function executeFunction(name: string, args: any, leadId: string): Promise
     // que a Clara fecha um agendamento — antes só dava pra saber entrando na
     // conversa. Envolto em try/catch pra nunca quebrar a resposta ao cliente.
     await notificarNovoAgendamento(data, leadId)
-    return { agendamento: data, ...(remarcado ? { remarcado: true } : {}) }
+    // Videochamada não derruba a visita sozinha: o cliente pode querer as duas.
+    const outrosAbertos = (await agendamentosAbertos(leadId)).filter((a) => a.id !== data.id)
+    return {
+      agendamento: data,
+      ...(remarcado ? { remarcado: true } : {}),
+      ...(data.tipo === 'videochamada' && outrosAbertos.length > 0
+        ? {
+            atencao: `Continua em aberto:${montarNotaAgenda(outrosAbertos)} Se a videochamada é no lugar dele, chame cancelar_agendamento com esse agendamento_id.`,
+          }
+        : {}),
+    }
+  }
+
+  if (name === 'cancelar_agendamento') {
+    const abertos = await agendamentosAbertos(leadId)
+    const escolha = escolherAgendamento(abertos, args.agendamento_id)
+    if ('error' in escolha) return { error: escolha.error }
+    const { agendamento } = escolha
+
+    const motivo = String(args.motivo || 'não informado')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 200)
+    const { data: atual } = await supabase
+      .from('agendamentos_visita')
+      .select('observacoes')
+      .eq('id', agendamento.id)
+      .maybeSingle()
+    const nota = `Cancelado pela Clara: ${motivo}`
+    // O filtro por status evita cancelar algo que a equipe acabou de marcar no painel.
+    const { data: cancelado, error } = await supabase
+      .from('agendamentos_visita')
+      .update({
+        status: 'cancelado',
+        observacoes: atual?.observacoes ? `${atual.observacoes}\n${nota}` : nota,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', agendamento.id)
+      .eq('lead_id', leadId)
+      .eq('status', 'agendado')
+      .select('id')
+    if (error) return { error: error.message }
+    if (!cancelado?.length) return { error: 'Este agendamento já não estava em aberto.' }
+
+    // Sem outro horário marcado, o card sai de "Agendamentos". Venda fechada não volta de etapa.
+    if (abertos.length === 1) {
+      await supabase
+        .from('leads')
+        .update({ status: 'em_contato' })
+        .eq('id', leadId)
+        .eq('status', 'agendamento')
+    }
+    await notificarCancelamento(agendamento, leadId, motivo)
+    return { cancelado: true, instrucao: INSTRUCAO_APOS_CANCELAR }
+  }
+
+  if (name === 'confirmar_presenca') {
+    const escolha = escolherAgendamento(await agendamentosAbertos(leadId), args.agendamento_id)
+    if ('error' in escolha) return { error: escolha.error }
+    const { error } = await supabase
+      .from('agendamentos_visita')
+      .update({ confirmado_em: new Date().toISOString() })
+      .eq('id', escolha.agendamento.id)
+      .eq('status', 'agendado')
+      .is('confirmado_em', null)
+    if (error) return { error: error.message }
+    return { presenca_confirmada: true, quando: formatarQuando(escolha.agendamento.data_hora) }
   }
 
   if (name === 'atualizar_estagio_lead') {
@@ -1216,7 +1322,7 @@ async function notificarNovoAgendamento(agendamento: any, leadId: string) {
       hour: '2-digit',
       minute: '2-digit',
     })
-    const tipoTexto = agendamento.tipo === 'avaliacao' ? 'avaliação' : 'visita'
+    const tipoTexto = nomeDoTipo(agendamento.tipo)
     const texto = `📅 Novo agendamento pela Clara!\n\n${lead?.nome || 'Cliente'}${lead?.telefone ? ` (${lead.telefone})` : ''} marcou ${tipoTexto}${veiculoTexto} para ${dataFormatada}.`
 
     await avisarEquipe({
@@ -1236,6 +1342,30 @@ async function notificarNovoAgendamento(agendamento: any, leadId: string) {
     })
   } catch (err) {
     console.error('Erro ao notificar novo agendamento:', err)
+  }
+}
+
+// 23/12/2026: ainda não há template da Meta para cancelamento, então o WhatsApp só chega a quem
+// falou com a Clara nas últimas 24 h; o sino e o e-mail chegam sempre.
+async function notificarCancelamento(
+  agendamento: AgendamentoAberto,
+  leadId: string,
+  motivo: string,
+) {
+  try {
+    const { data: lead } = await supabase
+      .from('leads')
+      .select('nome, telefone')
+      .eq('id', leadId)
+      .maybeSingle()
+    await avisarEquipe({
+      tipo: 'agendamento_cancelado',
+      titulo: '❌ Agendamento cancelado pelo cliente',
+      texto: `❌ ${lead?.nome || 'Cliente'}${lead?.telefone ? ` (${lead.telefone})` : ''} avisou que não vem: ${nomeDoTipo(agendamento.tipo)} de ${formatarQuando(agendamento.data_hora)} cancelada. Motivo: ${motivo}.`,
+      incluirVendedores: true,
+    })
+  } catch (err) {
+    console.error('Erro ao notificar cancelamento:', err)
   }
 }
 

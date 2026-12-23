@@ -22,8 +22,10 @@ import { useToast } from '@/hooks/use-toast'
 import { mensagemErroAmigavel } from '@/lib/friendly-error'
 import {
   contarAgendadosNoPeriodo,
+  type TipoAgendamento,
   criarAgendamentoManual,
   getAgendamentoAtivoDoLead,
+  rotuloTipo,
 } from '@/services/agendamentos'
 
 const SEM_VEICULO = '__nenhum__'
@@ -68,7 +70,7 @@ export function AgendamentoManualModal({
   const { toast } = useToast()
   const [dia, setDia] = useState('')
   const [hora, setHora] = useState('')
-  const [tipo, setTipo] = useState<'visita' | 'avaliacao'>('visita')
+  const [tipo, setTipo] = useState<TipoAgendamento>('visita')
   const [veiculoId, setVeiculoId] = useState<string>(SEM_VEICULO)
   const [observacoes, setObservacoes] = useState('')
   const [salvando, setSalvando] = useState(false)
@@ -153,10 +155,9 @@ export function AgendamentoManualModal({
 
         {ativo && (
           <p className="text-xs rounded-md bg-blue-50 text-blue-800 border border-blue-200 px-3 py-2 dark:bg-blue-950/40 dark:text-blue-200 dark:border-blue-900">
-            Este lead já tem {ativo.tipo === 'avaliacao' ? 'uma avaliação' : 'uma visita'} marcada
-            para {formatar(ativo.data_hora)}. Salvar aqui cria outro agendamento. Para trocar o
-            horário, use "Reagendar" na tela Agendamentos; para só mudar a etapa, use "Só mover o
-            card".
+            Este lead já tem uma {rotuloTipo(ativo.tipo).toLowerCase()} marcada para{' '}
+            {formatar(ativo.data_hora)}. Salvar aqui cria outro agendamento. Para trocar o horário,
+            use "Reagendar" na tela Agendamentos; para só mudar a etapa, use "Só mover o card".
           </p>
         )}
 
@@ -196,13 +197,16 @@ export function AgendamentoManualModal({
 
           <div className="grid gap-1.5">
             <Label>Tipo *</Label>
-            <Select value={tipo} onValueChange={(v) => setTipo(v as 'visita' | 'avaliacao')}>
+            <Select value={tipo} onValueChange={(v) => setTipo(v as TipoAgendamento)}>
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="visita">Visita (ver/testar um carro)</SelectItem>
                 <SelectItem value="avaliacao">Avaliação (carro do cliente na troca)</SelectItem>
+                <SelectItem value="videochamada">
+                  Videochamada (o consultor liga para o cliente)
+                </SelectItem>
               </SelectContent>
             </Select>
           </div>

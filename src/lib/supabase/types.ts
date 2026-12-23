@@ -173,6 +173,7 @@ export type Database = {
       }
       agendamentos_visita: {
         Row: {
+          confirmado_em: string | null
           created_at: string
           data_hora: string
           follow_up_enviado_em: string | null
@@ -187,6 +188,7 @@ export type Database = {
           veiculo_id: string | null
         }
         Insert: {
+          confirmado_em?: string | null
           created_at?: string
           data_hora: string
           follow_up_enviado_em?: string | null
@@ -201,6 +203,7 @@ export type Database = {
           veiculo_id?: string | null
         }
         Update: {
+          confirmado_em?: string | null
           created_at?: string
           data_hora?: string
           follow_up_enviado_em?: string | null
