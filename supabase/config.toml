@@ -370,6 +370,11 @@ verify_jwt = true
 [functions.ads-monitoramento-sync]
 verify_jwt = false
 
+# Saldo da conta de anúncios da Meta (23/12/2026): cartão do painel (funcionário logado, conferido
+# dentro da função com eh_funcionario_ativo) e aviso diário de saldo baixo pelo cron (x-internal-secret).
+[functions.ads-saldo]
+verify_jwt = false
+
 # Funil do anúncio à venda (21/12/2026): chamada pelo gatilho do banco; valida x-internal-secret.
 [functions.enviar-eventos-anuncio]
 verify_jwt = false
