@@ -84,7 +84,7 @@ Deno.serve(async (req) => {
 
     const configString = configData
       ? JSON.stringify(configData.filter((c: any) => c.chave !== 'brain_ia_settings'))
-      : 'Carro e Cia Veículos, mais de 20 anos de mercado em Uberaba, MG.'
+      : 'Carro e Cia Veículos, 25 anos de mercado em Uberaba, MG, e mais de 5.000 clientes satisfeitos.'
 
     const { data: socialConfig } = await supabaseService
       .from('social_configuracoes')

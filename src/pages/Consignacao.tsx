@@ -40,6 +40,14 @@ export default function Consignacao() {
               {FRASES.consignacao.frase}. Avaliação, fotos, anúncio nos portais e contrato por
               escrito.
             </p>
+            <ul className="space-y-2">
+              {[FRASES.anos.frase, FRASES.clientes.frase].map((frase) => (
+                <li key={frase} className="flex items-center gap-3 text-lg font-semibold">
+                  <CheckCircle2 className="w-6 h-6 text-primary shrink-0" aria-hidden="true" />
+                  {frase}
+                </li>
+              ))}
+            </ul>
           </div>
           <div className="relative z-10 w-full max-w-md mx-auto">
             <div className="bg-card border rounded-xl shadow-2xl p-8 text-left">

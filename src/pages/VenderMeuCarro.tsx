@@ -152,7 +152,9 @@ export default function VenderMeuCarro() {
                 <span className="w-6 h-6 bg-[#25D366] text-white rounded-full flex items-center justify-center font-bold flex-shrink-0 text-sm">
                   ✓
                 </span>
-                <p className="text-lg font-medium">{FRASES.clientes.frase}</p>
+                <p className="text-lg font-medium">
+                  {FRASES.anos.frase}. {FRASES.clientes.frase}
+                </p>
               </div>
             </div>
           </div>
