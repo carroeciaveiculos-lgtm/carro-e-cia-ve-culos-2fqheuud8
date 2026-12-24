@@ -1,3 +1,4 @@
+import { AvisoPrivacidade } from '@/components/AvisoPrivacidade'
 import { SEO_PAGINAS } from '@/lib/seo-paginas'
 import { SEO } from '@/components/SEO'
 import { Button } from '@/components/ui/button'
@@ -261,6 +262,7 @@ export default function Contato() {
                 >
                   {loading ? 'Enviando...' : 'Enviar Mensagem'}
                 </Button>
+                <AvisoPrivacidade />
               </form>
             </Card>
           </div>

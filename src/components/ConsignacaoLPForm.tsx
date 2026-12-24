@@ -1,3 +1,4 @@
+import { AvisoPrivacidade } from '@/components/AvisoPrivacidade'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
@@ -130,6 +131,7 @@ export function ConsignacaoLPForm({
           {loading ? <Loader2 className="w-5 h-5 animate-spin mr-2" /> : null}
           AVALIAR MEU CARRO
         </Button>
+        <AvisoPrivacidade />
       </form>
     </div>
   )

@@ -1,3 +1,4 @@
+import { AvisoPrivacidade } from '@/components/AvisoPrivacidade'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
@@ -206,6 +207,7 @@ export function FormularioCandidatura({ vagaFixa, vagasAtivas = [] }: Formulario
           {loading && <Loader2 className="w-5 h-5 animate-spin mr-2" />}
           Enviar candidatura
         </Button>
+        <AvisoPrivacidade />
       </form>
     </Card>
   )

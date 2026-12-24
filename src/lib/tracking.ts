@@ -1,3 +1,5 @@
+import { aceitouCookies } from '@/lib/consentimento'
+
 // Fix global para suprimir falhas de rede em integrações de tracking (AdBlockers/CORS)
 // impedindo que quebrem a UI no ambiente de preview ou gerem erros no console
 if (typeof window !== 'undefined') {
@@ -181,6 +183,7 @@ export const trackGTMEvent = (eventName: string, data: Record<string, any> = {})
   if (typeof window !== 'undefined') {
     const executeTrack = () => {
       try {
+        if (!aceitouCookies()) return
         const w = window as any
         w.dataLayer = w.dataLayer || []
         w.dataLayer.push({
@@ -202,6 +205,7 @@ export const trackGTMEvent = (eventName: string, data: Record<string, any> = {})
 export const trackMetaEvent = (eventName: string, data?: Record<string, any>) => {
   if (typeof window === 'undefined') return
   const w = window as any
+  if (!aceitouCookies()) return
 
   if (w.fbq) {
     const executeTrack = () => {

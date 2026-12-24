@@ -4,6 +4,13 @@ Atualizado em: 12/12/2026
 Substitui: 11/12/2026
 Referência do `main` ao fechar a sessão de 12/12: `d5b0d18` (merge do PR #133; o PR de memória desta sessão vem depois). Conferir contra `git log --oneline -1` antes de confiar.
 
+## 23/12/2026 — nova Política de Privacidade e aceite de cookies (PR #234, publicado com o "Pode publicar e finalizar isso" da Dryka em 24/12 11:05Z)
+- Página nova, curta a pedido da Dryka (24/12: "seja direto", sem citar cada item), no mesmo endereço `/politica-de-privacidade` (o app da Meta usa a URL). Âncoras `#exclusao` e `#google-ads`. Dados da empresa conforme o cartão CNPJ da TRANSLUGA.
+- GTM, Analytics, Google Ads, Clarity e pixels da Meta só carregam com o aceite (`src/lib/consentimento.ts`, `cecCarregarRastreadores` no `index.html`). Rastreador novo entra só dentro dessa função. A chave antiga `clarity-consent` não vale mais: todos veem o aviso de novo.
+- Efeito esperado: Google e Meta passam a contar só as visitas de quem aceita. Queda nesses números depois de publicar não é defeito.
+- `privacidade@carroeciamotors.com.br` criado pela Dryka (avisou em 23/12, 23h36). Ela decidiu publicar sem esperar os advogados; os pontos para eles seguem no plano (Claude Doc).
+- Testado em navegador, com a rede externa bloqueada: sem escolha e com recusa, nenhum pedido a rastreador; com aceite, os três scripts são pedidos; mudar para recusar apaga os cookies. NÃO testado: marcadores reais do GTM no ar.
+
 ## 23/12/2026 — cancelar visita, videochamada e selo "Confirmou" (PR #233, publicado com o "perfeito autorizo" da Dryka em 23/12 16:04Z)
 - Clara: `cancelar_agendamento`, `confirmar_presenca` e `agendar_visita` com tipo `videochamada` (`ai-sdr/agenda.ts`). Horário da loja agora é recusado no código. `ai_prompts_config` não foi tocado; as regras novas entram pelo código.
 - "SIM" ao lembrete grava `agendamentos_visita.confirmado_em` por gatilho no banco, mesmo com a Clara pausada. Outras palavras: a Clara registra.

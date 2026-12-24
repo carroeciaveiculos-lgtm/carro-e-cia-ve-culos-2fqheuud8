@@ -68,98 +68,72 @@
         document.head.appendChild(l)
       })()
     </script>
-    <!-- Google Tag Manager (deferred to reduce main-thread blocking) -->
+    <!-- Rastreadores (Google Tag Manager, Google Analytics e pixel da Meta 917411362618696).
+         SÓ carregam com o aceite de cookies: a escolha fica em localStorage "cec_cookies" e a tela
+         é o CookieConsent.tsx (regras em src/lib/consentimento.ts). Não acrescentar rastreador
+         fora desta função: a Política de Privacidade promete que nada carrega antes do aceite. -->
     <script>
+      window.cecCarregarRastreadores = function () {
+        if (window.cecRastreadoresCarregados) return;
+        window.cecRastreadoresCarregados = true;
+
+        function carregar(src) {
+          var s = document.createElement("script");
+          s.async = true;
+          s.src = src;
+          document.head.appendChild(s);
+        }
+
+        // Google Tag Manager (leva também Google Ads, Clarity e o segundo pixel da Meta)
+        window.dataLayer = window.dataLayer || [];
+        window.dataLayer.push({ "gtm.start": new Date().getTime(), event: "gtm.js" });
+        carregar("https://www.googletagmanager.com/gtm.js?id=GTM-N7LFK82W");
+
+        // Google Analytics
+        function gtag() {
+          window.dataLayer.push(arguments);
+        }
+        gtag("js", new Date());
+        gtag("config", "G-BMYR1WXTT2");
+        carregar("https://www.googletagmanager.com/gtag/js?id=G-BMYR1WXTT2");
+
+        // Pixel da Meta
+        if (!window.fbq) {
+          var n = (window.fbq = function () {
+            n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments);
+          });
+          if (!window._fbq) window._fbq = n;
+          n.push = n;
+          n.loaded = true;
+          n.version = "2.0";
+          n.queue = [];
+          carregar("https://connect.facebook.net/en_US/fbevents.js");
+        }
+        fbq("init", "917411362618696");
+        fbq("track", "PageView");
+        (window._fbqPending || []).forEach(function (item) {
+          try {
+            if (item.data) {
+              fbq("track", item.eventName, item.data);
+            } else {
+              fbq("track", item.eventName);
+            }
+          } catch (e) {}
+        });
+        window._fbqPending = [];
+      };
       window.addEventListener("DOMContentLoaded", function () {
+        // Espera 2 s para não disputar com o carregamento da página.
         setTimeout(function () {
-          (function (w, d, s, l, i) {
-            w[l] = w[l] || [];
-            w[l].push({ "gtm.start": new Date().getTime(), event: "gtm.js" });
-            var f = d.getElementsByTagName(s)[0],
-              j = d.createElement(s),
-              dl = l != "dataLayer" ? "&l=" + l : "";
-            j.async = true;
-            j.src = "https://www.googletagmanager.com/gtm.js?id=" + i + dl;
-            f.parentNode.insertBefore(j, f);
-          })(window, document, "script", "dataLayer", "GTM-N7LFK82W");
+          try {
+            if (localStorage.getItem("cec_cookies") === "aceito") window.cecCarregarRastreadores();
+          } catch (e) {}
         }, 2000);
       });
     </script>
-    <!-- End Google Tag Manager -->
-    <!-- Google tag (gtag.js) - deferred -->
-    <script defer="" src="https://www.googletagmanager.com/gtag/js?id=G-BMYR1WXTT2"></script>
-    <script>
-      window.addEventListener("DOMContentLoaded", function () {
-        setTimeout(function () {
-          window.dataLayer = window.dataLayer || [];
-          function gtag() {
-            dataLayer.push(arguments);
-          }
-          gtag("js", new Date());
-          gtag("config", "G-BMYR1WXTT2");
-        }, 2000);
-      });
-    </script>
-    <!-- Meta Pixel Base Code (ID: 917411362618696) - deferred -->
-    <script>
-      window.addEventListener("DOMContentLoaded", function () {
-        setTimeout(function () {
-          !(function (f, b, e, v, n, t, s) {
-            if (f.fbq) return;
-            n = f.fbq = function () {
-              n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments);
-            };
-            if (!f._fbq) f._fbq = n;
-            n.push = n;
-            n.loaded = !0;
-            n.version = "2.0";
-            n.queue = [];
-            t = b.createElement(e);
-            t.async = true;
-            t.src = v;
-            s = b.getElementsByTagName(e)[0];
-            s.parentNode.insertBefore(t, s);
-          })(window, document, "script", "https://connect.facebook.net/en_US/fbevents.js");
-          fbq("init", "917411362618696");
-          fbq("track", "PageView");
-          if (window._fbqPending && window._fbqPending.length) {
-            window._fbqPending.forEach(function (item) {
-              try {
-                if (item.data) {
-                  fbq("track", item.eventName, item.data);
-                } else {
-                  fbq("track", item.eventName);
-                }
-              } catch (e) {}
-            });
-            window._fbqPending = [];
-          }
-        }, 2000);
-      });
-    </script>
-    <!-- End Meta Pixel Base Code -->
   </head>
 
   <body>
-    <!-- Google Tag Manager (noscript) -->
-    <noscript
-      ><iframe
-        src="https://www.googletagmanager.com/ns.html?id=GTM-N7LFK82W"
-        height="0"
-        width="0"
-        style="display: none; visibility: hidden"
-      ></iframe
-    ></noscript>
-    <!-- End Google Tag Manager (noscript) -->
-    <!-- Meta Pixel (noscript) -->
-    <noscript
-      ><img
-        height="1"
-        width="1"
-        style="display: none"
-        src="https://www.facebook.com/tr?id=917411362618696&ev=PageView&noscript=1"
-    /></noscript>
-    <!-- End Meta Pixel (noscript) -->
     <div id="root"></div>
     <!-- Rede de segurança contra TELA BRANCA (incidente de 04/10/2026: o site foi publicado sem a
          configuração do Supabase, o aplicativo quebrou ao abrir e o visitante via só branco).
