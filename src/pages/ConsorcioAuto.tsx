@@ -420,28 +420,25 @@ export default function ConsorcioAuto() {
           <h2 className="text-3xl md:text-4xl font-bold text-slate-900 mb-12">
             Administradoras parceiras da Km Zero
           </h2>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-6 justify-center items-center">
-            {['Porto Consorcios', 'Ademicon'].map((s) => (
+          <div className="flex flex-wrap gap-6 justify-center items-center">
+            {[
+              { nome: 'Porto Consórcios', logo: '/logos/porto.svg', largura: 140, altura: 32 },
+              { nome: 'Ademicon', logo: '/logos/ademicon.svg', largura: 184, altura: 40 },
+            ].map(({ nome, logo, largura, altura }) => (
               <div
-                key={s}
-                className="bg-slate-50 p-4 rounded-lg border border-slate-100 flex items-center justify-center grayscale hover:grayscale-0 transition-all col-span-1"
+                key={nome}
+                className="bg-slate-50 p-4 h-24 w-56 rounded-lg border border-slate-100 flex items-center justify-center"
               >
-                <picture>
-                  <source
-                    srcSet={`https://img.usecurling.com/i?q=${s}&shape=outline`}
-                    type="image/webp"
-                  />
-                  <img
-                    src={`https://img.usecurling.com/i?q=${s}&shape=outline`}
-                    alt={`Logo ${s} — parceira Km Zero Corretora Uberaba MG`}
-                    title={`${s} — Consórcio em Uberaba`}
-                    className="max-h-12 object-contain"
-                    width="140"
-                    height="70"
-                    loading="lazy"
-                    decoding="async"
-                  />
-                </picture>
+                <img
+                  src={logo}
+                  alt={`Logo ${nome} — parceira Km Zero Corretora Uberaba MG`}
+                  title={`${nome} — Consórcio em Uberaba`}
+                  className="max-w-full object-contain"
+                  width={largura}
+                  height={altura}
+                  loading="lazy"
+                  decoding="async"
+                />
               </div>
             ))}
           </div>
