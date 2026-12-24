@@ -79,21 +79,6 @@ export const SEO_PAGINAS = {
     description:
       'Dicas simples para comprar, vender, financiar e consignar carro em Uberaba, escritas pela equipe da Carro e Cia Veículos.',
   },
-  '/consignar-meu-carro': {
-    title: 'Consignar Meu Carro em Uberaba | Carro e Cia Veículos',
-    description:
-      'Quer vender seu carro em Uberaba sem dor de cabeça? A gente avalia, anuncia, atende os interessados e negocia por você, com contrato por escrito.',
-  },
-  '/como-funciona-a-consignacao': {
-    title: 'Como Funciona a Consignação | Carro e Cia Veículos',
-    description:
-      'Veja as 6 etapas da consignação de carro na Carro e Cia, em Uberaba: contato, avaliação, contrato, anúncio, negociação e pagamento.',
-  },
-  '/venda-seu-carro-rapido-uberaba': {
-    title: 'Como Vender Meu Carro em Uberaba | Carro e Cia Veículos',
-    description:
-      'Vender sozinho ou deixar em consignação? Compare as duas formas de vender seu carro em Uberaba e peça uma avaliação sem custo.',
-  },
   '/trabalhe-conosco': {
     title: 'Trabalhe Conosco | Carro e Cia Veículos',
     description:
@@ -104,17 +89,34 @@ export const SEO_PAGINAS = {
 // Páginas que existem, mas definem o próprio título no arquivo delas. Precisam estar aqui (ou na
 // lista acima) para o worker não responder 404.
 const OUTRAS_PAGINAS = [
-  '/comprar',
   '/politica-de-privacidade',
   '/integracao-google-ads',
   '/termos',
   '/lp/venda-segura',
   '/lp/venda-rapida',
   '/lp/troca-com-troco',
-  '/financiamento-veiculo-consignado',
-  '/financiamento-veiculos-consignados',
   '/obrigado',
 ]
+
+// Endereços antigos e o endereço que ficou no lugar (24/12/2026). O worker responde 301 (mudou de
+// vez), que é como o Google passa a valer a página nova; src/App.tsx usa a mesma lista para quem já
+// está navegando no site. Os parâmetros de campanha (utm, gclid) seguem junto nos dois casos.
+//
+// Antes de acrescentar um endereço, conferir se algum anúncio ativo aponta para ele. O destino
+// precisa ser uma página que existe, nunca outro endereço desta lista.
+export const REDIRECIONAMENTOS: Record<string, string> = {
+  // Páginas que repetiam o assunto de /consignacao e /vender-meu-carro.
+  '/consignar-meu-carro': '/consignacao',
+  '/como-funciona-a-consignacao': '/consignacao',
+  '/venda-seu-carro-rapido-uberaba': '/vender-meu-carro',
+  // Artigo antigo, fora do ar, que o Google ainda mostra.
+  '/blog/carros-seminovos-em-uberaba-mg': '/carros-seminovos-uberaba-mg',
+  // Nunca foi página, mas é o destino do link "Parcelado em 60x" da conta do Google Ads.
+  '/financiamento': '/financiamento-auto',
+  '/financiamento-veiculo-consignado': '/financiamento-auto',
+  '/financiamento-veiculos-consignados': '/financiamento-auto',
+  '/comprar': '/estoque',
+}
 
 // Endereços com parte variável, painel e hub: qualquer coisa abaixo deles é do aplicativo.
 const PREFIXOS = ['/admin', '/hub', '/estoque', '/s', '/blog', '/vagas']
@@ -129,6 +131,12 @@ export function seoDaPagina(pathname: string): SeoPagina | undefined {
   return Object.hasOwn(SEO_PAGINAS, caminho)
     ? SEO_PAGINAS[caminho as keyof typeof SEO_PAGINAS]
     : undefined
+}
+
+/** Endereço novo de uma página que mudou de lugar, se for o caso. */
+export function novoEndereco(pathname: string): string | undefined {
+  const caminho = normalizarCaminho(pathname)
+  return Object.hasOwn(REDIRECIONAMENTOS, caminho) ? REDIRECIONAMENTOS[caminho] : undefined
 }
 
 export function paginaExiste(pathname: string): boolean {

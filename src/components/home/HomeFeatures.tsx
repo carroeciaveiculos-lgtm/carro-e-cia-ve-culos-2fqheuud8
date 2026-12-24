@@ -129,6 +129,15 @@ export function HomeFeatures() {
             })}
           </div>
         )}
+        <p className="mt-10 text-center text-muted-foreground">
+          Quer ver os carros de perto?{' '}
+          <Link
+            to="/carros-seminovos-uberaba-mg"
+            className="font-semibold text-primary underline underline-offset-4"
+          >
+            Conheça a nossa garagem de carros em Uberaba
+          </Link>
+        </p>
       </div>
     </section>
   )

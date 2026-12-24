@@ -42,7 +42,6 @@ Deno.serve(async (req) => {
       { loc: `${baseUrl}/estoque`, changefreq: 'daily', priority: '0.9' },
       { loc: `${baseUrl}/consignacao`, changefreq: 'weekly', priority: '0.9' },
       { loc: `${baseUrl}/vender-meu-carro`, changefreq: 'weekly', priority: '0.9' },
-      { loc: `${baseUrl}/consignar-meu-carro`, changefreq: 'weekly', priority: '0.9' },
       { loc: `${baseUrl}/carros-seminovos-uberaba-mg`, changefreq: 'weekly', priority: '0.8' },
       { loc: `${baseUrl}/financiamento-auto`, changefreq: 'monthly', priority: '0.8' },
       { loc: `${baseUrl}/servicos`, changefreq: 'monthly', priority: '0.7' },

@@ -12,6 +12,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { getWhatsAppLink } from '@/lib/whatsapp'
 import { trackConversion, trackCTAClick } from '@/lib/tracking'
+import { Link } from 'react-router-dom'
 import { CheckCircle2 } from 'lucide-react'
 
 const team = [
@@ -229,10 +230,29 @@ export default function VenderMeuCarro() {
             ))}
           </div>
 
+          <h2>Quanto Pedir no Seu Carro?</h2>
+          <p>
+            Pedir demais deixa o carro parado; pedir de menos é prejuízo. Na avaliação, a gente
+            mostra as referências e você define o valor mínimo que aceita. Olhamos:
+          </p>
+          <ul>
+            <li>
+              a Tabela FIPE do mês, que você também pode{' '}
+              <Link to="/tabela-fipe">consultar aqui no site</Link>;
+            </li>
+            <li>os preços de carros parecidos em Uberaba e no Triângulo Mineiro;</li>
+            <li>a procura pelo modelo e pelo ano;</li>
+            <li>o estado do carro: mecânica, lataria e documentação.</li>
+          </ul>
+
           <h2>Quanto Custa Consignar?</h2>
           <p>
             Avaliação e anúncio sem custo. A comissão só é cobrada quando o carro é vendido e fica
             combinada no contrato.
+          </p>
+          <p>
+            Quer comparar com a venda por conta própria? Veja o quadro na página de{' '}
+            <Link to="/consignacao">consignação de veículos</Link>.
           </p>
         </div>
       </section>
