@@ -15,7 +15,7 @@ import { decidir, type AnuncioML } from './regras.ts'
 
 const ML = 'https://api.mercadolibre.com'
 const CAMPOS = 'id,status,sub_status,date_created,start_time,stop_time,last_updated,listing_type_id'
-const LOTE = 20
+const LOTE = 5
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -58,18 +58,25 @@ Deno.serve(async (req: Request) => {
     const anuncios = new Map<string, AnuncioML>()
     const falhas: string[] = []
     const ids = (linhas ?? []).map((l: any) => l.ml_item_id as string)
+    // Um GET por anúncio: a leitura em lote (/items?ids=) responde 410 (testado em 24/12/2026).
     for (let i = 0; i < ids.length; i += LOTE) {
-      const lote = ids.slice(i, i + LOTE)
-      const res = await fetchWithBackoff(
-        `${ML}/items?ids=${lote.join(',')}&attributes=${CAMPOS}`,
-        cabecalho,
+      await Promise.all(
+        ids.slice(i, i + LOTE).map(async (id) => {
+          try {
+            const res = await fetchWithBackoff(`${ML}/items/${id}?attributes=${CAMPOS}`, cabecalho)
+            const item = await res.json().catch(() => null)
+            if (res.ok && item?.id && item?.status) anuncios.set(id, item)
+            else falhas.push(`${id}: ${res.status} ${item?.message ?? ''}`.trim())
+          } catch {
+            falhas.push(`${id}: sem resposta`)
+          }
+        }),
       )
-      if (!res.ok) throw new Error(`Mercado Livre respondeu ${res.status} ao ler os anúncios`)
-      const itens = await res.json()
-      for (const [n, item] of (itens as any[]).entries()) {
-        if (item?.code === 200 && item.body?.id) anuncios.set(item.body.id, item.body)
-        else falhas.push(`${lote[n]}: ${item?.code ?? 'sem resposta'}`)
-      }
+    }
+    if (ids.length && !anuncios.size) {
+      throw new Error(
+        `O Mercado Livre não devolveu nenhum anúncio: ${falhas.slice(0, 3).join(' | ')}`,
+      )
     }
 
     const agora = new Date().toISOString()
