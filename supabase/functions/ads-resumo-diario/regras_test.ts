@@ -127,6 +127,6 @@ Deno.test('texto cabe no limite do WhatsApp cortando o fim das listas', () => {
   const p = ['23/12', 'x', 'y', longo, longo, 'z', 'w', longo, longo, longo]
   assert(textoCompleto(p).length > 1000)
   const r = caberNoLimite(p)
-  assert(textoCompleto(r).length <= 1000)
+  assert(textoCompleto(r).length <= 960)
   assert(r[3].startsWith('Anúncio com nome comprido 1'))
 })
