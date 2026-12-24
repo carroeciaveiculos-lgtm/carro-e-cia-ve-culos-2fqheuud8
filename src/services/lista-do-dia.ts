@@ -141,7 +141,7 @@ export const getFechadosSemCarro = async () => {
 
 /**
  * Carros que saíram do estoque (vendido, devolvido...) e continuam anunciados na OLX
- * (15/12/2026). A OLX não tem robô que tire o anúncio sozinho: alguém precisa remover em Portais.
+ * (15/12/2026). Desde 24/12/2026 um robô retira vendidos, devolvidos e excluídos; o que sobra aqui precisa de alguém.
  * Só conta: não baixa placa, nome nem nada do cliente.
  */
 export const getForaDoEstoqueNaOlx = async () => {
@@ -149,7 +149,10 @@ export const getForaDoEstoqueNaOlx = async () => {
   const { data: anuncios, error } = (await supabase
     .from('olx_anuncios' as never)
     .select('veiculo_id')
-    .in('status', ['aceito', 'enviado'])) as unknown as {
+    // Mesmo filtro da olx-sync: recusado/erro com código ainda pode estar no ar.
+    .or(
+      'status.in.(aceito,enviado),and(status.in.(recusado,erro),list_id.not.is.null)',
+    )) as unknown as {
     data: { veiculo_id: string }[] | null
     error: { message: string } | null
   }
