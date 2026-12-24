@@ -30,11 +30,13 @@ O `ml-sync` só fala com o Mercado Livre quando há algo na fila. Se o anúncio 
 (prazo, pausa, exclusão no painel), nada avisava o CRM: em 24/12/2026, 6 carros constavam como publicados
 com o anúncio `closed`. A function `ml-conferir-anuncios` (cron `ml-conferir-anuncios-diario`, 07:30 de
 Brasília) lê `GET /items/{id}` um a um (o lote `/items?ids=` responde 410 desde pelo menos 24/12/2026) e grava em `ml_listings`: `situacao_ml` (texto cru do ML), `motivo_ml`
-(em português), `encerrado_em` (é o `last_updated` do ML, a melhor data disponível) e `conferido_em`.
+(em português), `encerrado_em` (o `stop_time` quando venceu o prazo; senão, o `last_updated` do ML) e `conferido_em`.
 Também corrige `status` e `veiculos.publicado_mercadolivre`. **Nunca republica nem edita anúncio.**
 
 - Ensaio: chamar com `{"dry_run": true}` e `x-internal-secret`. Cada rodada fica em `logs_integracao`,
-  `portal = 'mercadolivre_conferencia'`, com a cota do pacote (`classifieds_quota/MLB1744`).
+  `portal = 'mercadolivre_conferencia'`, com os pacotes (`classifieds_promotion_packs`; o `classifieds_quota/MLB1744` responde 404).
+- Primeira leitura (24/12/2026): 8 anúncios `closed (expired)`, ou seja, o prazo venceu, e 1 `under_review
+  (forbidden)`. `pack_quota_assigned` aparece em todos e é só informativo.
 - O motivo da recusa do `ml-sync` fica em `logs_integracao` (`portal = 'mercadolivre_sync'`), não em `sync_log`.
 - Republicar um anúncio encerrado cria um anúncio NOVO, com outro número (documentação do ML).
 

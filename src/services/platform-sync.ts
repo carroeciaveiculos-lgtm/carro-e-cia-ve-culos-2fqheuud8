@@ -185,7 +185,7 @@ export async function getPlatformVehicles(
       post_id: row.ml_item_id,
       // Motivo gravado pela conferência diária (ml-conferir-anuncios). Só vale enquanto o anúncio
       // está fora do ar: depois de republicar, o texto antigo fica até a próxima conferência.
-      erro_msg: ['closed', 'paused'].includes(row.status) ? row.motivo_ml : null,
+      erro_msg: ['closed', 'paused', 'error'].includes(row.status) ? row.motivo_ml : null,
       updated_at: row.last_synced_at,
       veiculos: row.veiculos,
     }))
