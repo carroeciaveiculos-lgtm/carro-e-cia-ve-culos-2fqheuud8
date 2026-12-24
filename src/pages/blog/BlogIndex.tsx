@@ -1,3 +1,4 @@
+import { SEO_PAGINAS } from '@/lib/seo-paginas'
 import { useState, useEffect, useMemo } from 'react'
 import { SEO } from '@/components/SEO'
 import { Link } from 'react-router-dom'
@@ -89,13 +90,12 @@ export default function BlogIndex() {
 
   return (
     <main className="flex-1 bg-muted/20 py-10">
-      <SEO
-        title="Blog Carro e Cia | Guia de Compra, Venda e Financiamento"
-        description="Acompanhe as melhores dicas sobre o mercado automotivo em Uberaba. Tudo sobre compra segura, venda rápida, avaliação e financiamento."
-      />
+      <SEO {...SEO_PAGINAS['/blog']} />
       <div className="container max-w-6xl mx-auto px-4">
         <div className="text-center mb-12">
-          <h1 className="text-4xl md:text-5xl font-bold tracking-tight mb-4">Blog Carro e Cia</h1>
+          <h1 className="text-4xl md:text-5xl font-bold tracking-tight mb-4">
+            Dicas para comprar e vender carro
+          </h1>
           <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
             Guias completos e análises honestas para você fazer o melhor negócio com veículos em
             Uberaba.
@@ -236,8 +236,7 @@ export default function BlogIndex() {
             Receba Dicas Exclusivas Semanalmente
           </h2>
           <p className="text-white/90 mb-8 max-w-lg mx-auto text-sm md:text-base">
-            Junte-se a mais de 5.000 pessoas que recebem estratégias comprovadas para não perder
-            dinheiro com veículos.
+            Dicas simples para comprar, vender e financiar carro sem perder dinheiro.
           </p>
           <form
             onSubmit={handleSubscribe}

@@ -1,3 +1,4 @@
+import { SEO_PAGINAS, SITE_URL } from '@/lib/seo-paginas'
 import { SEO } from '@/components/SEO'
 import {
   Breadcrumb,
@@ -32,8 +33,7 @@ export default function VendaCarroRapido() {
         '@type': 'LocalBusiness',
         name: 'Carro e Cia Veículos',
       },
-      description:
-        'Quer vender seu carro rápido, sem estresse e pelo melhor preço? Consigne na Carro e Cia e deixe que a gente vende para você.',
+      description: SEO_PAGINAS['/venda-seu-carro-rapido-uberaba'].description,
     },
     {
       '@context': 'https://schema.org',
@@ -43,13 +43,13 @@ export default function VendaCarroRapido() {
           '@type': 'ListItem',
           position: 1,
           name: 'Início',
-          item: 'https://carroeciamotors.com.br',
+          item: SITE_URL,
         },
         {
           '@type': 'ListItem',
           position: 2,
           name: 'Venda Rápida',
-          item: 'https://carroeciamotors.com.br/venda-seu-carro-rapido-uberaba',
+          item: `${SITE_URL}/venda-seu-carro-rapido-uberaba`,
         },
       ],
     },
@@ -57,11 +57,7 @@ export default function VendaCarroRapido() {
 
   return (
     <main className="flex-1 bg-background">
-      <SEO
-        title="Como Vender Meu Carro Rápido em Uberaba | Carro e Cia Veículos"
-        description="Quer vender seu carro rápido, sem estresse e pelo melhor preço? Consigne na Carro e Cia e deixe que a gente vende para você. Avaliação grátis!"
-        schema={schema}
-      />
+      <SEO {...SEO_PAGINAS['/venda-seu-carro-rapido-uberaba']} schema={schema} />
 
       <section className="relative py-20 bg-muted/40 border-b overflow-hidden">
         <div className="container relative z-10">
@@ -81,7 +77,7 @@ export default function VendaCarroRapido() {
 
           <div className="max-w-4xl">
             <h1 className="text-4xl md:text-5xl font-bold tracking-tight text-foreground mb-6 leading-tight">
-              Como Vender Seu Carro Rápido, com Segurança e Pelo Melhor Preço em Uberaba
+              Como vender seu carro em Uberaba com segurança
             </h1>
             <p className="text-xl text-muted-foreground mb-6 leading-relaxed">
               Você já tentou vender um carro por conta própria? Então você sabe como é: anúncio
@@ -146,10 +142,12 @@ export default function VendaCarroRapido() {
               </TableHeader>
               <TableBody>
                 <TableRow>
-                  <TableCell className="font-medium">Tempo médio</TableCell>
-                  <TableCell>30 a 90 dias sem garantia de venda</TableCell>
+                  <TableCell className="font-medium">Prazo</TableCell>
+                  <TableCell>
+                    Depende do carro, do preço e do tempo que você tem para atender
+                  </TableCell>
                   <TableCell className="font-medium text-primary">
-                    15 a 30 dias com equipe dedicada
+                    Depende do carro e do preço, com a equipe atendendo por você
                   </TableCell>
                 </TableRow>
                 <TableRow>
@@ -163,7 +161,7 @@ export default function VendaCarroRapido() {
                   <TableCell className="font-medium">Risco</TableCell>
                   <TableCell>Alto — golpes com cheque, PIX falso, comprador que some</TableCell>
                   <TableCell className="font-medium text-primary">
-                    Zero — toda negociação é intermediada e documentada
+                    Menor: a equipe intermedeia e documenta a negociação
                   </TableCell>
                 </TableRow>
                 <TableRow>

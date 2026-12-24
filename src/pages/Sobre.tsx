@@ -1,3 +1,5 @@
+import { FRASES } from '@/lib/frases-marca'
+import { SEO_PAGINAS } from '@/lib/seo-paginas'
 import { useEffect, useState } from 'react'
 import { SEO } from '@/components/SEO'
 import { Button } from '@/components/ui/button'
@@ -44,27 +46,25 @@ export default function Sobre() {
     mainEntity: {
       '@type': 'Organization',
       name: 'Carro e Cia Veículos',
-      description: 'Mais de 25 anos de experiência em consignação e venda de veículos em Uberaba.',
+      description: `Loja de veículos em Uberaba: compra, venda e consignação. ${FRASES.anos.frase}.`,
     },
   }
 
   return (
     <main className="flex-1 bg-background pt-24 pb-16">
-      <SEO
-        title="Sobre Carro e Cia | A História de Luiz Fernando - 20+ Anos"
-        description="Conheça Luiz Fernando e a história da Carro e Cia. 20+ anos dedicados a consignação segura, transparência e confiança em Uberaba."
-        schema={schema}
-        canonical="https://carroeciamotors.com.br/sobre"
-      />
+      <SEO {...SEO_PAGINAS['/sobre']} schema={schema} />
 
       <section className="container max-w-6xl mx-auto px-4 mb-16">
         <div className="grid lg:grid-cols-2 gap-12 items-center">
           <div className="space-y-6">
+            <h1 className="text-4xl md:text-5xl font-display font-extrabold">
+              A história da Carro e Cia em Uberaba
+            </h1>
             <div className="text-left mb-8">
               <picture className="inline-block">
                 <img
                   src="https://imagens.carroeciamotors.com.br/logos-e-imagens/logos/logo-carro-e-cia.webp"
-                  alt="Carro e Cia - 20+ anos"
+                  alt="Carro e Cia Veículos"
                   loading="eager"
                   className="max-w-full h-auto object-contain w-48"
                 />
@@ -80,9 +80,9 @@ export default function Sobre() {
                   loading="eager"
                 />
                 <div>
-                  <h1 className="text-3xl md:text-4xl font-display font-extrabold text-slate-800">
+                  <h2 className="text-3xl md:text-4xl font-display font-extrabold text-slate-800">
                     Luiz Fernando
-                  </h1>
+                  </h2>
                   <p className="text-primary font-bold text-sm uppercase tracking-wider mb-4">
                     CEO & Fundador
                   </p>
@@ -97,13 +97,13 @@ export default function Sobre() {
 
                   <div className="flex flex-col gap-2 mt-6">
                     <div className="text-[13px] text-[#25D366] font-bold">
-                      ✓ 20+ Anos de Mercado
+                      ✓ {FRASES.anos.frase}
                     </div>
                     <div className="text-[13px] text-[#25D366] font-bold">
-                      ✓ 5.000+ Clientes Satisfeitos
+                      ✓ {FRASES.clientes.frase}
                     </div>
                     <div className="text-[13px] text-[#25D366] font-bold">
-                      ✓ Referência em Uberaba
+                      ✓ Contrato por escrito
                     </div>
                   </div>
                 </div>
@@ -112,20 +112,22 @@ export default function Sobre() {
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-8 bg-muted/40 p-6 rounded-xl">
               <div className="text-center">
-                <div className="text-2xl font-black text-[#25D366] mb-1">20+</div>
+                <div className="text-2xl font-black text-[#25D366] mb-1">{FRASES.anos.numero}</div>
                 <p className="text-xs text-muted-foreground font-medium uppercase">
-                  Anos de Mercado
+                  {FRASES.anos.legenda}
                 </p>
               </div>
               <div className="text-center">
-                <div className="text-2xl font-black text-[#25D366] mb-1">5.000+</div>
+                <div className="text-2xl font-black text-[#25D366] mb-1">
+                  {FRASES.clientes.numero}
+                </div>
                 <p className="text-xs text-muted-foreground font-medium uppercase">
-                  Clientes Satisfeitos
+                  {FRASES.clientes.legenda}
                 </p>
               </div>
               <div className="text-center">
-                <div className="text-2xl font-black text-[#25D366] mb-1">100%</div>
-                <p className="text-xs text-muted-foreground font-medium uppercase">Transparência</p>
+                <div className="text-2xl font-black text-[#25D366] mb-1">Contrato</div>
+                <p className="text-xs text-muted-foreground font-medium uppercase">por escrito</p>
               </div>
             </div>
           </div>
@@ -220,7 +222,7 @@ export default function Sobre() {
               />
               <h3 className="text-xl font-bold font-display mb-1">Luiz Fernando</h3>
               <p className="text-sm text-primary font-semibold uppercase tracking-wider mb-4">
-                CEO & Fundador · 20+ anos
+                CEO & Fundador
               </p>
               <p className="text-sm text-muted-foreground mb-6">
                 Liderando a Carro e Cia com dedicação e humanidade em cada transação.
@@ -248,7 +250,7 @@ export default function Sobre() {
                 Seguro Auto · Km Zero Seguros
               </p>
               <p className="text-sm text-muted-foreground mb-6">
-                Especialista em seguro auto, garantindo a melhor cobertura pelo melhor preço.
+                Especialista em seguro auto, para comparar coberturas e preços com você.
               </p>
               <Button className="w-full bg-[#25D366] hover:bg-[#128C7E] text-white mt-auto" asChild>
                 <a

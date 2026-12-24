@@ -10,7 +10,9 @@
     "assets": {
         "directory": "./dist",
         "binding": "ASSETS",
-        "not_found_handling": "single-page-application",
+        // 24/12/2026: "none" no lugar de "single-page-application". Quem entrega as páginas agora é o
+        // worker, com título próprio e 404 para endereço que não existe (ver worker/index.ts).
+        "not_found_handling": "none",
         // 16/12/2026: link de compartilhamento (/s/*) e página do carro (/estoque/*) passam pelo
         // worker antes, para o WhatsApp/Facebook receberem a prévia com foto e preço.
         "run_worker_first": ["/s/*", "/estoque/*"]

@@ -1,3 +1,5 @@
+import { FRASES, MOSTRAR_DEPOIMENTOS_FIXOS } from '@/lib/frases-marca'
+import { SEO_PAGINAS } from '@/lib/seo-paginas'
 import { SEO } from '@/components/SEO'
 import { Button } from '@/components/ui/button'
 import { trackConversion, trackGTMEvent } from '@/lib/tracking'
@@ -10,10 +12,7 @@ export default function ConsignarMeuCarro() {
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
-      <SEO
-        title="Consignar Meu Carro | Carro e Cia Veículos"
-        description="Quer vender seu carro em Uberaba sem dor de cabeça? A gente vende por você com segurança e zero burocracia."
-      />
+      <SEO {...SEO_PAGINAS['/consignar-meu-carro']} />
 
       <section className="bg-black text-white py-20 px-4 text-center">
         <div className="container max-w-4xl mx-auto">
@@ -21,8 +20,8 @@ export default function ConsignarMeuCarro() {
             Quer vender seu carro em Uberaba sem dor de cabeça? A gente vende por você.
           </h1>
           <p className="text-xl text-gray-300 mb-10 max-w-2xl mx-auto">
-            Consigne seu veículo com a Carro e Cia e receba o valor certo, no prazo certo, com
-            segurança e zero burocracia.
+            Consigne seu veículo com a Carro e Cia e receba o valor combinado, com contrato por
+            escrito e sem cuidar da papelada.
           </p>
           <Button
             asChild
@@ -46,16 +45,16 @@ export default function ConsignarMeuCarro() {
 
           <div className="mt-12 grid md:grid-cols-3 gap-6 text-center border-t border-white/10 pt-8">
             <div>
-              <div className="text-3xl font-bold text-red-500 mb-1">+25 anos</div>
-              <div className="text-sm text-gray-400">de mercado em Uberaba</div>
+              <div className="text-3xl font-bold text-red-500 mb-1">{FRASES.anos.numero}</div>
+              <div className="text-sm text-gray-400">{FRASES.anos.legenda}</div>
             </div>
             <div>
-              <div className="text-3xl font-bold text-red-500 mb-1">+500</div>
-              <div className="text-sm text-gray-400">veículos vendidos por ano</div>
+              <div className="text-3xl font-bold text-red-500 mb-1">{FRASES.clientes.numero}</div>
+              <div className="text-sm text-gray-400">{FRASES.clientes.legenda}</div>
             </div>
             <div>
-              <div className="text-3xl font-bold text-red-500 mb-1">100%</div>
-              <div className="text-sm text-gray-400">de segurança na negociação</div>
+              <div className="text-3xl font-bold text-red-500 mb-1">Contrato</div>
+              <div className="text-sm text-gray-400">por escrito, com o valor mínimo</div>
             </div>
           </div>
         </div>
@@ -131,10 +130,10 @@ export default function ConsignarMeuCarro() {
           <h2 className="text-3xl font-bold text-center mb-10">Por que a Carro e Cia?</h2>
           <div className="grid sm:grid-cols-2 gap-4">
             {[
-              'Mais de 25 anos em Uberaba',
+              FRASES.anos.frase,
               'Loja física em avenida estratégica',
-              'Anúncio em iCarros, WebMotors e Mercado Livre',
-              'Contrato de consignação protegendo você',
+              'Anúncio na Webmotors, na OLX e no Mercado Livre',
+              'Contrato de consignação por escrito',
               'Luiz Fernando cuida pessoalmente de cada negociação',
               'Compradores ativos todo dia na loja',
             ].map((motivo, i) => (
@@ -147,31 +146,36 @@ export default function ConsignarMeuCarro() {
         </div>
       </section>
 
-      <section className="py-20 bg-black text-white px-4">
-        <div className="container max-w-5xl mx-auto">
-          <h2 className="text-3xl font-bold text-center mb-12">O que dizem nossos clientes</h2>
-          <div className="grid md:grid-cols-3 gap-8">
-            <div className="bg-white/10 p-6 rounded-2xl">
-              <p className="italic mb-4">
-                "Tentei vender sozinho por 3 meses. Em 2 semanas com o Luiz o carro saiu."
-              </p>
-              <div className="font-bold text-red-400">— João Paulo, Uberaba</div>
-            </div>
-            <div className="bg-white/10 p-6 rounded-2xl">
-              <p className="italic mb-4">
-                "Processo simples, transparente e recebi o valor que queria."
-              </p>
-              <div className="font-bold text-red-400">— Márcia Oliveira, Uberaba</div>
-            </div>
-            <div className="bg-white/10 p-6 rounded-2xl">
-              <p className="italic mb-4">
-                "Nunca mais vendo carro sozinho. O Luiz resolveu tudo por mim."
-              </p>
-              <div className="font-bold text-red-400">— Carlos Eduardo, Uberaba</div>
+      {MOSTRAR_DEPOIMENTOS_FIXOS && (
+        <section className="py-20 bg-black text-white px-4">
+          <div className="container max-w-5xl mx-auto">
+            <h2 className="text-3xl font-bold text-center mb-12">O que dizem nossos clientes</h2>
+            <p className="text-center text-sm text-gray-400 -mt-8 mb-10">
+              Experiências individuais. O prazo e o valor mudam conforme o carro.
+            </p>
+            <div className="grid md:grid-cols-3 gap-8">
+              <div className="bg-white/10 p-6 rounded-2xl">
+                <p className="italic mb-4">
+                  "Tentei vender sozinho por 3 meses. Em 2 semanas com o Luiz o carro saiu."
+                </p>
+                <div className="font-bold text-red-400">— João Paulo, Uberaba</div>
+              </div>
+              <div className="bg-white/10 p-6 rounded-2xl">
+                <p className="italic mb-4">
+                  "Processo simples, transparente e recebi o valor que queria."
+                </p>
+                <div className="font-bold text-red-400">— Márcia Oliveira, Uberaba</div>
+              </div>
+              <div className="bg-white/10 p-6 rounded-2xl">
+                <p className="italic mb-4">
+                  "Nunca mais vendo carro sozinho. O Luiz resolveu tudo por mim."
+                </p>
+                <div className="font-bold text-red-400">— Carlos Eduardo, Uberaba</div>
+              </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       <section className="py-20 px-4 bg-muted/20">
         <div className="container max-w-4xl mx-auto grid md:grid-cols-2 gap-12 items-center">

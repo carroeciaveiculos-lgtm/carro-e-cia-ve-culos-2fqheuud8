@@ -1,3 +1,4 @@
+import { SEO_PAGINAS } from '@/lib/seo-paginas'
 import { SEO } from '@/components/SEO'
 import { Button } from '@/components/ui/button'
 import {
@@ -40,10 +41,10 @@ const FEATURES = [
   },
   {
     icon: HeartPulse,
-    title: 'Seguro de Vida Incluso',
+    title: 'Proteção para Pessoas',
     color: 'text-green-600',
     bg: 'bg-green-50',
-    desc: 'A maioria dos seguros auto inclui cobertura de vida para o condutor. Proteção dupla: veículo e família.',
+    desc: 'Existe cobertura opcional de acidentes pessoais para quem está no carro. Confira na cotação se ela está incluída na sua apólice.',
   },
   {
     icon: Users,
@@ -153,9 +154,7 @@ export default function SeguroAuto() {
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <SEO
-        title="Seguro Auto em Uberaba | Km Zero Corretora de Seguros"
-        description="Cote seu seguro auto em Uberaba com a Km Zero Corretora. Adriana Araújo — SUSEP desde 2003, 20+ anos de experiência. Atendimento humanizado, cotação em minutos. Fale agora."
-        canonical="https://carroeciamotors.com.br/seguro-auto"
+        {...SEO_PAGINAS['/seguro-auto']}
         image="https://imagens.carroeciamotors.com.br/logos-e-imagens/fotos/Adriana-foto-profissional.webp"
         schema={SCHEMA}
       />
@@ -180,11 +179,12 @@ export default function SeguroAuto() {
             Zero Corretora
           </div>
           <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold mb-6 leading-tight text-white">
-            Comprou seu carro. <br className="hidden md:block" /> Agora proteja.
+            Seguro auto em Uberaba
           </h1>
           <p className="text-lg md:text-xl text-slate-300 mb-6 max-w-2xl mx-auto">
-            Saia da Carro e Cia com seu veículo novo e com o seguro já contratado no mesmo dia. A Km
-            Zero Corretora cuida de tudo — com quem realmente entende do assunto.
+            Comprou seu carro? Agora proteja. Saia da Carro e Cia com seu veículo novo e com o
+            seguro já contratado no mesmo dia. A Km Zero Corretora cuida de tudo — com quem
+            realmente entende do assunto.
           </p>
           <div className="flex flex-wrap justify-center gap-6 text-sm font-bold text-blue-200 mb-10">
             <span>[20+] anos de SUSEP</span>

@@ -1,3 +1,4 @@
+import { SEO_PAGINAS } from '@/lib/seo-paginas'
 import { SEO } from '@/components/SEO'
 import { Button } from '@/components/ui/button'
 import { getWhatsAppLink } from '@/lib/whatsapp'
@@ -33,31 +34,28 @@ export default function ComoFuncionaConsignacao() {
       n: '4',
       emoji: '📣',
       title: 'ANÚNCIO PROFISSIONAL',
-      desc: 'Cuidamos das fotos, da descrição e do anúncio do seu veículo em: iCarros, WebMotors, Mercado Livre, OLX e no nosso Showroom físico.',
+      desc: 'Cuidamos das fotos, da descrição e do anúncio do seu veículo na Webmotors, na OLX, no Mercado Livre, no nosso site e na loja física.',
       cta: 'QUERO ANUNCIAR MEU CARRO',
     },
     {
       n: '5',
       emoji: '🤝',
       title: 'NEGOCIAÇÃO SEGURA',
-      desc: 'Quando aparecer um comprador sério o Luiz te liga antes de qualquer negociação. Você aprova a proposta. Verificamos o comprador, a documentação e garantimos que a venda acontece com total segurança para você.',
+      desc: 'Quando aparecer um comprador sério o Luiz te liga antes de qualquer negociação. Você aprova a proposta. Conferimos os dados do comprador e a documentação antes de fechar.',
       cta: 'VENDER COM SEGURANÇA',
     },
     {
       n: '6',
       emoji: '💰',
       title: 'VOCÊ RECEBE O VALOR',
-      desc: 'Venda concluída — você recebe o valor combinado sem surpresas. Cuidamos de toda a transferência e burocracia do DETRAN para que seu nome fique 100% limpo após a venda.',
+      desc: 'Venda concluída — você recebe o valor combinado sem surpresas. Cuidamos da transferência e da papelada do DETRAN.',
       cta: 'QUERO VENDER MEU CARRO',
     },
   ]
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
-      <SEO
-        title="Como Funciona a Consignação | Carro e Cia Veículos"
-        description="Como vendemos seu carro com segurança em 6 etapas. Transparência e proteção total do primeiro contato até o dinheiro na sua conta."
-      />
+      <SEO {...SEO_PAGINAS['/como-funciona-a-consignacao']} />
 
       <section className="bg-black text-white py-20 px-4 text-center">
         <div className="container max-w-4xl mx-auto">
@@ -65,7 +63,7 @@ export default function ComoFuncionaConsignacao() {
             Como vendemos seu carro com segurança em 6 etapas
           </h1>
           <p className="text-xl text-gray-300 mb-10 max-w-2xl mx-auto">
-            Transparência e proteção total do primeiro contato até o dinheiro na sua conta.
+            Do primeiro contato até o pagamento, com contrato por escrito.
           </p>
           <Button
             asChild

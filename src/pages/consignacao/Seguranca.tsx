@@ -1,3 +1,4 @@
+import { FRASES, MOSTRAR_DEPOIMENTOS_FIXOS } from '@/lib/frases-marca'
 import { ConsignacaoLPForm } from '@/components/ConsignacaoLPForm'
 import { CheckCircle2, XCircle } from 'lucide-react'
 import { SEO } from '@/components/SEO'
@@ -12,7 +13,7 @@ export default function Seguranca() {
     <div className="min-h-screen bg-background">
       <SEO
         title="Venda Segura de Veículos | Carro e Cia"
-        description="Vender seu carro sozinho em Uberaba pode ser o maior erro da sua vida. Na Carro e Cia você vende com total segurança."
+        description="Vender seu carro sozinho em Uberaba pode ser o maior erro da sua vida. Na Carro e Cia você vende com contrato por escrito e equipe cuidando de tudo."
       />
 
       <section className="bg-black text-white py-20 px-4 text-center">
@@ -22,8 +23,8 @@ export default function Seguranca() {
           </h1>
           <p className="text-xl text-gray-300 mb-10 max-w-2xl mx-auto">
             Golpe do cheque sem fundo, test drive que não volta, comprador laranja... Isso acontece
-            todo dia aqui na cidade. Na Carro e Cia você vende com total segurança — sem risco
-            nenhum.
+            todo dia aqui na cidade. Na Carro e Cia a nossa equipe atende os interessados e você
+            vende com contrato por escrito.
           </p>
           <Button
             asChild
@@ -45,16 +46,16 @@ export default function Seguranca() {
 
           <div className="mt-12 grid md:grid-cols-3 gap-6 text-center border-t border-white/10 pt-8">
             <div>
-              <div className="text-3xl font-bold text-red-500 mb-1">+25 anos</div>
-              <div className="text-sm text-gray-400">protegendo vendedores</div>
+              <div className="text-3xl font-bold text-red-500 mb-1">{FRASES.anos.numero}</div>
+              <div className="text-sm text-gray-400">{FRASES.anos.legenda}</div>
             </div>
             <div>
-              <div className="text-3xl font-bold text-red-500 mb-1">100%</div>
-              <div className="text-sm text-gray-400">das vendas com contrato</div>
+              <div className="text-3xl font-bold text-red-500 mb-1">Contrato</div>
+              <div className="text-sm text-gray-400">por escrito</div>
             </div>
             <div>
-              <div className="text-3xl font-bold text-red-500 mb-1">Zero</div>
-              <div className="text-sm text-gray-400">golpes na nossa história</div>
+              <div className="text-3xl font-bold text-red-500 mb-1">Transferência</div>
+              <div className="text-sm text-gray-400">acompanhada pela equipe</div>
             </div>
           </div>
         </div>
@@ -108,33 +109,38 @@ export default function Seguranca() {
         </div>
       </section>
 
-      <section className="py-20 px-4 bg-black text-white">
-        <div className="container max-w-5xl mx-auto">
-          <h2 className="text-3xl font-bold text-center mb-12">O que dizem nossos clientes</h2>
-          <div className="grid md:grid-cols-3 gap-8">
-            <div className="bg-white/10 p-6 rounded-2xl">
-              <p className="italic mb-4">
-                "Tentei vender sozinho e quase cai num golpe. O comprador sumiu 40 minutos no test
-                drive. Nunca mais."
-              </p>
-              <div className="font-bold text-red-400">— Marcos Vinícius, Uberaba</div>
-            </div>
-            <div className="bg-white/10 p-6 rounded-2xl">
-              <p className="italic mb-4">
-                "O Luiz me explicou os riscos. Em 3 semanas recebi o valor que queria com contrato
-                certinho."
-              </p>
-              <div className="font-bold text-red-400">— Patrícia Mendonça, Uberaba</div>
-            </div>
-            <div className="bg-white/10 p-6 rounded-2xl">
-              <p className="italic mb-4">
-                "Minha filha caiu no golpe do cheque. Com o Luiz isso nunca teria acontecido."
-              </p>
-              <div className="font-bold text-red-400">— Dona Aparecida, Uberaba</div>
+      {MOSTRAR_DEPOIMENTOS_FIXOS && (
+        <section className="py-20 px-4 bg-black text-white">
+          <div className="container max-w-5xl mx-auto">
+            <h2 className="text-3xl font-bold text-center mb-12">O que dizem nossos clientes</h2>
+            <p className="text-center text-sm text-gray-400 -mt-8 mb-10">
+              Experiências individuais. O prazo e o valor mudam conforme o carro.
+            </p>
+            <div className="grid md:grid-cols-3 gap-8">
+              <div className="bg-white/10 p-6 rounded-2xl">
+                <p className="italic mb-4">
+                  "Tentei vender sozinho e quase cai num golpe. O comprador sumiu 40 minutos no test
+                  drive. Nunca mais."
+                </p>
+                <div className="font-bold text-red-400">— Marcos Vinícius, Uberaba</div>
+              </div>
+              <div className="bg-white/10 p-6 rounded-2xl">
+                <p className="italic mb-4">
+                  "O Luiz me explicou os riscos. Em 3 semanas recebi o valor que queria com contrato
+                  certinho."
+                </p>
+                <div className="font-bold text-red-400">— Patrícia Mendonça, Uberaba</div>
+              </div>
+              <div className="bg-white/10 p-6 rounded-2xl">
+                <p className="italic mb-4">
+                  "Minha filha caiu no golpe do cheque. Com o Luiz isso nunca teria acontecido."
+                </p>
+                <div className="font-bold text-red-400">— Dona Aparecida, Uberaba</div>
+              </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       <section className="py-20 px-4 bg-muted/20">
         <div className="container max-w-4xl mx-auto grid md:grid-cols-2 gap-12 items-center">

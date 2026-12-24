@@ -45,8 +45,8 @@ export function HomeFaqContact() {
               </AccordionTrigger>
               <AccordionContent className="text-muted-foreground leading-relaxed text-sm md:text-base">
                 Sim, temos parceria com os principais bancos (Bradesco, BV, Santander, Safra, Porto
-                Bank) para garantir a melhor taxa para o comprador do seu veículo, facilitando a
-                venda.
+                Bank) e comparamos as opções para o comprador do seu veículo. A aprovação depende da
+                análise do banco.
               </AccordionContent>
             </AccordionItem>
             <AccordionItem value="item-4">

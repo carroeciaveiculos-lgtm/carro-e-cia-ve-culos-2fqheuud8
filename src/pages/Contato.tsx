@@ -1,3 +1,4 @@
+import { SEO_PAGINAS } from '@/lib/seo-paginas'
 import { SEO } from '@/components/SEO'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -74,14 +75,12 @@ export default function Contato() {
 
   return (
     <main className="flex-1 bg-background pt-24 pb-16">
-      <SEO
-        title="Contato Carro e Cia | WhatsApp, Email, Telefone - Uberaba"
-        description="Entre em contato com Carro e Cia. WhatsApp, email, telefone, mapa. Resposta rápida, atendimento humanizado, soluções certas."
-        canonical="https://carroeciamotors.com.br/contato"
-      />
+      <SEO {...SEO_PAGINAS['/contato']} />
 
       <section className="container max-w-5xl mx-auto px-4 mb-20 text-center">
-        <h1 className="text-4xl md:text-6xl font-display font-extrabold mb-4">Vamos Conversar?</h1>
+        <h1 className="text-4xl md:text-6xl font-display font-extrabold mb-4">
+          Fale com a Carro e Cia em Uberaba
+        </h1>
         <p className="text-xl text-muted-foreground mb-12">
           Escolha o melhor jeito de entrar em contato conosco
         </p>
@@ -116,9 +115,7 @@ export default function Contato() {
               <span className="flex items-center font-bold text-xl">
                 <Mail className="mr-2 w-6 h-6" /> Enviar Email
               </span>
-              <span className="text-sm font-normal opacity-90">
-                Consulta escrita + resposta em 24h
-              </span>
+              <span className="text-sm font-normal opacity-90">Resposta no horário da loja</span>
             </a>
           </Button>
           <Button
