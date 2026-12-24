@@ -121,7 +121,10 @@ export default function VendaCarroRapido() {
           <p>Nossa equipe cuida de tudo:</p>
           <ul>
             <li>Fotos profissionais do veículo</li>
-            <li>Anúncio em todos os canais digitais — OLX, Webmotors, Instagram, Google</li>
+            <li>
+              Anúncio em todos os canais digitais — OLX, Webmotors, NaPista, Mercado Livre,
+              Instagram, Google
+            </li>
             <li>Atendimento completo aos compradores</li>
             <li>Negociação e verificação de documentos</li>
             <li>Transferência segura e sem burocracia</li>

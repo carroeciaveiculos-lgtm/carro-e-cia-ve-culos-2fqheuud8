@@ -132,7 +132,7 @@ export default function ConsignarMeuCarro() {
             {[
               FRASES.anos.frase,
               'Loja física em avenida estratégica',
-              'Anúncio na Webmotors, na OLX e no Mercado Livre',
+              'Anúncio na Webmotors, na OLX, no NaPista e no Mercado Livre',
               'Contrato de consignação por escrito',
               'Luiz Fernando cuida pessoalmente de cada negociação',
               'Compradores ativos todo dia na loja',

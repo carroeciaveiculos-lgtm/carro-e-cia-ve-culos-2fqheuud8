@@ -86,7 +86,7 @@ export default function Servicos() {
                   'Atendimento aos interessados por nossa conta',
                   'Contrato por escrito',
                   'Avaliação profissional',
-                  'Anúncio na Webmotors, na OLX e no Mercado Livre',
+                  'Anúncio na Webmotors, na OLX, no NaPista e no Mercado Livre',
                   'Zero burocracia',
                 ].map((item, i) => (
                   <li key={i} className="flex items-center gap-3">

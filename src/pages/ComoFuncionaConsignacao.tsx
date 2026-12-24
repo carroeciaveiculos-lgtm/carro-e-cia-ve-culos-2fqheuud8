@@ -34,7 +34,7 @@ export default function ComoFuncionaConsignacao() {
       n: '4',
       emoji: '📣',
       title: 'ANÚNCIO PROFISSIONAL',
-      desc: 'Cuidamos das fotos, da descrição e do anúncio do seu veículo na Webmotors, na OLX, no Mercado Livre, no nosso site e na loja física.',
+      desc: 'Cuidamos das fotos, da descrição e do anúncio do seu veículo na Webmotors, na OLX, no NaPista, no Mercado Livre, no nosso site e na loja física.',
       cta: 'QUERO ANUNCIAR MEU CARRO',
     },
     {

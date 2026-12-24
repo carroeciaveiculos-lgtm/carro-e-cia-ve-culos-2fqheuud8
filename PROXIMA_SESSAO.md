@@ -11,11 +11,11 @@ Referência do `main` ao fechar a sessão de 12/12: `d5b0d18` (merge do PR #133;
 - Migrations APLICADAS e conferidas em 23/12, antes do merge: `20261223160616_artigo_ajuda_videochamada_confirmou` e `20261223161000_agendamento_confirmado_em`.
 - Testado: ferramentas da Clara no bun com banco falso, SQL em Postgres 16 local, telas com backend falso, lint, build. NÃO testado: a IA real decidindo cancelar.
 
-## 24/12/2026 — textos e SEO das páginas públicas (EM REVISÃO, não publicado; mesclar = publicar, pede sim da Dryka)
+## 24/12/2026 — textos e SEO das páginas públicas (PR 239; "Pode publicar" da Dryka em 24/12)
 - Frases dela e a alternativa de cada uma em `src/lib/frases-marca.ts`; trocar a palavra em `ESCOLHA` muda o site todo, inclusive a capa.
 - Títulos, descrições e lista de endereços que existem em `src/lib/seo-paginas.ts`. Página pública nova em `App.tsx` precisa entrar ali, senão o worker responde 404.
 - `wrangler.jsonc` com `not_found_handling: none`: quem entrega as páginas é o worker. Depois de publicar, conferir início, `/estoque`, `/admin/login` e um endereço inexistente (404).
-- Fora deste pacote (Etapa 3): redirecionar as páginas repetidas de consignação. Falta da Dryka: prova das três frases e origem dos 12 depoimentos fixos.
+- Fora deste pacote (Etapa 3): redirecionar as páginas repetidas de consignação. Decisão dela em 24/12: ficam as frases dela. Provas das frases e origem dos 12 depoimentos fixos não informadas.
 
 ## 22/12/2026 — a Clara não fala de negociação (PR #231, publicado com o sim da Dryka em 22/12 22:37Z)
 - Regra incondicional dela: cliente falou em fechar, forma de pagar ou desconto, a IA não responde nada disso; chama o consultor e pede que aguarde. Trava em código: `ai-sdr/negociacao.ts` (texto fixo, sem IA) + corte de frase da IA que toque no assunto.

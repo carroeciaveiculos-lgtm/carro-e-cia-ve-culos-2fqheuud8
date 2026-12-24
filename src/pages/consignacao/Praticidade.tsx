@@ -47,7 +47,7 @@ export default function Praticidade() {
             </div>
             <div>
               <div className="text-3xl font-bold text-red-500 mb-1">Portais</div>
-              <div className="text-sm text-gray-400">Webmotors, OLX e Mercado Livre</div>
+              <div className="text-sm text-gray-400">Webmotors, OLX, NaPista e Mercado Livre</div>
             </div>
             <div>
               <div className="text-3xl font-bold text-red-500 mb-1">{FRASES.anos.numero}</div>

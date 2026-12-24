@@ -90,7 +90,7 @@ export default function Consignacao() {
               {
                 icon: '💰',
                 title: '4. Anunciamos e Você Recebe',
-                desc: 'Webmotors, OLX e Mercado Livre. Você recebe quando vender!',
+                desc: 'Webmotors, OLX, NaPista e Mercado Livre. Você recebe quando vender!',
                 time: 'Prazo varia',
               },
             ].map((step, i) => (
@@ -147,7 +147,7 @@ export default function Consignacao() {
               <div>
                 <h3 className="text-xl font-bold mb-2">Múltiplas Plataformas</h3>
                 <p className="text-gray-400">
-                  Webmotors, OLX, Mercado Livre, nosso site e loja física.
+                  Webmotors, OLX, NaPista, Mercado Livre, nosso site e loja física.
                 </p>
               </div>
             </div>

@@ -187,9 +187,10 @@ export default function VenderMeuCarro() {
           <h2>A Solução: Consignação de Veículos</h2>
           <p>
             Na Carro e Cia, você consigna seu carro conosco e nós cuidamos de tudo. Oferecemos
-            avaliação profissional e gratuita, anunciamos na Webmotors, na OLX, no Mercado Livre e
-            no nosso próprio site, tiramos fotos profissionais com descrição atrativa, fazemos todo
-            o atendimento aos interessados, negociamos os valores e cuidamos da documentação.
+            avaliação profissional e gratuita, anunciamos na Webmotors, na OLX, no NaPista, no
+            Mercado Livre e no nosso próprio site, tiramos fotos profissionais com descrição
+            atrativa, fazemos todo o atendimento aos interessados, negociamos os valores e cuidamos
+            da documentação.
           </p>
 
           <h2>Como Funciona a Consignação?</h2>
@@ -205,7 +206,7 @@ export default function VenderMeuCarro() {
               },
               {
                 title: 'Passo 3: Anúncio Multi-plataforma',
-                desc: 'Seu carro ganha o mundo! Anunciamos na Webmotors, na OLX, no Mercado Livre e no nosso site.',
+                desc: 'Seu carro ganha o mundo! Anunciamos na Webmotors, na OLX, no NaPista, no Mercado Livre e no nosso site.',
               },
               {
                 title: 'Passo 4: Atendimento e venda',
