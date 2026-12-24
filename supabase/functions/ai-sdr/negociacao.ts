@@ -7,7 +7,9 @@
 //   1. clienteFalaEmNegociacao: mensagem do cliente sobre o assunto não vai para a IA; sai um
 //      texto fixo e a equipe é avisada.
 //   2. removerNegociacao: frase da IA sobre o assunto é cortada antes de ir ao cliente.
-// Funções puras, sem imports: dá para testar fora do Deno.
+// Funções puras: dá para testar fora do Deno.
+
+import { situacaoDaLoja } from './horario.ts'
 
 // Marcador em conversation_history (sender = 'internal_note').
 export const MARCADOR_NEGOCIACAO = 'negociacao_consultor_chamado'
@@ -145,25 +147,6 @@ export function removerNegociacao(texto: string): {
   const final =
     vazio || limpo.includes('?') ? limpo : `${limpo}\n\nO que mais você gostaria de saber?`
   return { texto: final, cortou: true, vazio }
-}
-
-/** Situação da loja agora, no fuso de Uberaba. Seg a sex 8h às 18h, sáb 8h às 12h. */
-export function situacaoDaLoja(agora: Date): { aberta: boolean; reabre: string } {
-  const partes = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'America/Sao_Paulo',
-    weekday: 'short',
-    hour: '2-digit',
-    hourCycle: 'h23',
-  }).formatToParts(agora)
-  const parte = (tipo: string) => partes.find((p) => p.type === tipo)?.value ?? ''
-  const dia = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(parte('weekday'))
-  const hora = Number(parte('hour'))
-  const fecha = (d: number) => (d === 0 ? 0 : d === 6 ? 12 : 18)
-  if (hora >= 8 && hora < fecha(dia)) return { aberta: true, reabre: '' }
-  if (dia !== 0 && hora < 8) return { aberta: false, reabre: 'hoje às 8h' }
-  if (dia === 0 || dia === 5) return { aberta: false, reabre: 'amanhã às 8h' }
-  if (dia === 6) return { aberta: false, reabre: 'na segunda-feira às 8h' }
-  return { aberta: false, reabre: 'amanhã às 8h' }
 }
 
 /** Texto fixo ao cliente. Não cita preço, prazo, desconto nem forma de pagamento. */

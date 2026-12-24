@@ -71,19 +71,6 @@ export function ajustarFerramentasAgenda(ferramentas: any[]): any[] {
 export const nomeDoTipo = (tipo: string | null | undefined) =>
   tipo === 'avaliacao' ? 'avaliação' : tipo === 'videochamada' ? 'videochamada' : 'visita'
 
-const OFFSET_BRASILIA_MS = 3 * 60 * 60 * 1000
-
-/** Horário da loja (Dryka, 15/12/2026): seg a sex 8h às 18h, sáb 8h às 12h. Null = pode agendar. */
-export function recusaForaDoHorario(data: Date): string | null {
-  // O Brasil não tem horário de verão desde 2019: -03:00 vale o ano todo.
-  const local = new Date(data.getTime() - OFFSET_BRASILIA_MS)
-  const dia = local.getUTCDay()
-  const minutos = local.getUTCHours() * 60 + local.getUTCMinutes()
-  const fecha = dia === 0 ? 0 : dia === 6 ? 12 * 60 : 18 * 60
-  if (minutos >= 8 * 60 && minutos < fecha) return null
-  return 'Horário fora do funcionamento da loja (segunda a sexta das 8h às 18h, sábado das 8h às 12h, domingo fechado). Nada foi agendado. Ofereça ao cliente duas opções dentro desse horário.'
-}
-
 export const formatarQuando = (dataHora: string) =>
   new Date(dataHora).toLocaleString('pt-BR', {
     timeZone: 'America/Sao_Paulo',
