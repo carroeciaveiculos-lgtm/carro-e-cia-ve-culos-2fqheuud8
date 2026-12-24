@@ -189,9 +189,9 @@ export default function SeguroAuto() {
           <div className="flex flex-wrap justify-center gap-6 text-sm font-bold text-blue-200 mb-10">
             <span>25 anos de experiência</span>
             <span>|</span>
-            <span>[10] seguradoras parceiras</span>
+            <span>10 seguradoras parceiras</span>
             <span>|</span>
-            <span>[⚡ Cotação] em minutos</span>
+            <span>⚡ Cotação em minutos</span>
           </div>
           <div className="flex flex-col sm:flex-row gap-4 w-full sm:w-auto mb-2">
             <Button

@@ -146,9 +146,9 @@ export default function ConsorcioAuto() {
           <div className="flex flex-wrap justify-center gap-6 text-sm font-bold text-orange-200 mb-10">
             <span>25 anos de experiência</span>
             <span>|</span>
-            <span>[2] administradoras</span>
+            <span>2 administradoras</span>
             <span>|</span>
-            <span>[🚗 Lance] com seu carro atual</span>
+            <span>🚗 Lance com seu carro atual</span>
           </div>
 
           <div className="flex flex-col sm:flex-row gap-4 w-full sm:w-auto mb-2">
