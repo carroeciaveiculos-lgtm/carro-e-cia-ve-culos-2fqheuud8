@@ -28,10 +28,17 @@
 //   - página da lista (src/lib/seo-paginas.ts) já sai com título, descrição e endereço oficial
 //     próprios no HTML, antes do JavaScript;
 //   - endereço que não existe mostra a mesma tela "Página não encontrada", agora com o código 404
-//     (antes era 200, e o Google podia guardar página inexistente).
+//     (antes era 200, e o Google podia guardar página inexistente);
+//   - endereço antigo da lista REDIRECIONAMENTOS responde 301 para a página que ficou no lugar.
 // PÁGINA NOVA em src/App.tsx precisa entrar em src/lib/seo-paginas.ts, senão responde 404.
 
-import { normalizarCaminho, paginaExiste, seoDaPagina, SITE_URL } from '../src/lib/seo-paginas'
+import {
+  normalizarCaminho,
+  novoEndereco,
+  paginaExiste,
+  seoDaPagina,
+  SITE_URL,
+} from '../src/lib/seo-paginas'
 
 interface Env {
   ASSETS: { fetch: (request: Request) => Promise<Response> }
@@ -324,6 +331,17 @@ export default {
       // /sitemap.xml e outros desvios do public/_redirects são resolvidos pelos arquivos do site.
       const arquivo = await env.ASSETS.fetch(request)
       if (arquivo.status !== 404) return arquivo
+      const novo = url.hostname.startsWith('hub.') ? undefined : novoEndereco(url.pathname)
+      if (novo) {
+        // Cache de 1 hora: se um destino mudar, o navegador não fica preso ao antigo.
+        return new Response(null, {
+          status: 301,
+          headers: {
+            Location: `${url.origin}${novo}${url.search}`,
+            'Cache-Control': 'public, max-age=3600',
+          },
+        })
+      }
       return abrirPagina(request, env, url.pathname)
     }
     return env.ASSETS.fetch(request)

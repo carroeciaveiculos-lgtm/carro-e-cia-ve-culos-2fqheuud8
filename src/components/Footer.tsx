@@ -81,6 +81,22 @@ export function Footer() {
               </li>
               <li>
                 <Link
+                  to="/vender-meu-carro"
+                  className="text-muted-foreground hover:text-primary transition-colors"
+                >
+                  Vender Meu Carro
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/carros-seminovos-uberaba-mg"
+                  className="text-muted-foreground hover:text-primary transition-colors"
+                >
+                  Garagem de Carros em Uberaba
+                </Link>
+              </li>
+              <li>
+                <Link
                   to="/servicos"
                   className="text-muted-foreground hover:text-primary transition-colors"
                 >
