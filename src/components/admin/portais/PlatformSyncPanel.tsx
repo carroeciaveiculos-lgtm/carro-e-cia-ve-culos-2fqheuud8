@@ -231,6 +231,9 @@ export function PlatformSyncPanel({ platformSlug, platformColor }: Props) {
                     <p className="text-[10px] text-gray-400">
                       {v.veiculos?.ano_modelo || 'N/A'} · {v.veiculos?.placa || 'S/Placa'}
                     </p>
+                    {platformSlug === 'mercadolivre' && v.erro_msg && (
+                      <p className="text-[10px] text-amber-700">{v.erro_msg}</p>
+                    )}
                   </div>
                   <WMStatusBadge status={v.status} />
                 </div>

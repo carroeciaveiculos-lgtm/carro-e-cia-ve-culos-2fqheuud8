@@ -378,6 +378,11 @@ verify_jwt = false
 [functions.ads-resumo-diario]
 verify_jwt = false
 
+# Conferência diária dos anúncios do Mercado Livre (24/12/2026): só leitura lá; chamada pelo cron,
+# valida x-internal-secret.
+[functions.ml-conferir-anuncios]
+verify_jwt = false
+
 # Funil do anúncio à venda (21/12/2026): chamada pelo gatilho do banco; valida x-internal-secret.
 [functions.enviar-eventos-anuncio]
 verify_jwt = false

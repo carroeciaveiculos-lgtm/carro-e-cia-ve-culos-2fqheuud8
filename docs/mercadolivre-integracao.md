@@ -5,7 +5,7 @@ _Becos sem saída_ lista o que já foi testado e falhou — **não repita**. Ao
 descobrir algo novo, acrescente aqui com data e fonte, em vez de deixar só no
 histórico de conversa.
 
-Última atualização: 2026-09-03.
+Última atualização: 2026-12-24.
 
 ## O caminho de um veículo até o anúncio
 
@@ -23,6 +23,20 @@ veiculos (CRM)
 O robô automático (cron `ml-sync`) usa o mesmo código de montagem de payload
 (`_shared/ml-client.ts`) — qualquer bug nesse arquivo afeta os dois caminhos
 (manual e automático).
+
+## Conferência diária da situação real (24/12/2026)
+
+O `ml-sync` só fala com o Mercado Livre quando há algo na fila. Se o anúncio é encerrado do lado de lá
+(prazo, pausa, exclusão no painel), nada avisava o CRM: em 24/12/2026, 6 carros constavam como publicados
+com o anúncio `closed`. A function `ml-conferir-anuncios` (cron `ml-conferir-anuncios-diario`, 07:30 de
+Brasília) lê `GET /items?ids=...` e grava em `ml_listings`: `situacao_ml` (texto cru do ML), `motivo_ml`
+(em português), `encerrado_em` (é o `last_updated` do ML, a melhor data disponível) e `conferido_em`.
+Também corrige `status` e `veiculos.publicado_mercadolivre`. **Nunca republica nem edita anúncio.**
+
+- Ensaio: chamar com `{"dry_run": true}` e `x-internal-secret`. Cada rodada fica em `logs_integracao`,
+  `portal = 'mercadolivre_conferencia'`, com a cota do pacote (`classifieds_quota/MLB1744`).
+- O motivo da recusa do `ml-sync` fica em `logs_integracao` (`portal = 'mercadolivre_sync'`), não em `sync_log`.
+- Republicar um anúncio encerrado cria um anúncio NOVO, com outro número (documentação do ML).
 
 ## Fatos confirmados
 
