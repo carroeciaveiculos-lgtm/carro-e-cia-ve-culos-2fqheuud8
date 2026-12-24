@@ -272,7 +272,7 @@ export default function Servicos() {
             <div className="order-2 lg:order-1 space-y-6">
               <h2 className="text-3xl font-display font-bold">Km Zero Seguros e Consórcios</h2>
               <p className="text-lg text-muted-foreground">
-                20+ anos de expertise. Adriana e Gabriel: especialistas em proteção.
+                25 anos de expertise. Adriana e Gabriel: especialistas em proteção.
               </p>
               <ul className="space-y-3">
                 {[

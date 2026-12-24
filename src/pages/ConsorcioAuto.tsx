@@ -63,7 +63,7 @@ const SCHEMA = {
       name: 'Adriana Araújo',
       jobTitle: 'Consultora de Consórcios',
       description:
-        'Especialista em planejamento financeiro automotivo com 20+ anos ajudando famílias em Uberaba a conquistar veículos com inteligência e sem juros.',
+        'Especialista em planejamento financeiro automotivo com 25 anos de experiência ajudando famílias em Uberaba a conquistar veículos com inteligência e sem juros.',
     },
     {
       '@type': 'FAQPage',
@@ -144,7 +144,7 @@ export default function ConsorcioAuto() {
 
           {/* NÚMEROS DE AUTORIDADE */}
           <div className="flex flex-wrap justify-center gap-6 text-sm font-bold text-orange-200 mb-10">
-            <span>[20+] anos de experiência</span>
+            <span>25 anos de experiência</span>
             <span>|</span>
             <span>[2] administradoras</span>
             <span>|</span>
@@ -182,7 +182,7 @@ export default function ConsorcioAuto() {
               <Shield className="w-4 h-4 mr-2 text-purple-500" /> Sem entrada obrigatória
             </span>
             <span className="flex items-center">
-              <Star className="w-4 h-4 mr-2 text-yellow-500" /> +20 anos de mercado
+              <Star className="w-4 h-4 mr-2 text-yellow-500" /> 25 anos de mercado
             </span>
           </div>
         </div>
@@ -381,7 +381,7 @@ export default function ConsorcioAuto() {
             </div>
             <div className="md:w-7/12 p-8 md:p-12 flex flex-col justify-center">
               <h3 className="text-2xl font-bold text-slate-900 mb-4 leading-tight">
-                20 anos ajudando Uberaba a fazer escolhas financeiras mais inteligentes
+                25 anos ajudando Uberaba a fazer escolhas financeiras mais inteligentes
               </h3>
               <div className="space-y-4 text-slate-600 leading-relaxed mb-8">
                 <p>
