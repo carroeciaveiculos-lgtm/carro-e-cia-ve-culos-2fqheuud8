@@ -345,6 +345,10 @@ export default function SeguroAuto() {
               { name: 'Sancor Seguros', file: 'Sancor.webp' },
               { name: 'SulAmérica', file: 'SulAmerica.webp' },
               { name: 'Zurich', file: 'Zurich.webp' },
+              { name: 'Bradesco Seguros', file: 'BRADESCO SEGUROS LOGO.png' },
+              { name: 'HDI Seguros', file: 'HDI SEGUROS LOGO.PNG' },
+              { name: 'Suhai Seguradora', file: 'SUHAI SEGUROS LOGO.png' },
+              { name: 'Yelum Seguros', file: 'YELUM SEGUROS LOGO.PNG' },
             ].map((s) => (
               <div
                 key={s.name}
@@ -353,7 +357,7 @@ export default function SeguroAuto() {
                 <picture>
                   <source
                     srcSet={`https://imagens.carroeciamotors.com.br/logos-e-imagens/Seguradoras/${s.file.replace(/ /g, '%20')}`}
-                    type="image/webp"
+                    type={s.file.endsWith('.webp') ? 'image/webp' : 'image/png'}
                   />
                   <img
                     src={`https://imagens.carroeciamotors.com.br/logos-e-imagens/Seguradoras/${s.file.replace(/ /g, '%20')}`}
