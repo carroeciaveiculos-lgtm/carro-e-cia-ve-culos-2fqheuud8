@@ -58,7 +58,7 @@ const FEATURES = [
 const FAQ = [
   {
     q: 'Quanto custa um seguro auto em Uberaba?',
-    a: 'O valor varia conforme perfil do motorista, modelo do veículo e coberturas. A Km Zero faz cotação gratuita em 10+ seguradoras. Fale com Gabriel pelo WhatsApp.',
+    a: 'O valor varia conforme perfil do motorista, modelo do veículo e coberturas. A Km Zero tem mais de 20 seguradoras parceiras, e a cotação é gratuita. Fale com Gabriel pelo WhatsApp.',
   },
   {
     q: 'Posso contratar seguro no mesmo dia que comprar o carro?',
@@ -66,7 +66,7 @@ const FAQ = [
   },
   {
     q: 'Quais seguradoras a Km Zero trabalha?',
-    a: 'Porto Seguro, Bradesco Seguros, Allianz, Tokio Marine, Mapfre, Azul, Yelum, HDI, Suhai e BP Seguros.',
+    a: 'São mais de 20 parceiras, entre elas Porto Seguro, Bradesco Seguros, Allianz, Tokio Marine, Mapfre, Azul, Yelum, HDI, Suhai e BP Seguros.',
   },
   {
     q: 'Motorista com menos de 26 anos pode contratar?',
@@ -189,7 +189,7 @@ export default function SeguroAuto() {
           <div className="flex flex-wrap justify-center gap-6 text-sm font-bold text-blue-200 mb-10">
             <span>25 anos de experiência</span>
             <span>|</span>
-            <span>10 seguradoras parceiras</span>
+            <span>Mais de 20 seguradoras parceiras</span>
             <span>|</span>
             <span>⚡ Cotação em minutos</span>
           </div>
@@ -380,7 +380,7 @@ export default function SeguroAuto() {
           <div className="grid md:grid-cols-3 gap-8">
             {[
               { num: 1, t: 'Me chame no WhatsApp' },
-              { num: 2, t: 'Coto nas 10 seguradoras parceiras' },
+              { num: 2, t: 'Coto nas seguradoras parceiras' },
               { num: 3, t: 'Você escolhe a melhor cobertura' },
             ].map((s) => (
               <div
