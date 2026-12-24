@@ -3,6 +3,7 @@ import { createClient } from 'jsr:@supabase/supabase-js@2'
 import { corsHeaders } from '../_shared/cors.ts'
 import { isInternalRequestAuthorized, unauthorizedResponse } from '../_shared/internal-auth.ts'
 import {
+  caberNoLimite,
   montarResumo,
   recomendar,
   textoCompleto,
@@ -120,9 +121,20 @@ Deno.serve(async (req) => {
     })
     const linhas7dias = (desempenho ?? []).map(paraLinha)
     parametros.push(recomendar(linhas7dias, estoque))
-    const texto = textoCompleto(parametros)
+    // Dois cortes: com a linha de recomendação (v2) e sem ela (v1).
+    const paraV2 = caberNoLimite(parametros)
+    const paraV1 = caberNoLimite(parametros.slice(0, 9))
+    const texto = textoCompleto(paraV2)
 
-    if (corpo?.dry_run) return json({ ok: true, dry_run: true, ontem, parametros, texto })
+    if (corpo?.dry_run)
+      return json({
+        ok: true,
+        dry_run: true,
+        ontem,
+        parametros: paraV2,
+        texto,
+        tamanho: texto.length,
+      })
 
     // Sem números de ontem (coleta falhou): não manda um resumo vazio.
     if (linhasOntem.length === 0) {
@@ -144,7 +156,7 @@ Deno.serve(async (req) => {
       if (jaEnviou?.length) return json({ ok: true, ontem, envio: 'ja_enviado_hoje' })
     }
 
-    const whatsapp = await enviarWhatsApp(supabase, parametros)
+    const whatsapp = await enviarWhatsApp(supabase, paraV2, paraV1)
     await supabase.from('marketing_logs').insert({
       tipo: LOG_TIPO,
       status: whatsapp.status,
@@ -157,7 +169,7 @@ Deno.serve(async (req) => {
   }
 })
 
-async function enviarWhatsApp(supabase: any, parametros: string[]) {
+async function enviarWhatsApp(supabase: any, paraV2: string[], paraV1: string[]) {
   const { data: modelos } = await supabase
     .from('whatsapp_templates')
     .select('nome, status')
@@ -166,7 +178,7 @@ async function enviarWhatsApp(supabase: any, parametros: string[]) {
     (modelos ?? []).some((m: any) => m.nome === nome && m.status === 'APPROVED')
   const template = aprovado(TEMPLATE_V2) ? TEMPLATE_V2 : aprovado(TEMPLATE_V1) ? TEMPLATE_V1 : null
   if (!template) return { status: 'aguardando_modelo', detalhes: {} }
-  const usados = template === TEMPLATE_V2 ? parametros : parametros.slice(0, 9)
+  const usados = template === TEMPLATE_V2 ? paraV2 : paraV1
 
   const token = Deno.env.get('WHATSAPP_TOKEN') || Deno.env.get('META_WHATSAPP_ACCESS_TOKEN')
   const phoneId = Deno.env.get('WHATSAPP_PHONE_NUMBER_ID') || Deno.env.get('META_PHONE_NUMBER_ID')
