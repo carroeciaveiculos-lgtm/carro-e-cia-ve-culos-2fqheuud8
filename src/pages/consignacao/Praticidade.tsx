@@ -1,4 +1,5 @@
-import { FRASES, MOSTRAR_DEPOIMENTOS_FIXOS } from '@/lib/frases-marca'
+import { FRASES } from '@/lib/frases-marca'
+import { DepoimentosGoogle } from '@/components/DepoimentosGoogle'
 import { ConsignacaoLPForm } from '@/components/ConsignacaoLPForm'
 import { CheckCircle2, XCircle } from 'lucide-react'
 import { SEO } from '@/components/SEO'
@@ -105,34 +106,7 @@ export default function Praticidade() {
         </div>
       </section>
 
-      {MOSTRAR_DEPOIMENTOS_FIXOS && (
-        <section className="py-20 px-4 bg-black text-white">
-          <div className="container max-w-5xl mx-auto">
-            <h2 className="text-3xl font-bold text-center mb-12">O que dizem nossos clientes</h2>
-            <p className="text-center text-sm text-gray-400 -mt-8 mb-10">
-              Experiências individuais. O prazo e o valor mudam conforme o carro.
-            </p>
-            <div className="grid md:grid-cols-3 gap-8">
-              <div className="bg-white/10 p-6 rounded-2xl">
-                <p className="italic mb-4">
-                  "4 meses tentando vender minha Hilux. Com o Luiz saiu em 18 dias."
-                </p>
-                <div className="font-bold text-red-400">— Anderson Rodrigues, Uberaba</div>
-              </div>
-              <div className="bg-white/10 p-6 rounded-2xl">
-                <p className="italic mb-4">
-                  "Precisava do dinheiro rápido. O Luiz vendeu em 2 semanas."
-                </p>
-                <div className="font-bold text-red-400">— Fernanda Costa, Uberaba</div>
-              </div>
-              <div className="bg-white/10 p-6 rounded-2xl">
-                <p className="italic mb-4">"23 dias e o dinheiro na minha conta."</p>
-                <div className="font-bold text-red-400">— Ricardo Almeida, Uberaba</div>
-              </div>
-            </div>
-          </div>
-        </section>
-      )}
+      <DepoimentosGoogle inicio={1} escuro />
 
       <section className="py-20 px-4 bg-muted/20">
         <div className="container max-w-4xl mx-auto text-center">
