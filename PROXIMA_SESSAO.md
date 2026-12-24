@@ -16,6 +16,7 @@ Referência do `main` ao fechar a sessão de 12/12: `d5b0d18` (merge do PR #133;
 - Achados do caso: o aviso à equipe saía só para a Adriana (texto livre), sino e e-mail; agora vai também ao aparelho de vendas com o modelo `aviso_atendimento_humano` (aprovado). "Laudo aprovado" veio do texto de propaganda do anúncio; o campo `veiculos.laudo_cautelar` está `false` em todos os 22 disponíveis.
 - Migrations APLICADAS e conferidas: `20261222223746` (prompt) e `20261222223748` (artigo). Prompt anterior: `ai_prompts_historico` id `65dd8faa-32a5-4693-b332-fb8665d92b0a`. Falta ver o primeiro caso real.
 - Mudança de fluxo: a Clara deixa de colher dados de financiamento e de troca.
+- 23/12: conferido em casos reais (4 clientes passados ao consultor). Falso alarme corrigido com o sim da Dryka em 24/12 02:36Z: "chave reserva", "pneu reserva" e parecidos não chamam mais o consultor; "reservam?" passou a chamar.
 
 ## 22/12/2026 — aviso à equipe de par forte em Compra e Venda (PR #230, ligado com o sim da Dryka em 22/12 22:37Z)
 - `aviso-par-compra-venda`: sino do painel + WhatsApp do aparelho da equipe de vendas, uma vez por par (`compra_venda_avisos`), sem nome de cliente. A tela e o aviso usam o mesmo arquivo de regras (`regras.ts` da função).

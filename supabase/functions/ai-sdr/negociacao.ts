@@ -21,11 +21,14 @@ function normalizar(texto: unknown): string {
     .trim()
 }
 
-// "troca de óleo", "entrada USB" e "boas condições" falam do carro, não do pagamento.
+// "troca de óleo", "entrada USB", "chave reserva" e "boas condições" falam do carro, não do pagamento.
 const FORA_DO_ASSUNTO: RegExp[] = [
   /\btrocas? (de |do |da |dos |das )(?!(carro|veiculo|automovel|moto)s?\b)\w+/g,
   /\bentradas? (usb|auxiliar|aux|hdmi|de ar)\b/g,
   /\breserv\w+ (um |o |esse |este )?(horario|dia|visita)\b/g,
+  // item do carro, não reservar o carro (23/12/2026: "Chave reserva?" chamou o consultor à toa)
+  /\b(chaves?|pneus?|rodas?|estepes?|copias?|tanques?|luz|combustivel|gasolina) ((de|da|do|na|no) )?reservas?\b/g,
+  /\breservas? (da|de|das) (chaves?|combustivel|gasolina)\b/g,
 ]
 
 const ASSUNTO_CLIENTE: RegExp[] = [
@@ -63,7 +66,7 @@ const ASSUNTO_CLIENTE: RegExp[] = [
   /\b(quero|vou|vamos|bora|posso|podemos|pode|gostaria de|consigo|da pra|da para|como faco para|como faco pra|pra|para) (querer )?fechar\b(?! (a loja|a porta))/,
   /\bfecho (com|em|por|hoje|agora|ne)/,
   /\b(quero|vou|posso) (levar|ficar com|comprar) (ele|ela|esse|essa|este|esta|o carro)\b|\bfico com (ele|ela|o carro)\b/,
-  /\breserv(a|ar|o|e|em)\b|\b(dar|dou|deixar|mandar) (um |o )?sinal\b/,
+  /\breserv(a|am|ar|o|e|em)\b|\b(dar|dou|deixar|mandar) (um |o )?sinal\b/,
   /\bsegura\w* (ele|ela|o carro|esse|essa|pra mim|para mim)\b/,
 ]
 
