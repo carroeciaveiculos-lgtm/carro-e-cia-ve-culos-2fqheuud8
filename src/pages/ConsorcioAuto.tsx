@@ -1,3 +1,4 @@
+import { SEO_PAGINAS } from '@/lib/seo-paginas'
 import { SEO } from '@/components/SEO'
 import { Button } from '@/components/ui/button'
 import {
@@ -105,9 +106,7 @@ export default function ConsorcioAuto() {
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <SEO
-        title="Consórcio de Carro em Uberaba | Km Zero Corretora"
-        description="Faça seu consórcio de veículo em Uberaba sem juros. Adriana Araújo — Km Zero Corretora. Use seu carro atual como lance e realize seu próximo veículo com planejamento."
-        canonical="https://carroeciamotors.com.br/consorcio-auto"
+        {...SEO_PAGINAS['/consorcio-auto']}
         image="https://imagens.carroeciamotors.com.br/logos-e-imagens/fotos/Adriana-foto-profissional.webp"
         schema={SCHEMA}
       />
@@ -135,13 +134,12 @@ export default function ConsorcioAuto() {
             Parceria Carro e Cia Veículos × Km Zero Corretora
           </div>
           <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold mb-6 leading-tight text-white">
-            Troque de carro sem pagar juros.
-            <br className="hidden md:block" /> Use o seu atual como lance.
+            Consórcio de carro em Uberaba
           </h1>
           <p className="text-lg md:text-xl text-slate-300 mb-6 max-w-2xl mx-auto leading-relaxed">
-            O consórcio é a forma mais inteligente de planejar o próximo veículo. Com a Adriana
-            Araújo, você ainda pode usar seu carro atual como lance — e sair do grupo antes de todo
-            mundo.
+            Troque de carro sem pagar juros. O consórcio cobra taxa de administração, e a
+            contemplação é por sorteio ou lance. Com a Adriana Araújo, você ainda pode usar seu
+            carro atual como lance.
           </p>
 
           {/* NÚMEROS DE AUTORIDADE */}

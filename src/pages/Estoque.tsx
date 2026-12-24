@@ -1,3 +1,4 @@
+import { SEO_PAGINAS } from '@/lib/seo-paginas'
 import { useState, useEffect, useRef } from 'react'
 import { SEO } from '@/components/SEO'
 import { Link } from 'react-router-dom'
@@ -315,18 +316,15 @@ export default function Estoque() {
 
   return (
     <main className="flex-1 bg-muted/10 pt-24 pb-16">
-      <SEO
-        title="Estoque de Carros Seminovos e Usados em Uberaba | Carro e Cia Motors"
-        description="Confira o estoque de carros seminovos e usados selecionados da Carro e Cia Motors em Uberaba - MG. Veículos com procedência garantida e 1 ano de garantia de câmbio e motor."
-      />
+      <SEO {...SEO_PAGINAS['/estoque']} />
 
       <section className="container max-w-7xl mx-auto px-4 mb-8">
         <div className="text-center mb-10">
           <h1 className="text-4xl md:text-5xl font-display font-extrabold mb-4">
-            Carros em Estoque
+            Carros usados e seminovos em Uberaba
           </h1>
           <p className="text-lg text-muted-foreground">
-            Procedência verificada. Preços justos. Financiamento facilitado.
+            Garantia conforme o veículo: consulte as condições no anúncio. Troca e financiamento.
           </p>
         </div>
 

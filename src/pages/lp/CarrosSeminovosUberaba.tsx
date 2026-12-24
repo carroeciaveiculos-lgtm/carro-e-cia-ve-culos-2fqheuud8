@@ -1,3 +1,5 @@
+import { FRASES } from '@/lib/frases-marca'
+import { SEO_PAGINAS, SITE_URL } from '@/lib/seo-paginas'
 import { useEffect, useState, useMemo } from 'react'
 import { SEO } from '@/components/SEO'
 import {
@@ -83,10 +85,8 @@ export default function CarrosSeminovosUberaba() {
       '@context': 'https://schema.org',
       '@type': 'LocalBusiness',
       name: 'Carro e Cia Veículos',
-      image:
-        'https://htpcqdbhktmvppfemnad.supabase.co/storage/v1/object/public/logos-e-imagens/fotos/fachada-da-loja.webp',
-      description:
-        'Encontre carros seminovos de qualidade em Uberaba. Consignação segura com garantia de procedência. Avaliação grátis.',
+      image: 'https://imagens.carroeciamotors.com.br/logos-e-imagens/fotos/fachada%20da%20loja.jpg',
+      description: SEO_PAGINAS['/carros-seminovos-uberaba-mg'].description,
       address: {
         '@type': 'PostalAddress',
         addressLocality: 'Uberaba',
@@ -102,13 +102,13 @@ export default function CarrosSeminovosUberaba() {
           '@type': 'ListItem',
           position: 1,
           name: 'Início',
-          item: 'https://carroeciamotors.com.br',
+          item: SITE_URL,
         },
         {
           '@type': 'ListItem',
           position: 2,
           name: 'Carros Seminovos em Uberaba',
-          item: 'https://carroeciamotors.com.br/carros-seminovos-uberaba-mg',
+          item: `${SITE_URL}/carros-seminovos-uberaba-mg`,
         },
       ],
     },
@@ -116,11 +116,7 @@ export default function CarrosSeminovosUberaba() {
 
   return (
     <main className="flex-1 bg-background">
-      <SEO
-        title="Carros Seminovos em Uberaba | Qualidade e Confiança"
-        description="Encontre carros seminovos de qualidade em Uberaba. Consignação segura com garantia de procedência. Avaliação grátis na Carro e Cia."
-        schema={schema}
-      />
+      <SEO {...SEO_PAGINAS['/carros-seminovos-uberaba-mg']} schema={schema} />
 
       <section className="relative py-20 bg-muted/40 border-b overflow-hidden">
         <div className="container relative z-10">
@@ -140,7 +136,7 @@ export default function CarrosSeminovosUberaba() {
 
           <div className="max-w-4xl">
             <h1 className="text-4xl md:text-5xl font-bold tracking-tight text-foreground mb-6 leading-tight">
-              Carros Seminovos em Uberaba — Qualidade e Confiança
+              Garagem de carros seminovos em Uberaba
             </h1>
             <p className="text-xl text-muted-foreground mb-6 leading-relaxed">
               Você está procurando um carro seminovo de qualidade em Uberaba? A Carro e Cia Veículos
@@ -148,9 +144,8 @@ export default function CarrosSeminovosUberaba() {
               transparência e confiança.
             </p>
             <p className="text-lg text-muted-foreground mb-10 leading-relaxed">
-              Com mais de 25 anos de experiência no mercado de veículos usados, mantemos um estoque
-              de dezenas de veículos selecionados, garantindo a melhor relação custo-benefício. Aqui
-              você não compra um carro — você compra tranquilidade.
+              {FRASES.anos.frase}, com estoque de seminovos selecionados e preço no site. Aqui você
+              não compra um carro — você compra tranquilidade.
             </p>
             <Button
               size="lg"
@@ -322,10 +317,10 @@ export default function CarrosSeminovosUberaba() {
             <h3 className="mt-0 mb-4">Vantagens dos Carros Seminovos:</h3>
             <ul className="space-y-4 m-0 p-0 list-none">
               {[
-                'Preço 30-40% menor que o modelo zero km',
+                'Preço menor que o do modelo zero km',
                 'Menor depreciação após a compra',
-                'Garantia de procedência e inspeção de qualidade',
-                'Documentação 100% regularizada — sem burocracias pesadas',
+                'Garantia conforme o veículo: consulte as condições no anúncio',
+                'A equipe cuida da transferência',
                 'Financiamento flexível em até 60 meses',
               ].map((item, i) => (
                 <li key={i} className="flex items-start gap-4 m-0">
@@ -341,15 +336,14 @@ export default function CarrosSeminovosUberaba() {
 
           <h2>Processo Transparente e Seguro</h2>
           <p>
-            Diferente de comprar de particulares, na Carro e Cia você tem a segurança de um contrato
-            protegido. Nós cuidamos da transferência, realizamos a inspeção mecânica completa e
-            garantimos a melhor negociação.
+            Diferente de comprar de particulares, na Carro e Cia você tem um contrato por escrito, e
+            a nossa equipe cuida da transferência.
           </p>
 
           <h2>Por Que Somos Referência em Uberaba?</h2>
           <ul>
-            <li>Mais de 25 anos de experiência consolidada no mercado.</li>
-            <li>Mais de 5.000 clientes satisfeitos na região do Triângulo Mineiro.</li>
+            <li>{FRASES.anos.frase}.</li>
+            <li>{FRASES.clientes.frase}.</li>
             <li>Localização estratégica e equipe familiar especializada em gerar confiança.</li>
           </ul>
 
@@ -361,8 +355,8 @@ export default function CarrosSeminovosUberaba() {
               Fazemos a avaliação gratuita sem compromisso!
             </h3>
             <p className="mb-8 text-muted-foreground">
-              Se você quer trocar seu carro seminovo por outro do nosso estoque, oferecemos
-              avaliação grátis e pagamos o melhor preço para facilitar a sua troca.
+              Se você quer trocar seu carro seminovo por outro do nosso estoque, a avaliação é
+              grátis e tem a Tabela FIPE como referência.
             </p>
             <Button
               asChild

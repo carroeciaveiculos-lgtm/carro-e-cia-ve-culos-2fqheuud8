@@ -1,3 +1,5 @@
+import { FRASES } from '@/lib/frases-marca'
+import { SEO_PAGINAS, SITE_URL } from '@/lib/seo-paginas'
 import { SEO } from '@/components/SEO'
 import { LeadForm } from '@/components/LeadForm'
 import { Partners } from '@/components/home/Partners'
@@ -16,7 +18,7 @@ const team = [
   {
     name: 'Luiz Fernando',
     role: 'CEO & Fundador',
-    bio: '20+ anos de experiência. Apaixonado por carros e dedicado a oferecer a melhor solução para seus clientes.',
+    bio: 'Apaixonado por carros e dedicado a oferecer a melhor solução para seus clientes.',
     img: 'https://imagens.carroeciamotors.com.br/logos-e-imagens/fotos/Luiz-Fernando-foto-profissional.webp',
   },
   {
@@ -32,7 +34,7 @@ export default function VenderMeuCarro() {
     '@context': 'https://schema.org',
     '@type': 'AutoDealer',
     name: 'Carro e Cia Veículos',
-    url: 'https://carroeciamotors.com.br',
+    url: SITE_URL,
     telephone: '+553433159400',
     address: {
       '@type': 'PostalAddress',
@@ -50,15 +52,14 @@ export default function VenderMeuCarro() {
       a: (
         <>
           <p className="mb-3 text-slate-600 leading-relaxed">
-            Em média, <strong>7 dias</strong>. Nossos clientes estão sempre procurando carros de
-            qualidade. Temos uma base de mais de 5.000 clientes que já conhecem a Carro & Cia. Se
-            seu carro estiver em bom estado, a venda é rápida.
+            O prazo depende do modelo, do preço e do estado do carro. Na avaliação, mostramos como
+            está a procura pelo seu.
           </p>
         </>
       ),
     },
     {
-      q: '💰 Qual é o preço que vocês oferecem?',
+      q: '💰 Como vocês definem o preço?',
       a: (
         <>
           <p className="mb-3 text-slate-600 leading-relaxed">
@@ -66,8 +67,8 @@ export default function VenderMeuCarro() {
             especialistas analisam quilometragem, condição e histórico.
           </p>
           <p className="text-slate-600 leading-relaxed">
-            Oferecemos o <strong>melhor preço do mercado</strong> porque temos muitos compradores
-            esperando.
+            Você vê a referência da Tabela FIPE e os preços de carros parecidos, e define com a
+            gente o valor mínimo que aceita.
           </p>
         </>
       ),
@@ -77,8 +78,8 @@ export default function VenderMeuCarro() {
       a: (
         <>
           <p className="mb-3 text-slate-600 leading-relaxed">
-            <strong>Não há taxa antecipada.</strong> Você só paga uma comissão (10-15%) DEPOIS que o
-            carro é vendido. Se não vender, você não paga nada.
+            <strong>Não há taxa antecipada.</strong> Avaliação e anúncio sem custo. A comissão só é
+            cobrada quando o carro é vendido e fica combinada no contrato.
           </p>
         </>
       ),
@@ -87,11 +88,7 @@ export default function VenderMeuCarro() {
 
   return (
     <div className="flex flex-col min-h-screen bg-background">
-      <SEO
-        title="Venda Seu Carro Rápido em Uberaba | Consignação Segura"
-        description="Venda seu carro rápido e seguro em Uberaba. Consignação com garantia. Avaliação grátis. Venda em 7 dias garantido."
-        schema={schema}
-      />
+      <SEO {...SEO_PAGINAS['/vender-meu-carro']} schema={schema} />
 
       {/* HERO SECTION */}
       <section className="relative min-h-[90vh] flex items-center pt-24 pb-16">
@@ -122,17 +119,17 @@ export default function VenderMeuCarro() {
 
         <div className="container relative z-10 grid lg:grid-cols-2 gap-12 items-center">
           <div className="text-white text-center lg:text-left">
-            <div className="inline-block bg-[#FF6B6B] text-white px-4 py-2 rounded-full font-bold text-sm mb-6 animate-pulse">
-              ⚡ VENDA SEU CARRO EM ATÉ 7 DIAS
+            <div className="inline-block bg-[#FF6B6B] text-white px-4 py-2 rounded-full font-bold text-sm mb-6">
+              {FRASES.consignacao.curta}
             </div>
 
             <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold mb-6 leading-tight">
-              Venda Seu Carro Rápido — Consignação Segura
+              Venda seu carro em Uberaba sem receber estranhos em casa
             </h1>
 
             <p className="text-xl text-gray-200 mb-8 max-w-xl mx-auto lg:mx-0">
-              Quer vender seu carro rápido, seguro e sem complicações? A Carro e Cia Veículos
-              oferece a solução completa de consignação em Uberaba.
+              A gente avalia, anuncia, atende os interessados e cuida da negociação. Você aprova a
+              proposta.
             </p>
 
             <div className="flex flex-col gap-4 text-left max-w-sm mx-auto lg:mx-0 mb-8">
@@ -140,19 +137,21 @@ export default function VenderMeuCarro() {
                 <span className="w-6 h-6 bg-[#25D366] text-white rounded-full flex items-center justify-center font-bold flex-shrink-0 text-sm">
                   ✓
                 </span>
-                <p className="text-lg font-medium">Venda em até 7 dias garantido</p>
+                <p className="text-lg font-medium">Avaliação e anúncio sem custo</p>
               </div>
               <div className="flex items-center gap-3">
                 <span className="w-6 h-6 bg-[#25D366] text-white rounded-full flex items-center justify-center font-bold flex-shrink-0 text-sm">
                   ✓
                 </span>
-                <p className="text-lg font-medium">Melhor preço do mercado</p>
+                <p className="text-lg font-medium">
+                  Contrato por escrito, com o valor mínimo que você aceita
+                </p>
               </div>
               <div className="flex items-center gap-3">
                 <span className="w-6 h-6 bg-[#25D366] text-white rounded-full flex items-center justify-center font-bold flex-shrink-0 text-sm">
                   ✓
                 </span>
-                <p className="text-lg font-medium">Você recebe ANTES de entregar a chave</p>
+                <p className="text-lg font-medium">{FRASES.clientes.frase}</p>
               </div>
             </div>
           </div>
@@ -188,10 +187,10 @@ export default function VenderMeuCarro() {
           <h2>A Solução: Consignação de Veículos</h2>
           <p>
             Na Carro e Cia, você consigna seu carro conosco e nós cuidamos de tudo. Oferecemos
-            avaliação profissional e gratuita, anunciamos em 5 plataformas de ponta (iCarros,
-            WebMotors, OLX, Mercado Livre e nosso próprio site), tiramos fotos profissionais com
-            descrição atrativa, fazemos todo o atendimento aos interessados, negociamos os valores e
-            garantimos uma documentação segura e transparente.
+            avaliação profissional e gratuita, anunciamos na Webmotors, na OLX, no NaPista, no
+            Mercado Livre e no nosso próprio site, tiramos fotos profissionais com descrição
+            atrativa, fazemos todo o atendimento aos interessados, negociamos os valores e cuidamos
+            da documentação.
           </p>
 
           <h2>Como Funciona a Consignação?</h2>
@@ -207,15 +206,15 @@ export default function VenderMeuCarro() {
               },
               {
                 title: 'Passo 3: Anúncio Multi-plataforma',
-                desc: 'Seu carro ganha o mundo! Anunciamos nas maiores plataformas do Brasil para atrair milhares de olhares.',
+                desc: 'Seu carro ganha o mundo! Anunciamos na Webmotors, na OLX, no NaPista, no Mercado Livre e no nosso site.',
               },
               {
-                title: 'Passo 4: Venda em 7 Dias Garantido',
-                desc: 'Em média, vendemos carros em 7 dias. Se não vender, você recebe seu carro de volta sem nenhuma taxa.',
+                title: 'Passo 4: Atendimento e venda',
+                desc: 'Atendemos os interessados, mostramos o carro e negociamos. O prazo depende do modelo, do preço e do estado do carro. Na avaliação, mostramos como está a procura pelo seu.',
               },
               {
                 title: 'Passo 5: Recebimento Seguro',
-                desc: 'Você recebe o dinheiro integralmente ANTES de entregar as chaves. Segurança total para o seu patrimônio.',
+                desc: 'Você recebe o valor combinado, na forma e no prazo escritos no contrato.',
               },
             ].map((s, i) => (
               <div key={i} className="bg-muted/30 p-6 rounded-xl border flex gap-4">
@@ -232,8 +231,8 @@ export default function VenderMeuCarro() {
 
           <h2>Quanto Custa Consignar?</h2>
           <p>
-            A consignação é <strong>gratuita</strong>. Você só paga uma comissão (10-15%) DEPOIS que
-            o carro é vendido. Isso significa que nosso sucesso é seu sucesso.
+            Avaliação e anúncio sem custo. A comissão só é cobrada quando o carro é vendido e fica
+            combinada no contrato.
           </p>
         </div>
       </section>

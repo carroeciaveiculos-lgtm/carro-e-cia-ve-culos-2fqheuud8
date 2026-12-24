@@ -1,3 +1,4 @@
+import { urlCanonica } from '@/lib/seo-paginas'
 import { useEffect } from 'react'
 import { getImageUrl } from '@/lib/image-utils'
 import { useBrandConfig } from '@/hooks/use-brand-config'
@@ -49,12 +50,21 @@ export function SEO({
 
     setMeta('description', description)
 
-    let vehicleCanonical: HTMLLinkElement | undefined
-    if (isVehicle && canonical) {
-      vehicleCanonical = document.createElement('link')
-      vehicleCanonical.rel = 'canonical'
-      vehicleCanonical.href = canonical
-      document.head.appendChild(vehicleCanonical)
+    // Endereço oficial da página (24/12/2026): antes só os carros tinham; agora vale para todas,
+    // sempre com www e sem parâmetros. O worker já manda a mesma etiqueta no HTML, então aqui ela
+    // é reaproveitada, nunca duplicada. Página fora da busca (noindex) fica sem.
+    const urlOficial = urlCanonica(canonical || window.location.pathname)
+    let linkCanonico = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')
+    if (noindex) {
+      linkCanonico?.remove()
+      linkCanonico = null
+    } else {
+      if (!linkCanonico) {
+        linkCanonico = document.createElement('link')
+        linkCanonico.rel = 'canonical'
+        document.head.appendChild(linkCanonico)
+      }
+      linkCanonico.href = urlOficial
     }
 
     if (!isVehicle) {
@@ -69,7 +79,7 @@ export function SEO({
         finalImage = `https://www.carroeciamotors.com.br${finalImage}`
       }
       setMeta('og:image', finalImage, true)
-      setMeta('og:url', window.location.href, true)
+      setMeta('og:url', urlOficial, true)
     } else {
       const ogTags = document.querySelectorAll('meta[property^="og:"]')
       ogTags.forEach((tag) => tag.remove())
@@ -109,7 +119,9 @@ export function SEO({
           closes: '12:00',
         },
       ],
-      sameAs: ['https://www.instagram.com/carroeciaveiculos', 'https://wa.me/5534997384177'],
+      sameAs: [brand.instagramUrl, brand.facebookUrl, `https://wa.me/${brand.whatsapp}`].filter(
+        Boolean,
+      ),
     }
 
     const scripts: HTMLScriptElement[] = []
@@ -164,7 +176,7 @@ export function SEO({
     }
 
     return () => {
-      vehicleCanonical?.remove()
+      linkCanonico?.remove()
       if (script && document.head.contains(script)) {
         document.head.removeChild(script)
       }

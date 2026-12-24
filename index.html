@@ -7,18 +7,21 @@
          painel. pt-BR + translate="no" + notranslate impedem a tradução automática. -->
     <meta name="google" content="notranslate" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Carro e Cia Veículos</title>
+    <!-- %TITULO_INICIO%, %DESCRICAO_INICIO% e as capas são trocados pelo vite.config.ts, com os textos de
+         src/lib/seo-paginas.ts e src/lib/frases-marca.ts. As outras páginas recebem os delas no worker. -->
+    <title>%TITULO_INICIO%</title>
     <meta
       name="description"
-      content="Venda ou Compre seu carro rápido e seguro. Compra, venda e troca de veículos em Uberaba - MG."
+      content="%DESCRICAO_INICIO%"
     />
+    <link rel="canonical" href="https://www.carroeciamotors.com.br/" />
     <meta name="author" content="Carro e Cia Veículos" />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://www.carroeciamotors.com.br/" />
-    <meta property="og:title" content="Carro e Cia Veículos" />
+    <meta property="og:title" content="%TITULO_INICIO%" />
     <meta
       property="og:description"
-      content="Venda ou Compre seu carro rápido e seguro. Compra, venda e troca de veículos em Uberaba - MG."
+      content="%DESCRICAO_INICIO%"
     />
     <meta property="og:image" content="/og-image.jpeg" />
     <meta property="og:site_name" content="Carro e Cia Veículos" />
@@ -43,15 +46,15 @@
          fixo da foto "fachada da loja.jpg" em TODAS as páginas (inclusive o painel), mas a capa da
          home já é outra imagem. O navegador baixava a foto antiga com prioridade e a capa real só
          começava depois do JavaScript (LCP de 3,4 s no celular, medido em 15/12). Agora cada página
-         pede só a imagem que ela mostra no topo, antes do JavaScript carregar. Ao trocar a capa em
-         src/components/home/HomeHero.tsx, troque os nomes aqui também. -->
+         pede só a imagem que ela mostra no topo, antes do JavaScript carregar. O nome da capa vem de
+         src/lib/frases-marca.ts. -->
     <script>
       (function () {
         var p = location.pathname
         var celular = window.matchMedia('(max-width: 767px)').matches
         var capa = null
         if (p === '/') {
-          capa = celular ? '/capa-consignacao-768.webp' : '/capa-consignacao-1536.webp'
+          capa = celular ? '%CAPA_CELULAR%' : '%CAPA_GRANDE%'
         } else if (p === '/vender-meu-carro') {
           capa =
             'https://imagens.carroeciamotors.com.br/logos-e-imagens/fotos/fachada%20da%20loja.jpg'
