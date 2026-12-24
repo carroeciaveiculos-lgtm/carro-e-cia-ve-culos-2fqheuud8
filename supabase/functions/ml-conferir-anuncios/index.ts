@@ -133,6 +133,8 @@ Deno.serve(async (req: Request) => {
 
     // Quantos anúncios o pacote ainda permite. Informativo: falha aqui não derruba a conferência.
     let pacote: unknown = null
+    // Anúncios no ar na conta que nenhum veículo do CRM aponta (duplicado ou carro que já saiu).
+    let sem_vinculo: unknown = null
     try {
       const eu = await (await fetchWithBackoff(`${ML}/users/me?attributes=id`, cabecalho)).json()
       const r = await fetchWithBackoff(
@@ -140,8 +142,31 @@ Deno.serve(async (req: Request) => {
         cabecalho,
       )
       pacote = r.ok ? await r.json() : { indisponivel: r.status }
+
+      const b = await fetchWithBackoff(
+        `${ML}/users/${eu.id}/items/search?status=active&search_type=classifieds&limit=100`,
+        cabecalho,
+      )
+      if (!b.ok) sem_vinculo = { indisponivel: b.status }
+      else {
+        const noAr = await b.json()
+        const soltos = ((noAr.results ?? []) as string[]).filter((id) => !ids.includes(id))
+        sem_vinculo = {
+          total_no_ar: noAr.paging?.total ?? null,
+          anuncios: await Promise.all(
+            soltos.slice(0, 20).map(async (id) => {
+              const i = await fetchWithBackoff(
+                `${ML}/items/${id}?attributes=id,title,price,status,date_created`,
+                cabecalho,
+              )
+              return i.ok ? await i.json() : { id, indisponivel: i.status }
+            }),
+          ),
+        }
+      }
     } catch {
-      pacote = { indisponivel: 'erro' }
+      pacote ??= { indisponivel: 'erro' }
+      sem_vinculo ??= { indisponivel: 'erro' }
     }
 
     const resumo = {
@@ -152,6 +177,7 @@ Deno.serve(async (req: Request) => {
       corrigidos: resultado.filter((r) => r.corrigiu_publicado).length,
       falhas,
       pacote,
+      sem_vinculo,
       resultado,
     }
     await registrar(falhas.length ? 'partial' : 'success', resumo)
