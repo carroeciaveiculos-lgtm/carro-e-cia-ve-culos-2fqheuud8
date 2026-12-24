@@ -29,7 +29,7 @@ O robô automático (cron `ml-sync`) usa o mesmo código de montagem de payload
 O `ml-sync` só fala com o Mercado Livre quando há algo na fila. Se o anúncio é encerrado do lado de lá
 (prazo, pausa, exclusão no painel), nada avisava o CRM: em 24/12/2026, 6 carros constavam como publicados
 com o anúncio `closed`. A function `ml-conferir-anuncios` (cron `ml-conferir-anuncios-diario`, 07:30 de
-Brasília) lê `GET /items?ids=...` e grava em `ml_listings`: `situacao_ml` (texto cru do ML), `motivo_ml`
+Brasília) lê `GET /items/{id}` um a um (o lote `/items?ids=` responde 410 desde pelo menos 24/12/2026) e grava em `ml_listings`: `situacao_ml` (texto cru do ML), `motivo_ml`
 (em português), `encerrado_em` (é o `last_updated` do ML, a melhor data disponível) e `conferido_em`.
 Também corrige `status` e `veiculos.publicado_mercadolivre`. **Nunca republica nem edita anúncio.**
 
