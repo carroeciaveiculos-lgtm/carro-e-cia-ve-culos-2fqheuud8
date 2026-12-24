@@ -10,7 +10,7 @@ const EXPERT_BIOS: Record<string, ExpertBio> = {
   'Adriana Araújo': {
     name: 'Adriana Araújo',
     role: 'Especialista em Financiamento e Consórcios',
-    bio: 'Com mais de 20 anos de experiência no mercado automotivo de Uberaba, Adriana é referência em financiamento veicular, consórcios e soluções de crédito para compra de veículos. Sua especialidade é encontrar a melhor condição financeira para cada perfil de cliente, sempre com transparência e atendimento personalizado.',
+    bio: 'Com 25 anos de experiência no mercado automotivo de Uberaba, Adriana é referência em financiamento veicular, consórcios e soluções de crédito para compra de veículos. Sua especialidade é encontrar a melhor condição financeira para cada perfil de cliente, sempre com transparência e atendimento personalizado.',
     fotoUrl:
       'https://imagens.carroeciamotors.com.br/logos-e-imagens/fotos/adriana%20na%20mesa.jpeg',
     especialidade: 'Financiamento, Consórcios e Seguros',

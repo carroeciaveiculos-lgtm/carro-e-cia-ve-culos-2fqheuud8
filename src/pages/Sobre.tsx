@@ -101,9 +101,8 @@ export default function Sobre() {
 
                   <div className="text-sm md:text-base text-muted-foreground leading-relaxed space-y-3">
                     <p>
-                      Há mais de 20 anos apaixonado por carros. Começou como vendedor, tornou-se
-                      sócio, e hoje lidera a Carro e Cia com dedicação e humanidade em cada
-                      transação.
+                      Há 25 anos apaixonado por carros. Começou como vendedor, tornou-se sócio, e
+                      hoje lidera a Carro e Cia com dedicação e humanidade em cada transação.
                     </p>
                   </div>
 

@@ -106,7 +106,7 @@ const SCHEMA = {
       name: 'Adriana Araújo',
       jobTitle: 'Corretora de Seguros',
       description:
-        'Corretora habilitada pela SUSEP desde 2003 com mais de 20 anos de experiência em seguros e consórcios em Uberaba MG.',
+        'Corretora habilitada pela SUSEP desde 2003 com 25 anos de experiência em seguros e consórcios em Uberaba MG.',
       worksFor: { '@type': 'Organization', name: 'Km Zero Corretora de Seguros e Consórcios' },
     },
     {
@@ -187,7 +187,7 @@ export default function SeguroAuto() {
             realmente entende do assunto.
           </p>
           <div className="flex flex-wrap justify-center gap-6 text-sm font-bold text-blue-200 mb-10">
-            <span>[20+] anos de SUSEP</span>
+            <span>25 anos de experiência</span>
             <span>|</span>
             <span>[10] seguradoras parceiras</span>
             <span>|</span>
@@ -242,7 +242,7 @@ export default function SeguroAuto() {
                 alt: 'Adriana Araújo — Corretora de Seguros SUSEP em Uberaba MG | Km Zero Corretora',
                 name: 'Adriana Araújo',
                 title: 'Corretora de Seguros Habilitada pela SUSEP desde 2003',
-                desc: 'Adriana tem mais de 20 anos protegendo famílias e patrimônios em Uberaba. Bacharel em Administração pela Uniube e Nutricionista pela UFTM, ela combina visão estratégica e cuidado humano para encontrar o seguro ideal para cada cliente — não o mais barato, o mais adequado.',
+                desc: 'Adriana tem 25 anos de experiência protegendo famílias e patrimônios em Uberaba. Bacharel em Administração pela Uniube e Nutricionista pela UFTM, ela combina visão estratégica e cuidado humano para encontrar o seguro ideal para cada cliente — não o mais barato, o mais adequado.',
                 link: adrianaWpp,
               },
               {
