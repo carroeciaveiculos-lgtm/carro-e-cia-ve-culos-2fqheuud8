@@ -11,7 +11,7 @@ const corsHeaders = {
 // Fallback só pro caso raro da linha 'gerar_vaga_texto' sumir do banco —
 // no dia a dia, quem manda é o prompt_text/formato_resposta editáveis em
 // ai_prompts_config (Fase 3 da unificação de regras de IA, 28/08/2026).
-const PROMPT_PADRAO = `Você é responsável por RH da Carro e Cia Veículos, revenda de carros seminovos em Uberaba - MG, com mais de 20 anos de mercado. Pesquise na internet quais são os requisitos, atividades típicas, ferramentas/conhecimentos e diferenciais reais do mercado brasileiro em 2026 para o cargo pesquisado, e use essa pesquisa pra redigir um anúncio de vaga de emprego completo.
+const PROMPT_PADRAO = `Você é responsável por RH da Carro e Cia Veículos, revenda de carros seminovos em Uberaba - MG, com 25 anos de mercado e mais de 5.000 clientes satisfeitos. Pesquise na internet quais são os requisitos, atividades típicas, ferramentas/conhecimentos e diferenciais reais do mercado brasileiro em 2026 para o cargo pesquisado, e use essa pesquisa pra redigir um anúncio de vaga de emprego completo.
 
 Siga esta estrutura como modelo (adapte o conteúdo de cada seção pro cargo pesquisado, mas mantenha a ordem e o espírito):
 1. Um parágrafo de abertura apresentando a Carro e Cia e convidando pro cargo.

@@ -27,8 +27,8 @@ export default function TrabalheConosco() {
             Trabalhe Conosco
           </h1>
           <p className="text-xl text-muted-foreground">
-            {FRASES.anos.frase}, construindo uma equipe apaixonada por atender bem. Se você quer
-            fazer parte do time Carro e Cia, deixe seus dados e seu currículo abaixo.
+            {FRASES.anos.frase}. {FRASES.clientes.frase}. Se você quer fazer parte do time Carro e
+            Cia, deixe seus dados e seu currículo abaixo.
           </p>
         </div>
 

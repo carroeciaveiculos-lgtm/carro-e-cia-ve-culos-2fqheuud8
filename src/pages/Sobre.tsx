@@ -40,7 +40,7 @@ export default function Sobre() {
     mainEntity: {
       '@type': 'Organization',
       name: 'Carro e Cia Veículos',
-      description: `Loja de veículos em Uberaba: compra, venda e consignação. ${FRASES.anos.frase}.`,
+      description: `Loja de veículos em Uberaba: compra, venda e consignação. ${FRASES.anos.frase}. ${FRASES.clientes.frase}.`,
     },
   }
 

@@ -45,10 +45,14 @@ export default function Seguranca() {
             </a>
           </Button>
 
-          <div className="mt-12 grid md:grid-cols-3 gap-6 text-center border-t border-white/10 pt-8">
+          <div className="mt-12 grid sm:grid-cols-2 lg:grid-cols-4 gap-6 text-center border-t border-white/10 pt-8">
             <div>
               <div className="text-3xl font-bold text-red-500 mb-1">{FRASES.anos.numero}</div>
               <div className="text-sm text-gray-400">{FRASES.anos.legenda}</div>
+            </div>
+            <div>
+              <div className="text-3xl font-bold text-red-500 mb-1">{FRASES.clientes.numero}</div>
+              <div className="text-sm text-gray-400">{FRASES.clientes.legenda}</div>
             </div>
             <div>
               <div className="text-3xl font-bold text-red-500 mb-1">Contrato</div>

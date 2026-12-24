@@ -22,7 +22,8 @@ Referência do `main` ao fechar a sessão de 12/12: `d5b0d18` (merge do PR #133;
 - Frases dela e a alternativa de cada uma em `src/lib/frases-marca.ts`; trocar a palavra em `ESCOLHA` muda o site todo, inclusive a capa.
 - Títulos, descrições e lista de endereços que existem em `src/lib/seo-paginas.ts`. Página pública nova em `App.tsx` precisa entrar ali, senão o worker responde 404.
 - `wrangler.jsonc` com `not_found_handling: none`: quem entrega as páginas é o worker. Depois de publicar, conferir início, `/estoque`, `/admin/login` e um endereço inexistente (404).
-- Etapa 3 (em revisão, publicar só com novo "sim" da Dryka): páginas repetidas viram 301 para `/consignacao` e `/vender-meu-carro`; a lista é `REDIRECIONAMENTOS` em `src/lib/seo-paginas.ts`, usada pelo worker e pelo `App.tsx`. Conferir anúncios ativos antes de acrescentar endereço. As `/lp/*` ficam. Medir 90 dias depois de publicar.
+- Rodapé que aparece no site é o de `src/components/PublicLayout.tsx`; `src/components/Footer.tsx` não é usado por nenhuma página.
+- Etapa 3 (PR 241, no ar desde 24/12): páginas repetidas viram 301 para `/consignacao` e `/vender-meu-carro`; a lista é `REDIRECIONAMENTOS` em `src/lib/seo-paginas.ts`, usada pelo worker e pelo `App.tsx`. Conferir anúncios ativos antes de acrescentar endereço. As `/lp/*` ficam. Medir 90 dias depois de publicar.
 - Decisão dela em 24/12: ficam as frases dela. Provas das frases não informadas.
 - Depoimentos: só avaliações nota 5 do Google, lidas de `site_depoimentos` por `src/components/DepoimentosGoogle.tsx`. Publicado em 24/12 com o sim dela; migration `20261224032555` aplicada.
 

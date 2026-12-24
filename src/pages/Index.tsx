@@ -35,7 +35,7 @@ export default function Index() {
     '@type': 'LocalBusiness',
     name: 'Carro e Cia Veículos',
     image: 'https://imagens.carroeciamotors.com.br/logos-e-imagens/logos/logo-carro-e-cia.webp',
-    description: `Compra, venda e consignação de veículos em Uberaba. ${FRASES.anos.frase}.`,
+    description: `Compra, venda e consignação de veículos em Uberaba. ${FRASES.anos.frase}. ${FRASES.clientes.frase}.`,
     url: SITE_URL,
     telephone: '+55 34 3315-9400',
     address: {
