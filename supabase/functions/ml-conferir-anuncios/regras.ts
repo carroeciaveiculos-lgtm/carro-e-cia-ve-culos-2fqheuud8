@@ -20,7 +20,7 @@ export interface Decisao {
   situacao: string
   /** Texto para a equipe. Null quando está no ar. */
   motivo: string | null
-  /** Última alteração registrada pelo Mercado Livre em anúncio encerrado (melhor data disponível). */
+  /** Fim do anúncio: `stop_time` quando venceu o prazo; senão, a última alteração no Mercado Livre. */
   encerradoEm: string | null
 }
 
@@ -35,6 +35,10 @@ const SUB: Record<string, string> = {
   picture_download_pending: 'as fotos ainda estão sendo processadas',
   forbidden: 'o Mercado Livre proibiu o anúncio',
 }
+
+// Só informam que o anúncio usa vaga do pacote contratado; não explicam nada (visto ao vivo em
+// 24/12/2026 em todos os anúncios, no ar ou não).
+const INFORMATIVOS = ['pack_quota_assigned']
 
 const PRINCIPAL: Record<string, string> = {
   closed: 'Anúncio encerrado no Mercado Livre',
@@ -59,7 +63,9 @@ export function decidir(statusCrm: string, ml: AnuncioML): Decisao {
   }
 
   const base = PRINCIPAL[ml.status] ?? `Situação no Mercado Livre: ${ml.status}`
-  const detalhes = sub.map((s) => SUB[s] ?? `código "${s}"`)
+  const detalhes = sub
+    .filter((s) => !INFORMATIVOS.includes(s))
+    .map((s) => SUB[s] ?? `código "${s}"`)
   const motivo = detalhes.length
     ? `${base}: ${detalhes.join('; ')}.`
     : ml.status === 'closed'
@@ -77,6 +83,8 @@ export function decidir(statusCrm: string, ml: AnuncioML): Decisao {
     publicado,
     situacao,
     motivo,
-    encerradoEm: encerrado ? (ml.last_updated ?? ml.stop_time ?? null) : null,
+    encerradoEm: !encerrado
+      ? null
+      : ((sub.includes('expired') ? ml.stop_time : ml.last_updated) ?? ml.last_updated ?? null),
   }
 }

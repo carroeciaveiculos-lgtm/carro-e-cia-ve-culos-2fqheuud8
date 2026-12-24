@@ -135,7 +135,10 @@ Deno.serve(async (req: Request) => {
     let pacote: unknown = null
     try {
       const eu = await (await fetchWithBackoff(`${ML}/users/me?attributes=id`, cabecalho)).json()
-      const r = await fetchWithBackoff(`${ML}/users/${eu.id}/classifieds_quota/MLB1744`, cabecalho)
+      const r = await fetchWithBackoff(
+        `${ML}/users/${eu.id}/classifieds_promotion_packs?package_content=ALL`,
+        cabecalho,
+      )
       pacote = r.ok ? await r.json() : { indisponivel: r.status }
     } catch {
       pacote = { indisponivel: 'erro' }
