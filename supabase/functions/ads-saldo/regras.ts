@@ -1,6 +1,8 @@
 // Regras puras do saldo da conta da Meta (23/12/2026). Sem rede, para poder testar à parte.
 
-export const DIAS_ALERTA = 3
+// 24/12/2026 (Dryka, com recarga automática no cartão): avisa só com menos de 1 dia de saldo,
+// sinal de que a recarga falhou. Antes era 3 dias e tocaria todo dia.
+export const DIAS_ALERTA = 1
 
 export interface ContaMeta {
   spend_cap?: string | null // limite de gastos da conta, em centavos ("0" ou vazio = sem limite)
