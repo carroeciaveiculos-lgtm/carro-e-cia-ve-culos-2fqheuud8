@@ -327,7 +327,8 @@ export function recomendar(linhas7dias: LinhaAnuncio[], estoque: VeiculoEstoque[
  * O WhatsApp aceita até 1024 caracteres no corpo já preenchido. Se passar de `limite`, tira o
  * último item ("; ...") da lista mais longa até caber. Listas: parâmetros 4, 5, 8, 9 e 10.
  */
-export const LIMITE_TEXTO = 1000
+// 960 deixa folga para o texto fixo do relatorio_conta_anuncios, um pouco diferente do v2.
+export const LIMITE_TEXTO = 960
 export function caberNoLimite(p: string[], limite = LIMITE_TEXTO) {
   const r = [...p]
   const listas = [3, 4, 7, 8, 9].filter((i) => i < r.length)

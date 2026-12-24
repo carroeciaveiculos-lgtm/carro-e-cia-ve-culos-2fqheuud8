@@ -24,6 +24,10 @@ import {
 
 const META_API_BASE = 'https://graph.facebook.com/v20.0'
 // v2 (24/12) traz a linha "O que fazer hoje"; enquanto não for aprovado, vai o v1 (9 parâmetros).
+// 24/12: a Meta classificou v1 e v2 como MARKETING e barrou o da Dryka (131049, limite por pessoa
+// de mensagens de marketing). O `relatorio_conta_anuncios` (mesmos 10 parâmetros, texto de relatório
+// interno) foi pedido como UTILITY: quando aprovado E classificado como UTILITY, é o preferido.
+const TEMPLATE_UTILIDADE = 'relatorio_conta_anuncios'
 const TEMPLATE_V2 = 'resumo_anuncios_diario_v2'
 const TEMPLATE_V1 = 'resumo_anuncios_diario'
 // Os mesmos destinos do aviso de saldo: a Dryka e o Fernando.
@@ -156,7 +160,11 @@ Deno.serve(async (req) => {
       if (jaEnviou?.length) return json({ ok: true, ontem, envio: 'ja_enviado_hoje' })
     }
 
-    const whatsapp = await enviarWhatsApp(supabase, paraV2, paraV1)
+    // Teste para um destino só: { forcar: true, so_final: '0220' } (últimos 4 dígitos de um DESTINO).
+    const destinos = corpo?.so_final
+      ? DESTINOS.filter((d) => d.endsWith(String(corpo.so_final)))
+      : DESTINOS
+    const whatsapp = await enviarWhatsApp(supabase, paraV2, paraV1, destinos)
     await supabase.from('marketing_logs').insert({
       tipo: LOG_TIPO,
       status: whatsapp.status,
@@ -169,23 +177,38 @@ Deno.serve(async (req) => {
   }
 })
 
-async function enviarWhatsApp(supabase: any, paraV2: string[], paraV1: string[]) {
+async function enviarWhatsApp(
+  supabase: any,
+  paraV2: string[],
+  paraV1: string[],
+  destinos: string[],
+) {
   const { data: modelos } = await supabase
     .from('whatsapp_templates')
-    .select('nome, status')
-    .in('nome', [TEMPLATE_V2, TEMPLATE_V1])
+    .select('nome, status, categoria')
+    .in('nome', [TEMPLATE_UTILIDADE, TEMPLATE_V2, TEMPLATE_V1])
   const aprovado = (nome: string) =>
     (modelos ?? []).some((m: any) => m.nome === nome && m.status === 'APPROVED')
-  const template = aprovado(TEMPLATE_V2) ? TEMPLATE_V2 : aprovado(TEMPLATE_V1) ? TEMPLATE_V1 : null
+  const utilidadeOk = (modelos ?? []).some(
+    (m: any) =>
+      m.nome === TEMPLATE_UTILIDADE && m.status === 'APPROVED' && m.categoria === 'UTILITY',
+  )
+  const template = utilidadeOk
+    ? TEMPLATE_UTILIDADE
+    : aprovado(TEMPLATE_V2)
+      ? TEMPLATE_V2
+      : aprovado(TEMPLATE_V1)
+        ? TEMPLATE_V1
+        : null
   if (!template) return { status: 'aguardando_modelo', detalhes: {} }
-  const usados = template === TEMPLATE_V2 ? paraV2 : paraV1
+  const usados = template === TEMPLATE_V1 ? paraV1 : paraV2
 
   const token = Deno.env.get('WHATSAPP_TOKEN') || Deno.env.get('META_WHATSAPP_ACCESS_TOKEN')
   const phoneId = Deno.env.get('WHATSAPP_PHONE_NUMBER_ID') || Deno.env.get('META_PHONE_NUMBER_ID')
   if (!token || !phoneId) return { status: 'erro_envio', detalhes: { erro: 'sem credenciais' } }
 
   const envios: Record<string, string> = {}
-  for (const destino of DESTINOS) {
+  for (const destino of destinos) {
     try {
       const res = await fetch(`${META_API_BASE}/${phoneId}/messages`, {
         method: 'POST',
