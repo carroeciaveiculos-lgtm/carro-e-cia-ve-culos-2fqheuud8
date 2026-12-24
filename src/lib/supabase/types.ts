@@ -3117,29 +3117,41 @@ export type Database = {
       }
       ml_listings: {
         Row: {
+          conferido_em: string | null
           created_at: string | null
+          encerrado_em: string | null
           id: string
           last_synced_at: string | null
           ml_item_id: string | null
           ml_listing_url: string | null
+          motivo_ml: string | null
+          situacao_ml: string | null
           status: string | null
           veiculo_id: string | null
         }
         Insert: {
+          conferido_em?: string | null
           created_at?: string | null
+          encerrado_em?: string | null
           id?: string
           last_synced_at?: string | null
           ml_item_id?: string | null
           ml_listing_url?: string | null
+          motivo_ml?: string | null
+          situacao_ml?: string | null
           status?: string | null
           veiculo_id?: string | null
         }
         Update: {
+          conferido_em?: string | null
           created_at?: string | null
+          encerrado_em?: string | null
           id?: string
           last_synced_at?: string | null
           ml_item_id?: string | null
           ml_listing_url?: string | null
+          motivo_ml?: string | null
+          situacao_ml?: string | null
           status?: string | null
           veiculo_id?: string | null
         }
