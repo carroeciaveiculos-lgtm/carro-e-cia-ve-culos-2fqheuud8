@@ -1,4 +1,5 @@
-import { FRASES, MOSTRAR_DEPOIMENTOS_FIXOS } from '@/lib/frases-marca'
+import { FRASES } from '@/lib/frases-marca'
+import { DepoimentosGoogle } from '@/components/DepoimentosGoogle'
 import { ConsignacaoLPForm } from '@/components/ConsignacaoLPForm'
 import { CheckCircle2, XCircle } from 'lucide-react'
 import { SEO } from '@/components/SEO'
@@ -108,37 +109,7 @@ export default function Troca() {
         </div>
       </section>
 
-      {MOSTRAR_DEPOIMENTOS_FIXOS && (
-        <section className="py-20 px-4 bg-black text-white">
-          <div className="container max-w-5xl mx-auto">
-            <h2 className="text-3xl font-bold text-center mb-12">O que dizem nossos clientes</h2>
-            <p className="text-center text-sm text-gray-400 -mt-8 mb-10">
-              Experiências individuais. O prazo e o valor mudam conforme o carro.
-            </p>
-            <div className="grid md:grid-cols-3 gap-8">
-              <div className="bg-white/10 p-6 rounded-2xl">
-                <p className="italic mb-4">
-                  "Em 3 concessionárias me deram menos. O Luiz avaliou certo e saí com R$ 4.000 de
-                  troco."
-                </p>
-                <div className="font-bold text-red-400">— Fábio Martins, Uberaba</div>
-              </div>
-              <div className="bg-white/10 p-6 rounded-2xl">
-                <p className="italic mb-4">
-                  "Fiz a troca, recebi o troco e saí feliz no mesmo dia."
-                </p>
-                <div className="font-bold text-red-400">— Juliana Ferreira, Uberaba</div>
-              </div>
-              <div className="bg-white/10 p-6 rounded-2xl">
-                <p className="italic mb-4">
-                  "Não sabia que existia troca com troco. O Luiz me pagou a diferença."
-                </p>
-                <div className="font-bold text-red-400">— Paulo Henrique, Uberaba</div>
-              </div>
-            </div>
-          </div>
-        </section>
-      )}
+      <DepoimentosGoogle inicio={6} escuro />
 
       <section className="py-20 px-4 bg-muted/20">
         <div className="container max-w-4xl mx-auto grid md:grid-cols-2 gap-12 items-center">

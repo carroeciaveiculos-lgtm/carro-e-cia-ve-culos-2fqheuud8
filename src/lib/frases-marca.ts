@@ -8,12 +8,10 @@
 
 type Opcao = 'dela' | 'alternativa'
 
-export const ESCOLHA: Record<'anos' | 'clientes' | 'consignacao' | 'depoimentos', Opcao> = {
+export const ESCOLHA: Record<'anos' | 'clientes' | 'consignacao', Opcao> = {
   anos: 'dela',
   clientes: 'dela',
   consignacao: 'dela',
-  // Depoimentos fixos em /consignar-meu-carro e nas páginas /lp. "alternativa" = não mostrar.
-  depoimentos: 'dela',
 }
 
 const ANOS = {
@@ -61,5 +59,3 @@ export const FRASES = {
   clientes: CLIENTES[ESCOLHA.clientes],
   consignacao: CONSIGNACAO[ESCOLHA.consignacao],
 }
-
-export const MOSTRAR_DEPOIMENTOS_FIXOS = ESCOLHA.depoimentos === 'dela'

@@ -1,3 +1,4 @@
+import { getDepoimentosPublicados, type Depoimento } from '@/services/depoimentos'
 import { FRASES } from '@/lib/frases-marca'
 import { SEO_PAGINAS } from '@/lib/seo-paginas'
 import { useEffect, useState } from 'react'
@@ -11,7 +12,7 @@ import { DEFAULT_BRAND, contatoPublicoDaEquipe } from '@/lib/brand'
 
 export default function Sobre() {
   const [equipe, setEquipe] = useState<any[]>([])
-  const [depoimentos, setDepoimentos] = useState<any[]>([])
+  const [depoimentos, setDepoimentos] = useState<Depoimento[]>([])
   const [loadingTeam, setLoadingTeam] = useState(true)
 
   useEffect(() => {
@@ -30,14 +31,7 @@ export default function Sobre() {
         setLoadingTeam(false)
       })
 
-    supabase
-      .from('site_depoimentos')
-      .select('*')
-      .eq('publicado', true)
-      .limit(3)
-      .then(({ data }) => {
-        setDepoimentos(data || [])
-      })
+    getDepoimentosPublicados(3).then(({ data }) => setDepoimentos(data))
   }, [])
 
   const schema = {
@@ -150,9 +144,7 @@ export default function Sobre() {
             <h2 className="text-3xl md:text-4xl font-display font-bold mb-4">
               O Que Nossos Clientes Dizem
             </h2>
-            <p className="text-muted-foreground">
-              Depoimentos reais de quem confiou na Carro e Cia.
-            </p>
+            <p className="text-muted-foreground">Avaliações nota 5 no perfil da loja no Google.</p>
           </div>
 
           {depoimentos.length > 0 ? (
@@ -170,7 +162,8 @@ export default function Sobre() {
                   <p className="italic text-slate-700 text-sm mb-4 leading-relaxed flex-1">
                     "{dep.texto}"
                   </p>
-                  <p className="font-bold text-sm text-[#666] mt-auto">- {dep.nome_cliente}</p>
+                  <p className="font-bold text-sm text-[#666] mt-auto">{dep.nome_cliente}</p>
+                  <p className="text-xs text-muted-foreground">{dep.tipo}</p>
                 </Card>
               ))}
             </div>

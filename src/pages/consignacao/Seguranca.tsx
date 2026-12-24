@@ -1,4 +1,5 @@
-import { FRASES, MOSTRAR_DEPOIMENTOS_FIXOS } from '@/lib/frases-marca'
+import { FRASES } from '@/lib/frases-marca'
+import { DepoimentosGoogle } from '@/components/DepoimentosGoogle'
 import { ConsignacaoLPForm } from '@/components/ConsignacaoLPForm'
 import { CheckCircle2, XCircle } from 'lucide-react'
 import { SEO } from '@/components/SEO'
@@ -109,38 +110,7 @@ export default function Seguranca() {
         </div>
       </section>
 
-      {MOSTRAR_DEPOIMENTOS_FIXOS && (
-        <section className="py-20 px-4 bg-black text-white">
-          <div className="container max-w-5xl mx-auto">
-            <h2 className="text-3xl font-bold text-center mb-12">O que dizem nossos clientes</h2>
-            <p className="text-center text-sm text-gray-400 -mt-8 mb-10">
-              Experiências individuais. O prazo e o valor mudam conforme o carro.
-            </p>
-            <div className="grid md:grid-cols-3 gap-8">
-              <div className="bg-white/10 p-6 rounded-2xl">
-                <p className="italic mb-4">
-                  "Tentei vender sozinho e quase cai num golpe. O comprador sumiu 40 minutos no test
-                  drive. Nunca mais."
-                </p>
-                <div className="font-bold text-red-400">— Marcos Vinícius, Uberaba</div>
-              </div>
-              <div className="bg-white/10 p-6 rounded-2xl">
-                <p className="italic mb-4">
-                  "O Luiz me explicou os riscos. Em 3 semanas recebi o valor que queria com contrato
-                  certinho."
-                </p>
-                <div className="font-bold text-red-400">— Patrícia Mendonça, Uberaba</div>
-              </div>
-              <div className="bg-white/10 p-6 rounded-2xl">
-                <p className="italic mb-4">
-                  "Minha filha caiu no golpe do cheque. Com o Luiz isso nunca teria acontecido."
-                </p>
-                <div className="font-bold text-red-400">— Dona Aparecida, Uberaba</div>
-              </div>
-            </div>
-          </div>
-        </section>
-      )}
+      <DepoimentosGoogle inicio={4} escuro />
 
       <section className="py-20 px-4 bg-muted/20">
         <div className="container max-w-4xl mx-auto grid md:grid-cols-2 gap-12 items-center">
