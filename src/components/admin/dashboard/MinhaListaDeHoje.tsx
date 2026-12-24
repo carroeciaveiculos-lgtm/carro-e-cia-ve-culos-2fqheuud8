@@ -318,16 +318,12 @@ export function MinhaListaDeHoje({
                 <LinhaTarefa
                   icone={<Megaphone className="w-5 h-5" />}
                   titulo="Vendidos ainda anunciados na OLX"
-                  explicacao="Carro que saiu do estoque e continua no ar na OLX. A OLX não tira sozinha."
+                  explicacao="Carro que saiu do estoque e continua no ar na OLX. Vendido, devolvido ou excluído sai sozinho, em geral em até 20 minutos."
                   total={foraDoEstoqueOlx ?? 0}
                   cor="vermelho"
                 >
                   <p className="text-xs text-slate-600">
-                    Remova o anúncio em{' '}
-                    <Link to="/admin/portais" className="text-blue-600 hover:underline">
-                      Portais
-                    </Link>
-                    .
+                    Se continuar aqui depois disso, retire o anúncio no painel da OLX.
                   </p>
                 </LinhaTarefa>
               )}
