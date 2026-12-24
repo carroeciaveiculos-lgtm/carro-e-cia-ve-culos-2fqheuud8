@@ -21,7 +21,7 @@ Deno.serve(async (req) => {
 
     const { data: veiculos, error } = await supabase
       .from('veiculos')
-      .select('id, updated_at, created_at')
+      .select('id, slug, updated_at, created_at')
       .eq('status', 'disponivel')
       .eq('exibir_no_site', true)
       .order('created_at', { ascending: false })
@@ -55,7 +55,7 @@ Deno.serve(async (req) => {
     ]
 
     const vehicleUrls = (veiculos || []).map((v) => ({
-      loc: `${baseUrl}/estoque/${v.id}`,
+      loc: `${baseUrl}/estoque/${encodeURIComponent(v.slug || v.id)}`,
       lastmod: v.updated_at || v.created_at || now,
       changefreq: 'weekly',
       priority: '0.8',

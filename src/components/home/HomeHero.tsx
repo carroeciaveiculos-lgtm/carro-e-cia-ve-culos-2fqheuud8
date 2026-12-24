@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
-import { supabase } from '@/lib/supabase/client'
+import { getPublicVehicleCount } from '@/services/veiculos'
 import { Search, CarFront } from 'lucide-react'
 
 // Capa da home (08/12/2026, pedido da Adriana): a imagem da campanha de consignação ocupa a capa
@@ -13,29 +13,21 @@ const CAPA_CELULAR = '/capa-consignacao-768.webp'
 
 export function HomeHero() {
   const [vehicleCount, setVehicleCount] = useState<number | null>(null)
-  const [isLoading, setIsLoading] = useState(true)
 
   useEffect(() => {
     let isMounted = true
 
     const fetchCount = async () => {
       try {
-        setIsLoading(true)
-        const { count, error } = await supabase
-          .from('veiculos')
-          .select('id', { count: 'exact', head: true })
-          .eq('status', 'disponivel')
+        const { count, error } = await getPublicVehicleCount()
 
         if (error) throw error
 
         if (isMounted) {
-          setVehicleCount(count ?? 0)
+          setVehicleCount(count)
         }
       } catch (err) {
         console.error('Erro ao buscar contagem de veículos:', err)
-        if (isMounted) setVehicleCount(0)
-      } finally {
-        if (isMounted) setIsLoading(false)
       }
     }
 
@@ -70,7 +62,7 @@ export function HomeHero() {
             <Button size="lg" asChild className="w-full sm:w-auto h-12 px-8">
               <Link to="/estoque">
                 <Search className="mr-2 h-5 w-5" />
-                Ver Estoque ({isLoading ? '...' : vehicleCount})
+                Ver estoque{vehicleCount !== null && ` (${vehicleCount})`}
               </Link>
             </Button>
             <Button
