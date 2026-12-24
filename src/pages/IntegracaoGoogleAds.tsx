@@ -74,9 +74,23 @@ export default function IntegracaoGoogleAds() {
             estritamente necessário para operar a conta de anúncios em si.
           </p>
 
+          <h2 className="text-xl md:text-2xl font-bold text-left pt-4">
+            Como guardamos e protegemos esses dados
+          </h2>
+          <p>
+            Os dados não são vendidos nem cedidos a terceiros. São processados na Supabase, que
+            hospeda o nosso sistema. Guardamos o desempenho diário das campanhas, o histórico de
+            pedidos de ajuste e o registro das ações.
+          </p>
+          <p>
+            As credenciais ficam guardadas como segredos criptografados, e o painel exige login e
+            permissão. O acesso do app pode ser revogado a qualquer momento nas configurações da
+            Conta Google.
+          </p>
+
           <h2 className="text-xl md:text-2xl font-bold text-left pt-4">Política de Privacidade</h2>
           <p>
-            O tratamento de dados relacionado a este app está detalhado na nossa{' '}
+            O uso de dados pessoais pela Carro e Cia Veículos está na nossa{' '}
             <Link to="/politica-de-privacidade#google-ads" className="text-primary hover:underline">
               Política de Privacidade
             </Link>
