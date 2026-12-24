@@ -10,6 +10,24 @@ import { supabase } from '@/lib/supabase/client'
 import { getWhatsAppLink } from '@/lib/whatsapp'
 import { DEFAULT_BRAND, contatoPublicoDaEquipe } from '@/lib/brand'
 
+// Fotos oficiais da equipe. Quem não tiver foto aqui aparece só com a inicial do nome.
+const FOTOS_EQUIPE: Record<string, string> = {
+  'luiz fernando': 'Luiz-Fernando-foto-profissional.webp',
+  'adriana araújo': 'Adriana-foto-profissional.webp',
+  'gabriel araújo': 'Gabriel-foto-profissional.webp',
+  'roberto junior': 'Roberto-Junior-foto-profissional.webp',
+}
+const PASTA_FOTOS = 'https://imagens.carroeciamotors.com.br/logos-e-imagens/fotos'
+
+const chaveDoNome = (nome?: string) => (nome ?? '').toLowerCase().trim()
+const fotoDaEquipe = (nome?: string) => {
+  const arquivo = FOTOS_EQUIPE[chaveDoNome(nome)]
+  return arquivo ? `${PASTA_FOTOS}/${arquivo}` : null
+}
+// O cargo vem do cadastro público da marca; o campo `role` de usuarios é o nível de acesso ao painel.
+const cargoPublico = (nome?: string) =>
+  DEFAULT_BRAND.team.find((t) => chaveDoNome(t.name) === chaveDoNome(nome))?.role ?? 'Consultor'
+
 export default function Sobre() {
   const [equipe, setEquipe] = useState<any[]>([])
   const [depoimentos, setDepoimentos] = useState<Depoimento[]>([])
@@ -19,7 +37,7 @@ export default function Sobre() {
     const AUTHORIZED_TEAM = ['Luiz Fernando', 'Adriana Araújo', 'Gabriel Araújo', 'Roberto Junior']
     supabase
       .from('usuarios')
-      .select('id, nome, role')
+      .select('id, nome')
       .eq('ativo', true)
       .then(({ data }) => {
         const filtered = (data || []).filter((m: any) =>
@@ -313,12 +331,23 @@ export default function Sobre() {
                   key={membro.id}
                   className="overflow-hidden border-border/50 flex flex-col p-6 items-center text-center shadow-sm"
                 >
-                  <div className="w-24 h-24 bg-primary/10 rounded-full flex items-center justify-center text-primary text-3xl font-bold mb-4">
-                    {membro.nome.charAt(0).toUpperCase()}
-                  </div>
+                  {fotoDaEquipe(membro.nome) ? (
+                    <img
+                      src={fotoDaEquipe(membro.nome)!}
+                      alt={`${membro.nome}, da equipe Carro e Cia`}
+                      className="w-24 h-24 rounded-full object-cover mb-4"
+                      width="96"
+                      height="96"
+                      loading="lazy"
+                    />
+                  ) : (
+                    <div className="w-24 h-24 bg-primary/10 rounded-full flex items-center justify-center text-primary text-3xl font-bold mb-4">
+                      {membro.nome.charAt(0).toUpperCase()}
+                    </div>
+                  )}
                   <h3 className="text-xl font-bold font-display mb-1">{membro.nome}</h3>
                   <p className="text-sm text-primary font-semibold uppercase tracking-wider mb-6">
-                    {membro.role || 'Consultor'}
+                    {cargoPublico(membro.nome)}
                   </p>
                   {(() => {
                     // 15/12/2026 (Dryka): celular da loja só para ligação; celular pessoal da
