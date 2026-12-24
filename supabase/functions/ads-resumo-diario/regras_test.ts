@@ -1,5 +1,13 @@
 import { assert, assertEquals } from 'jsr:@std/assert@1'
-import { lerNome, limparParametro, montarResumo, recomendar, type LinhaAnuncio } from './regras.ts'
+import {
+  caberNoLimite,
+  lerNome,
+  textoCompleto,
+  limparParametro,
+  montarResumo,
+  recomendar,
+  type LinhaAnuncio,
+} from './regras.ts'
 
 const VENDA = 'CJ-UNICO 4177 | Estoque completo | Uberaba + 80km'
 const CAPTA = 'CJ-CAPTACAO 4177 | Consignar e avaliar | Uberaba + 80km'
@@ -112,4 +120,13 @@ Deno.test('recomendações: verba, trocar e aguardar, nunca pausar', () => {
     recomendar([meta('CEC_DEZ_Imagem_Venda_YARIS_2023', 2, 1, 0)]),
     'nada a mudar hoje, seguir como está',
   )
+})
+
+Deno.test('texto cabe no limite do WhatsApp cortando o fim das listas', () => {
+  const longo = 'Anúncio com nome comprido 1 (R$ 10,00); '.repeat(5).slice(0, -2)
+  const p = ['23/12', 'x', 'y', longo, longo, 'z', 'w', longo, longo, longo]
+  assert(textoCompleto(p).length > 1000)
+  const r = caberNoLimite(p)
+  assert(textoCompleto(r).length <= 1000)
+  assert(r[3].startsWith('Anúncio com nome comprido 1'))
 })

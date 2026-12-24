@@ -323,6 +323,22 @@ export function recomendar(linhas7dias: LinhaAnuncio[], estoque: VeiculoEstoque[
   return limparParametro(final.length ? final.join('; ') : 'nada a mudar hoje, seguir como está')
 }
 
+/**
+ * O WhatsApp aceita até 1024 caracteres no corpo já preenchido. Se passar de `limite`, tira o
+ * último item ("; ...") da lista mais longa até caber. Listas: parâmetros 4, 5, 8, 9 e 10.
+ */
+export const LIMITE_TEXTO = 1000
+export function caberNoLimite(p: string[], limite = LIMITE_TEXTO) {
+  const r = [...p]
+  const listas = [3, 4, 7, 8, 9].filter((i) => i < r.length)
+  for (let volta = 0; volta < 30 && textoCompleto(r).length > limite; volta++) {
+    const i = listas.filter((k) => r[k].includes('; ')).sort((a, b) => r[b].length - r[a].length)[0]
+    if (i === undefined) break
+    r[i] = r[i].slice(0, r[i].lastIndexOf('; '))
+  }
+  return r
+}
+
 /** O texto como chega no WhatsApp, para o ensaio. Igual aos modelos enviados à Meta. */
 export function textoCompleto(p: string[]) {
   const recomendacao = p[9] ? `*O que fazer hoje* (últimos 7 dias): ${p[9]}\n\n` : ''

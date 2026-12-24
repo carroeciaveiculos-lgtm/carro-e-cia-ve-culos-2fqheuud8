@@ -1,0 +1,5 @@
+-- 24/12/2026: passo novo no artigo do Monitoramento de Campanhas (resumo diário no WhatsApp).
+update ajuda_conteudos
+set como_utilizar = como_utilizar || E'\n12. Todo dia às 8h, a Adriana e o Fernando recebem no WhatsApp o "Resumo dos anúncios de ontem": saldo da Meta, gasto e conversas da Meta, gasto e cliques do Google, os anúncios com mais conversas, os que gastaram sem trazer conversa, os carros que mais gastaram (Meta e Google somados) e a linha "O que fazer hoje". As conversas do Google aparecem com um dia de atraso, porque o Google só as confirma no dia seguinte.\n13. "O que fazer hoje" olha os últimos 7 dias e só recomenda, nunca muda nada: verde = mais verba (3 conversas ou mais, custo abaixo da média); amarelo = trocar foto ou texto (gastou o de duas conversas, no mínimo R$ 25, e não trouxe nenhuma); azul = começou bem, aguardar. Quem decide e faz a mudança no Gerenciador é a equipe.',
+    dependencias = dependencias || E' O resumo das 8h usa os números coletados às 6h20 e só sai pelo WhatsApp quando o modelo de mensagem estiver aprovado pela Meta.'
+where id = '774ca61a-1a78-4aca-98f4-6b9b6bf8b143';

@@ -11,7 +11,7 @@ import { calcularSaldo, montarAviso, type ContaMeta } from './regras.ts'
 // Dois jeitos de chamar:
 // - Painel (funcionário logado): devolve o saldo para o cartão da aba Monitoramento.
 // - Interno (x-internal-secret, cron diário): `{ avisar: true }` avisa no sino e no WhatsApp quando
-//   faltam menos de 3 dias de saldo. Um aviso por dia, no máximo. `dry_run: true` só monta o aviso.
+//   falta menos de 1 dia de saldo (desde 24/12; antes 3 dias). Um aviso por dia, no máximo. `dry_run: true` só monta o aviso.
 // Destinos do WhatsApp escolhidos pela Dryka em 23/12: o celular dela e o do Luiz.
 // O WhatsApp só sai quando o modelo `aviso_saldo_anuncios` estiver APROVADO pela Meta; até lá, só o sino.
 //
