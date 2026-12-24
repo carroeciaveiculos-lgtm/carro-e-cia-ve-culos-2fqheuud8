@@ -1,4 +1,5 @@
 import { abrirPreferenciasCookies } from '@/lib/consentimento'
+import { FRASES } from '@/lib/frases-marca'
 import { contatoPublicoDaEquipe } from '@/lib/brand'
 import { Link } from 'react-router-dom'
 import { Instagram, Facebook, MapPin, Phone, Mail, Clock } from 'lucide-react'
@@ -35,8 +36,7 @@ export function Footer() {
               </picture>
             </div>
             <p className="text-muted-foreground mb-6">
-              Mais de 25 anos de experiência realizando sonhos e garantindo negócios seguros em
-              Uberaba e região.
+              {FRASES.anos.frase}, com atendimento próximo e contrato por escrito.
             </p>
             <div className="flex gap-4">
               <a

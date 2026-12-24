@@ -446,6 +446,7 @@ const MainApp = () => (
       </Route>
     </Route>
 
+    {/* Página pública nova: incluir também em src/lib/seo-paginas.ts, senão o worker responde 404. */}
     <Route path="*" element={<NotFound />} />
   </Routes>
 )

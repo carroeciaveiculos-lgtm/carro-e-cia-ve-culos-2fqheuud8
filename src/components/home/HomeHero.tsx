@@ -1,3 +1,4 @@
+import { FRASES } from '@/lib/frases-marca'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
@@ -8,8 +9,8 @@ import { Search, CarFront } from 'lucide-react'
 // inteira, em 16:9 e sem corte (ela já traz o título e as duas pessoas), com os botões logo abaixo.
 // Os arquivos ficam em public/ e o `_headers` os mantém em cache por 1 ano (immutable): para
 // trocar a capa no futuro, use um NOME DE ARQUIVO NOVO, senão o visitante continua vendo a antiga.
-const CAPA_GRANDE = '/capa-consignacao-1536.webp'
-const CAPA_CELULAR = '/capa-consignacao-768.webp'
+// Os nomes ficam em src/lib/frases-marca.ts, junto com a frase escrita na imagem.
+const { capaGrande, capaCelular, capaDescricao } = FRASES.consignacao
 
 export function HomeHero() {
   const [vehicleCount, setVehicleCount] = useState<number | null>(null)
@@ -42,12 +43,12 @@ export function HomeHero() {
     <section className="bg-slate-950 border-b">
       <div className="mx-auto w-full max-w-[1920px]">
         <picture>
-          <source media="(max-width: 767px)" srcSet={CAPA_CELULAR} />
+          <source media="(max-width: 767px)" srcSet={capaCelular} />
           <img
-            src={CAPA_GRANDE}
+            src={capaGrande}
             width={1536}
             height={864}
-            alt="Carro e Cia Motors: a consignação mais rápida e segura do mercado, com mais de 25 anos de experiência. Os dois sócios em frente à fachada da loja em Uberaba."
+            alt={capaDescricao}
             className="block w-full h-auto"
             loading="eager"
             fetchPriority="high"

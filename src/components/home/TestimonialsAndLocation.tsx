@@ -116,7 +116,7 @@ export function TestimonialsAndLocation() {
                   <p className="text-muted-foreground leading-relaxed">
                     Segunda a Sexta: 08h às 18h
                     <br />
-                    Sábado: 08h às 13h
+                    Sábado: 08h às 12h
                     <br />
                     Domingo: Fechado
                   </p>

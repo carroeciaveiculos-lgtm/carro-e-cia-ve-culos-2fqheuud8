@@ -1,3 +1,5 @@
+import { FRASES } from '@/lib/frases-marca'
+import { SEO_PAGINAS } from '@/lib/seo-paginas'
 import { SEO } from '@/components/SEO'
 import { Button } from '@/components/ui/button'
 import {
@@ -16,36 +18,31 @@ export default function Consignacao() {
   const schema = {
     '@context': 'https://schema.org',
     '@type': 'WebPage',
-    name: 'Consignação de Veículos Segura em Uberaba',
-    description:
-      'Consignação segura em Uberaba. Venda seu carro em 15 dias. Contrato protetor, avaliação profissional, múltiplas plataformas. Carro e Cia.',
+    name: 'Consignação de Veículos em Uberaba',
+    description: SEO_PAGINAS['/consignacao'].description,
   }
 
   return (
     <main className="flex-1 bg-background pt-24 pb-16">
-      <SEO
-        title="Consignação de Carro em Uberaba | Venda Rápida e Segura"
-        description="Consignação segura em Uberaba. Venda seu carro em 15 dias. Contrato protetor, avaliação profissional, múltiplas plataformas. Carro e Cia."
-        schema={schema}
-        canonical="https://carroeciamotors.com.br/consignacao"
-      />
+      <SEO {...SEO_PAGINAS['/consignacao']} schema={schema} />
 
       {/* Hero Section */}
       <section className="container max-w-6xl mx-auto px-4 mb-20">
         <div className="grid lg:grid-cols-2 gap-12 items-center">
           <div className="space-y-6">
             <h1 className="text-4xl md:text-5xl lg:text-6xl font-display font-extrabold leading-tight">
-              Consignação: A Solução <span className="text-primary">Segura</span> Para Vender Seu
-              Carro
+              Consignação de veículos: você deixa o carro,{' '}
+              <span className="text-primary">a gente cuida da venda</span>
             </h1>
             <p className="text-xl text-muted-foreground leading-relaxed">
-              Venda em dias, não em meses. Contrato protetor. Você não se preocupa.
+              {FRASES.consignacao.frase}. Avaliação, fotos, anúncio nos portais e contrato por
+              escrito.
             </p>
           </div>
           <div className="relative z-10 w-full max-w-md mx-auto">
             <div className="bg-card border rounded-xl shadow-2xl p-8 text-left">
               <ConsignacaoLPForm
-                title="Venda seu carro mais rápido"
+                title="Avalie seu carro sem custo"
                 subtitle="Deixe os detalhes com a gente. Preencha abaixo para uma avaliação sem compromisso."
               />
             </div>
@@ -87,14 +84,14 @@ export default function Consignacao() {
               {
                 icon: '📝',
                 title: '3. Assinamos o Contrato',
-                desc: 'Tudo transparente. Contato protetor assinado.',
+                desc: 'Tudo transparente. Contrato por escrito, com o valor mínimo que você aceita.',
                 time: '30 min',
               },
               {
                 icon: '💰',
                 title: '4. Anunciamos e Você Recebe',
-                desc: 'iCarro, Web Motors. Você recebe quando vender!',
-                time: 'Média 15 dias',
+                desc: 'Webmotors, OLX, NaPista e Mercado Livre. Você recebe quando vender!',
+                time: 'Prazo varia',
               },
             ].map((step, i) => (
               <Card
@@ -123,8 +120,10 @@ export default function Consignacao() {
             <div className="flex gap-4">
               <Clock className="w-8 h-8 text-primary shrink-0" />
               <div>
-                <h3 className="text-xl font-bold mb-2">Venda Rápida</h3>
-                <p className="text-gray-400">Tempo médio: 15 dias (vs 3-6 meses particular)</p>
+                <h3 className="text-xl font-bold mb-2">Você não perde tempo</h3>
+                <p className="text-gray-400">
+                  A gente atende os interessados, mostra o carro e filtra as propostas.
+                </p>
               </div>
             </div>
             <div className="flex gap-4">
@@ -132,7 +131,7 @@ export default function Consignacao() {
               <div>
                 <h3 className="text-xl font-bold mb-2">Segurança Jurídica</h3>
                 <p className="text-gray-400">
-                  Contrato protetor. Procedência verificada. Você protegido.
+                  Contrato por escrito com as responsabilidades da loja e do proprietário.
                 </p>
               </div>
             </div>
@@ -147,7 +146,9 @@ export default function Consignacao() {
               <Megaphone className="w-8 h-8 text-primary shrink-0" />
               <div>
                 <h3 className="text-xl font-bold mb-2">Múltiplas Plataformas</h3>
-                <p className="text-gray-400">iCarro, Web Motors, Mercado Livre + loja física.</p>
+                <p className="text-gray-400">
+                  Webmotors, OLX, NaPista, Mercado Livre, nosso site e loja física.
+                </p>
               </div>
             </div>
             <div className="flex gap-4">
@@ -170,14 +171,14 @@ export default function Consignacao() {
           <div className="grid md:grid-cols-3 gap-8">
             <Card className="overflow-hidden">
               <img
-                src="https://htpcqdbhktmvppfemnad.supabase.co/storage/v1/object/public/logos-e-imagens/fotos/fachada-da-loja.webp"
+                src="https://imagens.carroeciamotors.com.br/logos-e-imagens/fotos/fachada%20da%20loja.jpg"
                 alt="Fachada"
                 className="w-full h-48 object-cover"
                 loading="lazy"
               />
               <CardContent className="p-6">
-                <h3 className="text-xl font-bold mb-2">20+ Anos de Mercado</h3>
-                <p className="text-muted-foreground">Solidez. Confiança. Referência em Uberaba.</p>
+                <h3 className="text-xl font-bold mb-2">{FRASES.anos.frase}</h3>
+                <p className="text-muted-foreground">{FRASES.clientes.frase}.</p>
               </CardContent>
             </Card>
             <Card className="overflow-hidden">
@@ -230,13 +231,17 @@ export default function Consignacao() {
               <tbody className="text-sm md:text-base">
                 <tr className="border-b">
                   <td className="p-4 font-medium">Tempo</td>
-                  <td className="p-4 text-muted-foreground">3-6 meses</td>
-                  <td className="p-4 font-bold text-primary bg-primary/5">15 dias (média)</td>
+                  <td className="p-4 text-muted-foreground">VOCÊ atende cada interessado</td>
+                  <td className="p-4 font-bold text-primary bg-primary/5">
+                    A GENTE atende por você
+                  </td>
                 </tr>
                 <tr className="border-b">
                   <td className="p-4 font-medium">Preço</td>
-                  <td className="p-4 text-muted-foreground">Risco de perder valor</td>
-                  <td className="p-4 font-bold text-primary bg-primary/5">Tabela FIPE protege</td>
+                  <td className="p-4 text-muted-foreground">VOCÊ pesquisa sozinho</td>
+                  <td className="p-4 font-bold text-primary bg-primary/5">
+                    Avaliação com a Tabela FIPE
+                  </td>
                 </tr>
                 <tr className="border-b">
                   <td className="p-4 font-medium">Burocracia</td>
@@ -246,19 +251,21 @@ export default function Consignacao() {
                 <tr className="border-b">
                   <td className="p-4 font-medium">Contato Estranhos</td>
                   <td className="p-4 text-muted-foreground">Risco de golpe</td>
-                  <td className="p-4 font-bold text-primary bg-primary/5">Segurança total</td>
+                  <td className="p-4 font-bold text-primary bg-primary/5">
+                    A GENTE recebe os interessados
+                  </td>
                 </tr>
                 <tr className="border-b">
                   <td className="p-4 font-medium">Documentação</td>
                   <td className="p-4 text-muted-foreground">Responsabilidade sua</td>
                   <td className="p-4 font-bold text-primary bg-primary/5">
-                    Responsabilidade nossa
+                    A GENTE cuida da transferência
                   </td>
                 </tr>
                 <tr className="border-b">
                   <td className="p-4 font-medium">Fotos/Anúncios</td>
                   <td className="p-4 text-muted-foreground">VOCÊ faz</td>
-                  <td className="p-4 font-bold text-primary bg-primary/5">A GENTE faz profissa</td>
+                  <td className="p-4 font-bold text-primary bg-primary/5">A GENTE faz</td>
                 </tr>
                 <tr className="border-b">
                   <td className="p-4 font-medium">Negociação</td>
@@ -288,7 +295,7 @@ export default function Consignacao() {
               <Star className="fill-current w-5 h-5" />
               <Star className="fill-current w-5 h-5" />
               <Star className="fill-current w-5 h-5" />
-              <Star className="fill-current w-5 h-5" />
+              <Star className="text-gray-300 w-5 h-5" />
             </div>
             <p className="italic text-muted-foreground mb-4">
               "Ótimo atendimento e boa oferta de produtos."
@@ -339,11 +346,11 @@ export default function Consignacao() {
               },
               {
                 q: 'Qual é a taxa de consignação?',
-                a: 'Nossa taxa é negociada e transparente, geralmente um percentual sobre a venda ou um valor fixo acordado previamente. Não cobramos mensalidade para anunciar o seu veículo.',
+                a: 'Avaliação e anúncio sem custo. A comissão só é cobrada quando o carro é vendido e fica combinada no contrato.',
               },
               {
                 q: 'Quanto tempo leva vender em consignação?',
-                a: 'Em média, nossos carros consignados são vendidos em 15 dias, graças ao nosso forte investimento em marketing e rede de clientes.',
+                a: 'O prazo depende do modelo, do preço e do estado do carro. Na avaliação, mostramos como está a procura pelo seu.',
               },
               {
                 q: 'Meu carro precisa estar em perfeito estado?',
@@ -355,7 +362,7 @@ export default function Consignacao() {
               },
               {
                 q: 'O contrato protege a gente também?',
-                a: 'Sim, 100%. O contrato estipula suas garantias, responsabilidades da loja e protege o veículo em nosso pátio contra qualquer eventualidade.',
+                a: 'Sim. O contrato é por escrito e traz as responsabilidades da loja e do proprietário, o valor mínimo e o prazo.',
               },
               {
                 q: 'Posso retirar meu carro se não vender?',
@@ -370,7 +377,7 @@ export default function Consignacao() {
                 a: 'Não. Nós cuidamos de toda a demonstração, test drive, documentação e negociação com os interessados. Você só é chamado para assinar a transferência no final.',
               },
               {
-                q: 'E se o carro não vender em 30 dias?',
+                q: 'E se o carro demorar a vender?',
                 a: 'Nós reavaliamos as condições de mercado com você. Se o preço estiver alinhado, continuamos a publicidade. Caso contrário, podemos ajustar a estratégia juntos.',
               },
             ].map((faq, i) => (
@@ -389,10 +396,10 @@ export default function Consignacao() {
       <section className="py-24 text-center bg-[#1A1A1A] text-white">
         <div className="container max-w-4xl mx-auto px-4">
           <h2 className="text-4xl font-display font-extrabold mb-4">
-            Seu Carro Vale Mais do Que Você Imagina
+            Quer saber quanto vale o seu carro?
           </h2>
           <p className="text-xl text-gray-300 mb-10">
-            Pronto para consignar? Venda em dias com a Carro e Cia.
+            Pronto para consignar? Comece pela avaliação sem custo.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Button

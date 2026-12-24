@@ -1,3 +1,4 @@
+import { SEO_PAGINAS } from '@/lib/seo-paginas'
 import { useState, useEffect } from 'react'
 import { SEO } from '@/components/SEO'
 import { Button } from '@/components/ui/button'
@@ -71,8 +72,8 @@ export default function FinanciamentoAuto() {
     },
     {
       n: '2',
-      title: 'APROVAÇÃO RÁPIDA',
-      desc: 'Resposta rápida (até 24 horas) para sua análise.',
+      title: 'RESPOSTA DO BANCO',
+      desc: 'Simulação rápida. A aprovação depende da análise do banco.',
     },
     { n: '3', title: 'DOCUMENTAÇÃO', desc: 'Preparamos toda a documentação necessária.' },
     { n: '4', title: 'CHAVE NA MÃO', desc: 'Você recebe as chaves do seu carro novo.' },
@@ -89,10 +90,7 @@ export default function FinanciamentoAuto() {
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
-      <SEO
-        title="Financiamento de Carros em Uberaba | Até 60x"
-        description="Financiamento flexível de carros em Uberaba. Parcelamento até 60 meses com as melhores taxas. Consulte agora na Carro e Cia."
-      />
+      <SEO {...SEO_PAGINAS['/financiamento-auto']} />
 
       <section className="bg-red-600 text-white py-20 px-4 text-center">
         <div className="container max-w-4xl mx-auto mt-10">
@@ -100,7 +98,7 @@ export default function FinanciamentoAuto() {
             Parcelamento Flexível em até 60 meses
           </div>
           <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold mb-6 leading-tight">
-            Financiamento de Carros em Uberaba — Até 60x
+            Simule o financiamento do seu carro
           </h1>
           <p className="text-xl text-red-100 mb-10 max-w-2xl mx-auto">
             O financiamento de carros é a forma mais acessível de adquirir um veículo novo ou
@@ -140,12 +138,12 @@ export default function FinanciamentoAuto() {
                 parceiros de confiança
               </li>
               <li className="flex items-center gap-3">
-                <span className="text-red-600 font-bold text-xl">✓</span> Análise rápida e aprovação
-                em até 24 horas
+                <span className="text-red-600 font-bold text-xl">✓</span> Simulação rápida. A
+                aprovação depende da análise do banco
               </li>
               <li className="flex items-center gap-3">
-                <span className="text-red-600 font-bold text-xl">✓</span> Sem necessidade de entrada
-                alta
+                <span className="text-red-600 font-bold text-xl">✓</span> Entrada conforme o seu
+                perfil e o banco
               </li>
               <li className="flex items-center gap-3">
                 <span className="text-red-600 font-bold text-xl">✓</span> Flexibilidade para
