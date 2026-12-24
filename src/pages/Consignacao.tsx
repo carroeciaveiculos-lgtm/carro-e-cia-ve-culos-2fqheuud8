@@ -9,9 +9,10 @@ import {
   AccordionTrigger,
 } from '@/components/ui/accordion'
 import { Card, CardContent } from '@/components/ui/card'
-import { CheckCircle2, ShieldCheck, Clock, Megaphone, Calculator, Star, MapPin } from 'lucide-react'
+import { CheckCircle2, ShieldCheck, Clock, Megaphone, Calculator, MapPin } from 'lucide-react'
 import { getWhatsAppLink } from '@/lib/whatsapp'
 import { trackCTAClick } from '@/lib/tracking'
+import { DepoimentosGoogle } from '@/components/DepoimentosGoogle'
 import { ConsignacaoLPForm } from '@/components/ConsignacaoLPForm'
 
 export default function Consignacao() {
@@ -285,52 +286,7 @@ export default function Consignacao() {
         </div>
       </section>
 
-      {/* Depoimentos */}
-      <section className="py-20 text-center container max-w-6xl mx-auto px-4">
-        <h2 className="text-3xl font-display font-bold mb-16">Depoimentos de Clientes</h2>
-        <div className="grid md:grid-cols-3 gap-8">
-          <Card className="p-6 text-left shadow-md">
-            <div className="flex text-yellow-500 mb-4">
-              <Star className="fill-current w-5 h-5" />
-              <Star className="fill-current w-5 h-5" />
-              <Star className="fill-current w-5 h-5" />
-              <Star className="fill-current w-5 h-5" />
-              <Star className="text-gray-300 w-5 h-5" />
-            </div>
-            <p className="italic text-muted-foreground mb-4">
-              "Ótimo atendimento e boa oferta de produtos."
-            </p>
-            <p className="font-bold">- Paulo Sérgio Dias de Abreu</p>
-            <p className="text-xs text-muted-foreground">Local Guide</p>
-          </Card>
-          <Card className="p-6 text-left shadow-md">
-            <div className="flex text-yellow-500 mb-4">
-              <Star className="fill-current w-5 h-5" />
-              <Star className="fill-current w-5 h-5" />
-              <Star className="fill-current w-5 h-5" />
-              <Star className="fill-current w-5 h-5" />
-              <Star className="text-gray-300 w-5 h-5" />
-            </div>
-            <p className="italic text-muted-foreground mb-4">
-              "Atendimento, qualidade e confiança."
-            </p>
-            <p className="font-bold">- Milson Q10 Sorvetes</p>
-            <p className="text-xs text-muted-foreground">Local Guide</p>
-          </Card>
-          <Card className="p-6 text-left shadow-md">
-            <div className="flex text-yellow-500 mb-4">
-              <Star className="fill-current w-5 h-5" />
-              <Star className="fill-current w-5 h-5" />
-              <Star className="fill-current w-5 h-5" />
-              <Star className="fill-current w-5 h-5" />
-              <Star className="fill-current w-5 h-5" />
-            </div>
-            <p className="italic text-muted-foreground mb-4">"Ótimo lugar bem atenciosos"</p>
-            <p className="font-bold">- rondineli oliveira</p>
-            <p className="text-xs text-muted-foreground">Local Guide</p>
-          </Card>
-        </div>
-      </section>
+      <DepoimentosGoogle />
 
       {/* FAQ */}
       <section className="bg-muted/20 py-20 border-t border-border/50">

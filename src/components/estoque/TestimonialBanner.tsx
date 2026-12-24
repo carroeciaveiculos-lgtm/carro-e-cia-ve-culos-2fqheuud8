@@ -1,39 +1,14 @@
 import { useState, useEffect } from 'react'
 import { Star, Quote } from 'lucide-react'
-import { supabase } from '@/lib/supabase/client'
-import type { Database } from '@/lib/supabase/types'
-
-type Depoimento = Database['public']['Tables']['site_depoimentos']['Row']
-
-const FALLBACK: Depoimento = {
-  texto: 'Excelente loja, pessoal muito educado e atenciosos.',
-  nome_cliente: 'Rodrigo Carvalho Gomide',
-  tipo: 'Local Guide',
-  estrelas: 5,
-  id: 'fallback-1',
-  foto_url: null,
-  publicado: true,
-  verificado: true,
-  created_at: null,
-}
+import { getDepoimentosPublicados, type Depoimento } from '@/services/depoimentos'
 
 export function TestimonialBanner() {
   const [depoimento, setDepoimento] = useState<Depoimento | null>(null)
 
   useEffect(() => {
-    supabase
-      .from('site_depoimentos')
-      .select('*')
-      .eq('publicado', true)
-      .order('created_at', { ascending: false })
-      .limit(10)
-      .then(({ data }) => {
-        if (data && data.length > 0) {
-          setDepoimento(data[Math.floor(Math.random() * data.length)])
-        } else {
-          setDepoimento(FALLBACK)
-        }
-      })
+    getDepoimentosPublicados().then(({ data }) => {
+      if (data.length > 0) setDepoimento(data[Math.floor(Math.random() * data.length)])
+    })
   }, [])
 
   if (!depoimento) return null
@@ -49,6 +24,7 @@ export function TestimonialBanner() {
         </div>
         <p className="text-sm italic text-muted-foreground">"{depoimento.texto}"</p>
         <p className="text-xs font-bold mt-1">{depoimento.nome_cliente}</p>
+        <p className="text-xs text-muted-foreground">{depoimento.tipo}</p>
       </div>
     </div>
   )
