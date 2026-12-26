@@ -73,10 +73,10 @@ async function negarSemLogin(req: Request): Promise<Response | null> {
   if (error || !data.user) return negar()
   const { data: usuario } = await admin
     .from('usuarios')
-    .select('id')
+    .select('ativo')
     .eq('id', data.user.id)
     .maybeSingle()
-  return usuario ? null : negar()
+  return usuario && usuario.ativo !== false ? null : negar()
 }
 
 Deno.serve(async (req: Request) => {
