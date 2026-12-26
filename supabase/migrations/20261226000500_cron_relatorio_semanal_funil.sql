@@ -1,6 +1,5 @@
 -- 21/12/2026: envio automático do relatório semanal por e-mail, toda segunda às 8h de Brasília
--- (11:00 UTC). APLICAR SÓ COM O "SIM" DA DRYKA para o envio automático, depois do ensaio da function
--- relatorio-semanal-funil. Rollback: select cron.unschedule('relatorio-semanal-funil-cron-job');
+-- (11:00 UTC). Aplicada em 26/12/2026 com o "sim" da Dryka. Rollback: select cron.unschedule('relatorio-semanal-funil-cron-job');
 select cron.unschedule('relatorio-semanal-funil-cron-job')
 where exists (select 1 from cron.job where jobname = 'relatorio-semanal-funil-cron-job');
 
