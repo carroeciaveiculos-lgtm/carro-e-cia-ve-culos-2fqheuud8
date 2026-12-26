@@ -70,6 +70,17 @@ Deno.test('troca junto com pagamento: chama o consultor e pede os dados do carro
   assertEquals(textoAguardeConsultor({ agora, jaChamado: false }).includes('troca'), false)
 })
 
+Deno.test('texto do consultor: telefone da equipe e pergunta final, com a loja aberta ou fechada', () => {
+  for (const dia of ['2026-12-28T15:00:00Z', '2026-12-26T01:30:00Z'])
+    for (const jaChamado of [true, false]) {
+      const t = textoAguardeConsultor({ agora: new Date(dia), jaChamado })
+      assertEquals(t.includes('somente com o nosso consultor'), true)
+      assertEquals(t.includes('(34) 3315-9400 ou (34) 99289-3615'), true)
+      assertEquals(t.endsWith('Posso te ajudar com algo mais? 😊'), true)
+      assertEquals(t.includes('fechada'), dia.startsWith('2026-12-26'))
+    }
+})
+
 Deno.test('lerProcura exige valor e algum detalhe', () => {
   assertEquals('error' in lerProcura({ modelo: 'Onix' }), true)
   assertEquals('error' in lerProcura({ valor_maximo: 25000 }), true)

@@ -77,6 +77,7 @@ import {
   proximoPassoFalha,
   renderizarCorpo,
 } from '../_shared/abertura-portal.ts'
+import { causaDaFalha, limparErro } from '../_shared/ia-reserva.ts'
 import { REGISTRAR_PROCURA, REGRA_PROCURA, registrarProcura } from './procura.ts'
 import { isEquipePhone } from '../_shared/whatsapp-commands.ts'
 import {
@@ -103,6 +104,8 @@ const supabase = createClient(
 )
 
 const gemini = new GeminiClient()
+// Em 25/12/2026 o Gemini levou quase 2 min para recusar: passa para a reserva antes disso.
+const TEMPO_MAXIMO_IA_MS = 40_000
 const waToken = Deno.env.get('WHATSAPP_TOKEN') || Deno.env.get('META_WHATSAPP_ACCESS_TOKEN')!
 const waPhoneId =
   Deno.env.get('WHATSAPP_PHONE_NUMBER_ID') || Deno.env.get('META_PHONE_NUMBER_ID') || 'default_id'
@@ -1628,6 +1631,7 @@ async function runGemini(
       thinkingLevel: 'medium',
       functions: FERRAMENTAS_DA_CLARA,
       history: historicoAtual,
+      timeoutMs: TEMPO_MAXIMO_IA_MS,
     })
 
     if (result.functionCalls.length === 0) {
@@ -1652,6 +1656,7 @@ async function runGemini(
     systemPrompt,
     thinkingLevel: 'medium',
     history: historicoAtual,
+    timeoutMs: TEMPO_MAXIMO_IA_MS,
   })
   await alertarSePossivelConfirmacaoSemAcao(followUp.text, todosResultados, leadId)
   return { text: textoOuFallback(followUp.text), functionResults: todosResultados }
@@ -2119,7 +2124,14 @@ Deno.serve(async (req) => {
 
         // 22/12/2026, regra incondicional (ver negociacao.ts): negociação não vai para a IA. Confere
         // antes de gerar e de novo antes de enviar, porque o cliente pode escrever no meio.
-        let falas = [...(await falasSemResposta(lead.id)), String(body.mensagem)]
+        const pendentes = await falasSemResposta(lead.id)
+        // nova_tentativa (clara-retomada-cron): alguém já respondeu desde a falha, não repete.
+        if (body.nova_tentativa === true && pendentes.length === 0) {
+          return new Response(JSON.stringify({ success: true, skipped: 'ja_respondido' }), {
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          })
+        }
+        let falas = [...pendentes, String(body.mensagem)]
         let passouAoConsultor = falas.some(clienteFalaEmNegociacao)
         const aiRes: Awaited<ReturnType<typeof runGemini>> = passouAoConsultor
           ? { text: '', functionResults: [] }
@@ -2217,6 +2229,15 @@ Deno.serve(async (req) => {
           JSON.stringify({ success: true, functionResults: aiRes.functionResults }),
           { headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
         )
+      } catch (err: any) {
+        // O clara-retomada-cron lê este registro e tenta de novo. Sem nome, telefone nem conversa.
+        const erro = limparErro(err)
+        await supabase.from('logs_integracao').insert({
+          portal: 'clara_resposta',
+          status: 'falha',
+          payload_erro: { lead_id, causa: causaDaFalha(erro), erro },
+        })
+        throw err
       } finally {
         await supabase.from('leads').update({ ai_processing_started_at: null }).eq('id', lead_id)
       }
@@ -2227,7 +2248,7 @@ Deno.serve(async (req) => {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     })
   } catch (err: any) {
-    return new Response(JSON.stringify({ error: err.message }), {
+    return new Response(JSON.stringify({ error: limparErro(err) }), {
       status: 500,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     })

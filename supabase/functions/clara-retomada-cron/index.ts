@@ -3,6 +3,7 @@ import { createClient } from 'jsr:@supabase/supabase-js@2'
 import { isInternalRequestAuthorized, unauthorizedResponse } from '../_shared/internal-auth.ts'
 // Mesma lista usada pelo receive-leads para tratar a mensagem como comando de colaborador.
 import { isEquipePhone } from '../_shared/whatsapp-commands.ts'
+import { responderFalhas } from './falhas.ts'
 import {
   EVENTO_ABERTURA_REAGENDADA,
   EVENTO_ABERTURA_ESGOTADA,
@@ -177,12 +178,16 @@ Deno.serve(async (req) => {
 
     const aberturas = await novasTentativasAbertura(supabase, ensaio)
 
+    // Respostas que a IA não conseguiu dar (ver falhas.ts).
+    const falhas = await responderFalhas(supabase, ensaio, opcoes.lead_id)
+
     return json({
       success: true,
       ensaio,
       pausados: pausados?.length ?? 0,
       retomados: resultado,
       aberturas,
+      falhas,
     })
   } catch (err: any) {
     console.error('Erro geral em clara-retomada-cron:', err?.message)
