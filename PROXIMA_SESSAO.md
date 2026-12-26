@@ -9,7 +9,7 @@ Referência do `main` ao fechar a sessão de 12/12: `d5b0d18` (merge do PR #133;
 - Causa real das falhas de 25/12: Gemini 503 (alta demanda) e reserva do Groq em 404, porque `llama-3.3-70b-versatile` foi desligado em 16/08/2026. Ordem nova em `_shared/ia-reserva.ts`: `gemini-3.6-flash`, `gemini-3.5-flash-lite`, Groq `openai/gpt-oss-120b`.
 - Falha fica em `logs_integracao` (portal `clara_resposta`, com a causa). O `clara-retomada-cron` tenta de novo a cada 10 min, até 3 vezes (`falhas.ts`). O sistema não corrige defeito de código sozinho: nesse caso a equipe recebe o alerta do vigia.
 - Ainda com modelo desligado, fora deste ajuste: `gerar-conteudo` (reserva Groq) e `_shared/whatsapp-conteudo.ts` (`gemini-2.0-flash`).
-- Artigos: migration `20261226013000` (conferir se foi aplicada; renomear para a data registrada).
+- Artigos: migration `20261226012525` APLICADA. Conferido em 25/12 22h26: a Clara respondeu um cliente real, com entrega confirmada. NÃO visto ainda: a IA reserva respondendo e a nova tentativa num caso real. Limite: se a IA falha depois de mandar as fotos, não há nova tentativa.
 
 ## 25/12/2026 — a Clara continua a conversa: laudo, troca e carro que a loja não tem (PR #263, no ar com o "autorizo" da Dryka em 25/12 22h12)
 - Regras dela em 25/12: laudo cautelar, responde que sim; carro na troca, colhe os dados e agenda a avaliação; carro que não temos, pede detalhes e valor e cadastra em Compra e Venda ("Quem quer comprar"). Desconto, forma de pagar, valor do carro da troca e fechamento seguem só com o consultor.
