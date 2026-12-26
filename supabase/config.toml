@@ -280,7 +280,7 @@ verify_jwt = true
 verify_jwt = true
 
 # Corrigido em 12/08/2026: estava true aqui enquanto produção rodava false.
-# Usada para diagnóstico com a anon key (ver docs/webmotors-integracao.md), sem sessão.
+# Desde 25/12/2026 exige login: a própria função confere a sessão do painel ou x-internal-secret.
 [functions.wm-catalog-fetch]
 verify_jwt = false
 

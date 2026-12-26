@@ -866,7 +866,8 @@ select veiculo_id, left(ultima_resposta_xml, 800)
 from wm_mapeamento_veiculos where ultima_resposta_xml is not null;
 ```
 
-Teste do `ObterVersao` sem publicar nada (`POST` com a anon key):
+Teste do `ObterVersao` sem publicar nada. Desde 25/12/2026 a `wm-catalog-fetch` exige login: `POST` com a sessão de um
+usuário do painel ou, pelo SQL, com `x-internal-secret` (a anon key sozinha recebe 401):
 
 ```
 /functions/v1/wm-catalog-fetch

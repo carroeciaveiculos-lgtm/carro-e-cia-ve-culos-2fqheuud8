@@ -7,6 +7,7 @@ import {
   parseOpcionais,
   type WMCredentials,
 } from '../_shared/wm-soap.ts'
+import { isInternalRequestAuthorized } from '../_shared/internal-auth.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -52,10 +53,39 @@ function buildObterVersaoXML(hash: string, codigoModelo: string, dataInicio: str
 </soap:Envelope>`
 }
 
+// Exige login (pedido 5 da Dryka, 25/12/2026): a consulta usa a conta da loja na Webmotors e a
+// resposta traz a placa de cada anúncio. Entra quem tem sessão de um usuário cadastrado no painel
+// ou uma chamada interna (x-internal-secret). Devolve null quando pode seguir.
+async function negarSemLogin(req: Request): Promise<Response | null> {
+  if (isInternalRequestAuthorized(req)) return null
+  const negar = () =>
+    new Response(JSON.stringify({ error: 'Não autenticado' }), {
+      status: 401,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    })
+  const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '')
+  if (!token) return negar()
+  const admin = createClient(
+    Deno.env.get('SUPABASE_URL')!,
+    Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
+  )
+  const { data, error } = await admin.auth.getUser(token)
+  if (error || !data.user) return negar()
+  const { data: usuario } = await admin
+    .from('usuarios')
+    .select('id')
+    .eq('id', data.user.id)
+    .maybeSingle()
+  return usuario ? null : negar()
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
 
   try {
+    const negado = await negarSemLogin(req)
+    if (negado) return negado
+
     const body = await req.json().catch(() => ({}))
     const catalogo = body.catalogo || 'cores'
     const isVersao = catalogo === 'versao'
