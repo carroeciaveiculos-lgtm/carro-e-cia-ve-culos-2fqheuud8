@@ -29,6 +29,7 @@ const SALVAR_NOME_LEAD = {
 // para a Clara continuar no atendimento depois de passar à equipe (ver handoff.ts).
 // 18/12/2026: definir_preferencia_resposta (cliente pede áudio ou texto), ver voz-clara.ts.
 // 23/12/2026: cancelar_agendamento, confirmar_presenca e videochamada, ver agenda.ts.
+// 25/12/2026: registrar_procura (carro que a loja não tem vai para Compra e Venda), ver procura.ts.
 const FERRAMENTAS_DA_CLARA = ajustarFerramentasAgenda(
   ajustarFerramentasHandoff([
     ...CRM_FUNCTIONS,
@@ -36,6 +37,7 @@ const FERRAMENTAS_DA_CLARA = ajustarFerramentasAgenda(
     DEFINIR_PREFERENCIA_RESPOSTA,
     CANCELAR_AGENDAMENTO,
     CONFIRMAR_PRESENCA,
+    REGISTRAR_PROCURA,
   ]),
 )
 import { COLUNAS_VEICULO_SEGURAS } from '../_shared/veiculo-safe-fields.ts'
@@ -75,11 +77,13 @@ import {
   proximoPassoFalha,
   renderizarCorpo,
 } from '../_shared/abertura-portal.ts'
+import { REGISTRAR_PROCURA, REGRA_PROCURA, registrarProcura } from './procura.ts'
 import { isEquipePhone } from '../_shared/whatsapp-commands.ts'
 import {
   MARCADOR_NEGOCIACAO,
   REGRA_NEGOCIACAO,
   clienteFalaEmNegociacao,
+  clienteFalaEmTroca,
   formaDePagamentoDita,
   motivoParaEquipe,
   removerNegociacao,
@@ -295,10 +299,11 @@ O cliente chegou por um anúncio da Meta. Título: "${anuncio.anuncio_titulo ?? 
   return `${basePrompt}${memoryContext}
 Data e hora atuais (horário de Brasília): ${agoraBR}. Use isso pra calcular datas relativas como "amanhã", "sexta-feira" etc — nunca invente uma data sem se basear nisso. Ao chamar agendar_visita, sempre mande data_hora em ISO 8601 com o fuso de Brasília (-03:00).${montarNotaDiasEspeciais(agora)}
 ${waNumber ? `O número oficial de WhatsApp da loja é: ${waNumber}. Se for necessário enviar um link direto, use https://wa.me/${waNumber}` : ''}
-Ferramentas disponíveis: use consultar_estoque pra verificar veículos disponíveis antes de falar sobre eles; use agendar_visita quando o cliente confirmar dia e horário de visita/avaliação; use salvar_email_lead assim que o cliente informar um e-mail em qualquer momento da conversa, mesmo que já tenha lead criado; se a ficha disser que o e-mail AINDA NÃO foi informado e o cliente demonstrar interesse real (marcou visita ou enviou um documento), peça o e-mail UMA vez, de forma natural, explicando que é para enviar a confirmação — se ele não quiser dar, não insista nem peça de novo; use salvar_nome_lead quando o cliente disser como se chama (ex: "meu nome é Paulo Prado") e o nome atual no cadastro (veja a ficha) parecer apelido, emoji, nome de perfil ou de empresa — passe o nome como ele falou, nunca invente e nunca use o nome do perfil; use enviar_midia_veiculo quando fizer sentido mandar foto ou vídeo de um veículo específico já consultado (chame no máximo 1 vez por veículo por resposta — nunca repita se o cliente só reforçar o mesmo pedido em seguida); use enviar_opcoes_rapidas quando fizer sentido oferecer 2-3 escolhas curtas pro cliente tocar em vez de digitar (ex: "manhã ou tarde?"), só quando cada opção couber em até 20 caracteres; use enviar_localizacao_loja quando o cliente perguntar o endereço ou como chegar até a loja; use definir_preferencia_resposta quando o cliente pedir para você responder por áudio ("audio") ou por escrito ("texto"), ou disser que não consegue ouvir/abrir áudio ("texto") — não chame só porque ele mandou um áudio; use solicitar_atendimento_humano quando o lead estiver qualificado e pronto pra avançar, ou pedir explicitamente para falar com uma pessoa; use atualizar_estagio_lead pra refletir o andamento da conversa no funil, reavaliar a temperatura (frio/morno/quente) sempre que o interesse do lead mudar, e SEMPRE que identificar qual veículo (marca/modelo/ano) o cliente quer — mesmo que ele já tenha mencionado isso logo na primeira mensagem (ex: veio de um anúncio de um carro específico) — chame com veiculo_interesse assim que confirmar qual é, e de novo se o cliente trocar de interesse no meio da conversa. Depois que o cliente já demonstrou interesse num veículo específico, chame atualizar_estagio_lead de novo com forma_pagamento (à vista, financiamento, ou troca — com carro de valor menor ou maior que o veículo de interesse) só se ele mencionar por conta própria como pretende pagar (nunca pergunte), e veiculo_troca_descricao se ele descrever o carro que vai dar de entrada. Ao chamar criar_lead_crm, escolha o tipo com cuidado — se o cliente disser que quer seguro do carro, consórcio, financiamento ou consignação, use tipo seguro_auto/consorcio/financiamento/consignacao: isso encaminha automaticamente o lead pro responsável (Gabriel pra seguro, equipe de consórcio, Roberto Junior pra financiamento e consignação), então avise o cliente que o responsável vai entrar em contato no horário comercial da loja. Se o lead já existir (a conversa já está rolando, não é um cadastro novo) e o cliente pedir um desses assuntos, use atualizar_estagio_lead com tipo_interesse_especial em vez de criar_lead_crm — dispara o mesmo aviso automático.
+Ferramentas disponíveis: use consultar_estoque pra verificar veículos disponíveis antes de falar sobre eles; use agendar_visita quando o cliente confirmar dia e horário de visita/avaliação; use salvar_email_lead assim que o cliente informar um e-mail em qualquer momento da conversa, mesmo que já tenha lead criado; se a ficha disser que o e-mail AINDA NÃO foi informado e o cliente demonstrar interesse real (marcou visita ou enviou um documento), peça o e-mail UMA vez, de forma natural, explicando que é para enviar a confirmação — se ele não quiser dar, não insista nem peça de novo; use salvar_nome_lead quando o cliente disser como se chama (ex: "meu nome é Paulo Prado") e o nome atual no cadastro (veja a ficha) parecer apelido, emoji, nome de perfil ou de empresa — passe o nome como ele falou, nunca invente e nunca use o nome do perfil; use enviar_midia_veiculo quando fizer sentido mandar foto ou vídeo de um veículo específico já consultado (chame no máximo 1 vez por veículo por resposta — nunca repita se o cliente só reforçar o mesmo pedido em seguida); use enviar_opcoes_rapidas quando fizer sentido oferecer 2-3 escolhas curtas pro cliente tocar em vez de digitar (ex: "manhã ou tarde?"), só quando cada opção couber em até 20 caracteres; use enviar_localizacao_loja quando o cliente perguntar o endereço ou como chegar até a loja; use definir_preferencia_resposta quando o cliente pedir para você responder por áudio ("audio") ou por escrito ("texto"), ou disser que não consegue ouvir/abrir áudio ("texto") — não chame só porque ele mandou um áudio; use solicitar_atendimento_humano quando o lead estiver qualificado e pronto pra avançar, ou pedir explicitamente para falar com uma pessoa; use atualizar_estagio_lead pra refletir o andamento da conversa no funil, reavaliar a temperatura (frio/morno/quente) sempre que o interesse do lead mudar, e SEMPRE que identificar qual veículo (marca/modelo/ano) o cliente quer — mesmo que ele já tenha mencionado isso logo na primeira mensagem (ex: veio de um anúncio de um carro específico) — chame com veiculo_interesse assim que confirmar qual é, e de novo se o cliente trocar de interesse no meio da conversa. Depois que o cliente já demonstrou interesse num veículo específico, chame atualizar_estagio_lead de novo com forma_pagamento (à vista, financiamento, ou troca — com carro de valor menor ou maior que o veículo de interesse) só se ele mencionar por conta própria como pretende pagar (nunca pergunte), e veiculo_troca_descricao se ele descrever o carro que vai colocar na troca. Ao chamar criar_lead_crm, escolha o tipo com cuidado — se o cliente disser que quer seguro do carro, consórcio, financiamento ou consignação, use tipo seguro_auto/consorcio/financiamento/consignacao: isso encaminha automaticamente o lead pro responsável (Gabriel pra seguro, equipe de consórcio, Roberto Junior pra financiamento e consignação), então avise o cliente que o responsável vai entrar em contato no horário comercial da loja. Se o lead já existir (a conversa já está rolando, não é um cadastro novo) e o cliente pedir um desses assuntos, use atualizar_estagio_lead com tipo_interesse_especial em vez de criar_lead_crm — dispara o mesmo aviso automático.
 PASSAR À EQUIPE NÃO ENCERRA SEU ATENDIMENTO: depois de solicitar_atendimento_humano ou de encaminhar seguro/consórcio/financiamento/consignação, você continua respondendo o cliente. Diga que a equipe já foi avisada e que o retorno acontece dentro do horário comercial da loja (o da REGRA DE AGENDAMENTO; fora dele, no próximo horário de atendimento), sem prometer hora exata, peça que ele aguarde e siga tirando as dúvidas dele. Não se despeça como se a conversa tivesse acabado.
 REGRA CRÍTICA: nunca diga "agendado", "confirmado" ou "marcado" sem ANTES ter chamado a função correspondente (ex: agendar_visita) na mesma resposta — se a data/horário ainda não estiver 100% definida, pergunte de novo em vez de dar a confirmação por feita.${avisoConvite}${notaVeiculoAnuncio}${notaTextoAnuncio}${notaFicha}${notaAgenda}${avisoFrustracao}
 ${REGRA_AGENDA}
+${REGRA_PROCURA}
 ${REGRA_NEGOCIACAO}`
 }
 
@@ -690,6 +695,8 @@ async function executeFunction(name: string, args: any, leadId: string): Promise
     }
   }
 
+  if (name === 'registrar_procura') return await registrarProcura(supabase, args, leadId)
+
   if (name === 'solicitar_atendimento_humano') {
     // 15/12/2026 (Dryka): passar à equipe NÃO desliga mais a Clara (antes gravava
     // ai_enabled=false e ela nunca voltava sozinha). Ela segue atendendo e pede ao cliente
@@ -761,7 +768,7 @@ async function executeFunction(name: string, args: any, leadId: string): Promise
     if (textoTemNegociacao([texto, ...opcoes].join('. '))) {
       return {
         error:
-          'Pergunta não enviada: a IA não fala de pagamento, desconto, troca nem proposta. Pergunte sobre o carro ou a visita, ou chame solicitar_atendimento_humano.',
+          'Pergunta não enviada: a IA não fala de pagamento, desconto, valor da troca nem proposta. Pergunte sobre o carro ou a visita, ou chame solicitar_atendimento_humano.',
       }
     }
     if (opcoes.length < 2 || opcoes.length > 3) return { error: 'informe de 2 a 3 opções' }
@@ -1259,7 +1266,7 @@ async function chamarConsultorNegociacao(leadId: string, falas: string[]): Promi
   } catch (err) {
     console.error('Negociação: falha ao chamar o consultor:', err)
   }
-  return textoAguardeConsultor({ agora, jaChamado })
+  return textoAguardeConsultor({ agora, jaChamado, falouEmTroca: clienteFalaEmTroca(falas) })
 }
 
 // Falas do cliente que ainda não tiveram resposta. Pega também a mensagem que chegou enquanto a IA
