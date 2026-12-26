@@ -1,3 +1,6 @@
+import { getDepoimentosPublicados, type Depoimento } from '@/services/depoimentos'
+import { FRASES } from '@/lib/frases-marca'
+import { SEO_PAGINAS } from '@/lib/seo-paginas'
 import { useEffect, useState } from 'react'
 import { SEO } from '@/components/SEO'
 import { Button } from '@/components/ui/button'
@@ -7,16 +10,34 @@ import { supabase } from '@/lib/supabase/client'
 import { getWhatsAppLink } from '@/lib/whatsapp'
 import { DEFAULT_BRAND, contatoPublicoDaEquipe } from '@/lib/brand'
 
+// Fotos oficiais da equipe. Quem não tiver foto aqui aparece só com a inicial do nome.
+const FOTOS_EQUIPE: Record<string, string> = {
+  'luiz fernando': 'Luiz-Fernando-foto-profissional.webp',
+  'adriana araújo': 'Adriana-foto-profissional.webp',
+  'gabriel araújo': 'Gabriel-foto-profissional.webp',
+  'roberto junior': 'Roberto-Junior-foto-profissional.webp',
+}
+const PASTA_FOTOS = 'https://imagens.carroeciamotors.com.br/logos-e-imagens/fotos'
+
+const chaveDoNome = (nome?: string) => (nome ?? '').toLowerCase().trim()
+const fotoDaEquipe = (nome?: string) => {
+  const arquivo = FOTOS_EQUIPE[chaveDoNome(nome)]
+  return arquivo ? `${PASTA_FOTOS}/${arquivo}` : null
+}
+// O cargo vem do cadastro público da marca; o campo `role` de usuarios é o nível de acesso ao painel.
+const cargoPublico = (nome?: string) =>
+  DEFAULT_BRAND.team.find((t) => chaveDoNome(t.name) === chaveDoNome(nome))?.role ?? 'Consultor'
+
 export default function Sobre() {
   const [equipe, setEquipe] = useState<any[]>([])
-  const [depoimentos, setDepoimentos] = useState<any[]>([])
+  const [depoimentos, setDepoimentos] = useState<Depoimento[]>([])
   const [loadingTeam, setLoadingTeam] = useState(true)
 
   useEffect(() => {
     const AUTHORIZED_TEAM = ['Luiz Fernando', 'Adriana Araújo', 'Gabriel Araújo', 'Roberto Junior']
     supabase
       .from('usuarios')
-      .select('id, nome, role')
+      .select('id, nome')
       .eq('ativo', true)
       .then(({ data }) => {
         const filtered = (data || []).filter((m: any) =>
@@ -28,14 +49,7 @@ export default function Sobre() {
         setLoadingTeam(false)
       })
 
-    supabase
-      .from('site_depoimentos')
-      .select('*')
-      .eq('publicado', true)
-      .limit(3)
-      .then(({ data }) => {
-        setDepoimentos(data || [])
-      })
+    getDepoimentosPublicados(3).then(({ data }) => setDepoimentos(data))
   }, [])
 
   const schema = {
@@ -44,27 +58,25 @@ export default function Sobre() {
     mainEntity: {
       '@type': 'Organization',
       name: 'Carro e Cia Veículos',
-      description: 'Mais de 25 anos de experiência em consignação e venda de veículos em Uberaba.',
+      description: `Loja de veículos em Uberaba: compra, venda e consignação. ${FRASES.anos.frase}. ${FRASES.clientes.frase}.`,
     },
   }
 
   return (
     <main className="flex-1 bg-background pt-24 pb-16">
-      <SEO
-        title="Sobre Carro e Cia | A História de Luiz Fernando - 20+ Anos"
-        description="Conheça Luiz Fernando e a história da Carro e Cia. 20+ anos dedicados a consignação segura, transparência e confiança em Uberaba."
-        schema={schema}
-        canonical="https://carroeciamotors.com.br/sobre"
-      />
+      <SEO {...SEO_PAGINAS['/sobre']} schema={schema} />
 
       <section className="container max-w-6xl mx-auto px-4 mb-16">
         <div className="grid lg:grid-cols-2 gap-12 items-center">
           <div className="space-y-6">
+            <h1 className="text-4xl md:text-5xl font-display font-extrabold">
+              A história da Carro e Cia em Uberaba
+            </h1>
             <div className="text-left mb-8">
               <picture className="inline-block">
                 <img
                   src="https://imagens.carroeciamotors.com.br/logos-e-imagens/logos/logo-carro-e-cia.webp"
-                  alt="Carro e Cia - 20+ anos"
+                  alt="Carro e Cia Veículos"
                   loading="eager"
                   className="max-w-full h-auto object-contain w-48"
                 />
@@ -80,30 +92,29 @@ export default function Sobre() {
                   loading="eager"
                 />
                 <div>
-                  <h1 className="text-3xl md:text-4xl font-display font-extrabold text-slate-800">
+                  <h2 className="text-3xl md:text-4xl font-display font-extrabold text-slate-800">
                     Luiz Fernando
-                  </h1>
+                  </h2>
                   <p className="text-primary font-bold text-sm uppercase tracking-wider mb-4">
                     CEO & Fundador
                   </p>
 
                   <div className="text-sm md:text-base text-muted-foreground leading-relaxed space-y-3">
                     <p>
-                      Há mais de 20 anos apaixonado por carros. Começou como vendedor, tornou-se
-                      sócio, e hoje lidera a Carro e Cia com dedicação e humanidade em cada
-                      transação.
+                      Há 25 anos apaixonado por carros. Começou como vendedor, tornou-se sócio, e
+                      hoje lidera a Carro e Cia com dedicação e humanidade em cada transação.
                     </p>
                   </div>
 
                   <div className="flex flex-col gap-2 mt-6">
                     <div className="text-[13px] text-[#25D366] font-bold">
-                      ✓ 20+ Anos de Mercado
+                      ✓ {FRASES.anos.frase}
                     </div>
                     <div className="text-[13px] text-[#25D366] font-bold">
-                      ✓ 5.000+ Clientes Satisfeitos
+                      ✓ {FRASES.clientes.frase}
                     </div>
                     <div className="text-[13px] text-[#25D366] font-bold">
-                      ✓ Referência em Uberaba
+                      ✓ Contrato por escrito
                     </div>
                   </div>
                 </div>
@@ -112,20 +123,22 @@ export default function Sobre() {
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-8 bg-muted/40 p-6 rounded-xl">
               <div className="text-center">
-                <div className="text-2xl font-black text-[#25D366] mb-1">20+</div>
+                <div className="text-2xl font-black text-[#25D366] mb-1">{FRASES.anos.numero}</div>
                 <p className="text-xs text-muted-foreground font-medium uppercase">
-                  Anos de Mercado
+                  {FRASES.anos.legenda}
                 </p>
               </div>
               <div className="text-center">
-                <div className="text-2xl font-black text-[#25D366] mb-1">5.000+</div>
+                <div className="text-2xl font-black text-[#25D366] mb-1">
+                  {FRASES.clientes.numero}
+                </div>
                 <p className="text-xs text-muted-foreground font-medium uppercase">
-                  Clientes Satisfeitos
+                  {FRASES.clientes.legenda}
                 </p>
               </div>
               <div className="text-center">
-                <div className="text-2xl font-black text-[#25D366] mb-1">100%</div>
-                <p className="text-xs text-muted-foreground font-medium uppercase">Transparência</p>
+                <div className="text-2xl font-black text-[#25D366] mb-1">Contrato</div>
+                <p className="text-xs text-muted-foreground font-medium uppercase">por escrito</p>
               </div>
             </div>
           </div>
@@ -148,9 +161,7 @@ export default function Sobre() {
             <h2 className="text-3xl md:text-4xl font-display font-bold mb-4">
               O Que Nossos Clientes Dizem
             </h2>
-            <p className="text-muted-foreground">
-              Depoimentos reais de quem confiou na Carro e Cia.
-            </p>
+            <p className="text-muted-foreground">Avaliações nota 5 no perfil da loja no Google.</p>
           </div>
 
           {depoimentos.length > 0 ? (
@@ -168,7 +179,8 @@ export default function Sobre() {
                   <p className="italic text-slate-700 text-sm mb-4 leading-relaxed flex-1">
                     "{dep.texto}"
                   </p>
-                  <p className="font-bold text-sm text-[#666] mt-auto">- {dep.nome_cliente}</p>
+                  <p className="font-bold text-sm text-[#666] mt-auto">{dep.nome_cliente}</p>
+                  <p className="text-xs text-muted-foreground">{dep.tipo}</p>
                 </Card>
               ))}
             </div>
@@ -220,7 +232,7 @@ export default function Sobre() {
               />
               <h3 className="text-xl font-bold font-display mb-1">Luiz Fernando</h3>
               <p className="text-sm text-primary font-semibold uppercase tracking-wider mb-4">
-                CEO & Fundador · 20+ anos
+                CEO & Fundador
               </p>
               <p className="text-sm text-muted-foreground mb-6">
                 Liderando a Carro e Cia com dedicação e humanidade em cada transação.
@@ -248,7 +260,7 @@ export default function Sobre() {
                 Seguro Auto · Km Zero Seguros
               </p>
               <p className="text-sm text-muted-foreground mb-6">
-                Especialista em seguro auto, garantindo a melhor cobertura pelo melhor preço.
+                Especialista em seguro auto, para comparar coberturas e preços com você.
               </p>
               <Button className="w-full bg-[#25D366] hover:bg-[#128C7E] text-white mt-auto" asChild>
                 <a
@@ -318,12 +330,23 @@ export default function Sobre() {
                   key={membro.id}
                   className="overflow-hidden border-border/50 flex flex-col p-6 items-center text-center shadow-sm"
                 >
-                  <div className="w-24 h-24 bg-primary/10 rounded-full flex items-center justify-center text-primary text-3xl font-bold mb-4">
-                    {membro.nome.charAt(0).toUpperCase()}
-                  </div>
+                  {fotoDaEquipe(membro.nome) ? (
+                    <img
+                      src={fotoDaEquipe(membro.nome)!}
+                      alt={`${membro.nome}, da equipe Carro e Cia`}
+                      className="w-24 h-24 rounded-full object-cover mb-4"
+                      width="96"
+                      height="96"
+                      loading="lazy"
+                    />
+                  ) : (
+                    <div className="w-24 h-24 bg-primary/10 rounded-full flex items-center justify-center text-primary text-3xl font-bold mb-4">
+                      {membro.nome.charAt(0).toUpperCase()}
+                    </div>
+                  )}
                   <h3 className="text-xl font-bold font-display mb-1">{membro.nome}</h3>
                   <p className="text-sm text-primary font-semibold uppercase tracking-wider mb-6">
-                    {membro.role || 'Consultor'}
+                    {cargoPublico(membro.nome)}
                   </p>
                   {(() => {
                     // 15/12/2026 (Dryka): celular da loja só para ligação; celular pessoal da

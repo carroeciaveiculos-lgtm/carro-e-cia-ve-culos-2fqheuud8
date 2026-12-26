@@ -1,6 +1,5 @@
 // "Porteiro" do site (11/11/2026). A Cloudflare só chama este código quando o arquivo pedido NÃO
-// existe e o pedido não é a abertura de uma página (Sec-Fetch-Mode diferente de navigate) — os
-// arquivos que existem continuam saindo direto, sem passar por aqui.
+// existe — os arquivos que existem continuam saindo direto, sem passar por aqui.
 //
 // Por quê: sem ele, um pedido de /assets/<arquivo-que-não-existe>.js recebia o index.html com
 // "200 OK" e, por causa do _headers, "guarde por 1 ano, immutable". Um iPhone que pedisse uma peça
@@ -14,13 +13,32 @@
 //     Instagram, Telegram...) recebe uma página curta com foto, título e preço (Open Graph);
 //     pessoa é levada à página do carro com utm_source=compartilhamento, e o lead que vier dali
 //     entra no CRM com origem "site_compartilhamento".
-//   - /estoque/<slug> colado direto da barra de endereço: só o robô recebe a prévia; a pessoa
-//     segue para o site normalmente (nada muda para ela).
+//   - /estoque/<id> redireciona para /estoque/<slug> quando o veículo tem slug.
+//   - /estoque/<slug> mantém a prévia dos robôs de redes sociais e entrega a ficha aos outros
+//     visitantes, com a URL canônica também no cabeçalho HTTP.
 // Antes, /s/ era desviado (public/_redirects) para a Edge Function og-vehicle no domínio
 // supabase.co, que a Supabase não deixa servir página: GET com text/html vira text/plain
 // (https://supabase.com/docs/guides/functions/http-methods).
 //
 // Só lê colunas públicas do anúncio, com a chave pública do site — nenhum dado do proprietário.
+//
+// 24/12/2026 — páginas do site (pedido da Dryka: melhorar a busca no Google). O wrangler.jsonc
+// deixou de devolver o index.html sozinho para qualquer endereço (not_found_handling "none").
+// Arquivo que existe continua saindo direto, sem passar por aqui; abertura de página passa, e:
+//   - página da lista (src/lib/seo-paginas.ts) já sai com título, descrição e endereço oficial
+//     próprios no HTML, antes do JavaScript;
+//   - endereço que não existe mostra a mesma tela "Página não encontrada", agora com o código 404
+//     (antes era 200, e o Google podia guardar página inexistente);
+//   - endereço antigo da lista REDIRECIONAMENTOS responde 301 para a página que ficou no lugar.
+// PÁGINA NOVA em src/App.tsx precisa entrar em src/lib/seo-paginas.ts, senão responde 404.
+
+import {
+  normalizarCaminho,
+  novoEndereco,
+  paginaExiste,
+  seoDaPagina,
+  SITE_URL,
+} from '../src/lib/seo-paginas'
 
 interface Env {
   ASSETS: { fetch: (request: Request) => Promise<Response> }
@@ -44,7 +62,8 @@ interface VeiculoPrevia {
   nao_exibir_km: boolean | null
 }
 
-const SITE = 'https://www.carroeciamotors.com.br'
+const SITE = SITE_URL
+const NOME_LOJA = 'Carro e Cia Veículos'
 const IMAGEM_PADRAO = `${SITE}/og-image.jpeg`
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const SLUG_VALIDO = /^[a-z0-9][a-z0-9-]{0,200}$/i
@@ -97,6 +116,7 @@ async function buscarVeiculo(env: Env, chave: string): Promise<VeiculoPrevia | n
     '&status=eq.disponivel&exibir_no_site=eq.true&limit=1'
   try {
     const resp = await fetch(url, {
+      signal: AbortSignal.timeout(3000),
       headers: {
         apikey: env.SUPABASE_PUBLISHABLE_KEY,
         Authorization: `Bearer ${env.SUPABASE_PUBLISHABLE_KEY}`,
@@ -183,6 +203,76 @@ async function linkCompartilhado(request: Request, env: Env, chave: string): Pro
   })
 }
 
+// Pedaço do HTMLRewriter da Cloudflare que usamos (o projeto não instala os tipos do Workers).
+interface ElementoHtml {
+  setAttribute: (nome: string, valor: string) => void
+  setInnerContent: (texto: string) => void
+  remove: () => void
+}
+declare const HTMLRewriter: new () => {
+  on: (
+    seletor: string,
+    acao: { element: (el: ElementoHtml) => void },
+  ) => InstanceType<typeof HTMLRewriter>
+  transform: (resposta: Response) => Response
+}
+
+interface Cabecalho {
+  title: string
+  description?: string
+  canonical?: string
+}
+
+/** Entrega o index.html (o aplicativo) com o cabeçalho da página pedida. */
+async function paginaDoSite(
+  request: Request,
+  env: Env,
+  cabecalho: Cabecalho,
+  status = 200,
+): Promise<Response> {
+  // Pedido novo, sem os cabeçalhos de cache do navegador: o conteúdo muda de página para página.
+  const base = await env.ASSETS.fetch(
+    new Request(new URL('/', request.url).toString(), { method: request.method }),
+  )
+  if (!base.ok) return base
+
+  const { title, description, canonical } = cabecalho
+  const conteudo = (valor?: string) => ({
+    element: (el: ElementoHtml) => (valor ? el.setAttribute('content', valor) : el.remove()),
+  })
+  const resposta = new HTMLRewriter()
+    .on('title', { element: (el) => el.setInnerContent(title) })
+    .on('meta[name="description"]', conteudo(description))
+    .on('meta[property="og:title"]', conteudo(title))
+    .on('meta[property="og:description"]', conteudo(description))
+    .on('meta[property="og:url"]', conteudo(canonical))
+    .on('link[rel="canonical"]', {
+      element: (el) => (canonical ? el.setAttribute('href', canonical) : el.remove()),
+    })
+    .transform(base)
+
+  const headers = new Headers(resposta.headers)
+  headers.delete('ETag')
+  headers.set('Cache-Control', status === 200 ? 'no-cache' : 'no-store')
+  if (status !== 200) headers.set('X-Robots-Tag', 'noindex')
+  return new Response(resposta.body, { status, headers })
+}
+
+function abrirPagina(request: Request, env: Env, pathname: string): Promise<Response> {
+  if (new URL(request.url).hostname.startsWith('hub.')) {
+    return paginaDoSite(request, env, { title: NOME_LOJA })
+  }
+  if (!paginaExiste(pathname)) {
+    return paginaDoSite(request, env, { title: `Página não encontrada | ${NOME_LOJA}` }, 404)
+  }
+  const caminho = normalizarCaminho(pathname)
+  if (/^\/(admin|hub)(\/|$)/.test(caminho)) return paginaDoSite(request, env, { title: NOME_LOJA })
+  return paginaDoSite(request, env, {
+    ...(seoDaPagina(caminho) || { title: NOME_LOJA }),
+    canonical: `${SITE}${caminho === '/' ? '/' : caminho}`,
+  })
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url)
@@ -201,27 +291,59 @@ export default {
       return linkCompartilhado(request, env, decodeURIComponent(compartilhado[1]))
     }
 
-    // Endereço da página do carro colado direto: só o robô de prévia recebe a página curta.
+    // O endereço anterior continua funcionando, inclusive em campanhas com parâmetros UTM.
     const paginaCarro = url.pathname.match(/^\/estoque\/([^/]+)\/?$/)
-    if (
-      paginaCarro &&
-      request.method === 'GET' &&
-      ROBO.test(request.headers.get('user-agent') || '')
-    ) {
-      const v = await buscarVeiculo(env, decodeURIComponent(paginaCarro[1]))
+    if (paginaCarro && (request.method === 'GET' || request.method === 'HEAD')) {
+      const v = await buscarVeiculo(env, paginaCarro[1])
       if (v) {
-        return new Response(paginaPrevia(v, `${SITE}/estoque/${v.slug || v.id}`), {
-          status: 200,
-          headers: {
-            'Content-Type': 'text/html; charset=utf-8',
-            'Cache-Control': 'public, max-age=300',
-            'X-Content-Type-Options': 'nosniff',
-          },
+        const path = `/estoque/${encodeURIComponent(v.slug || v.id)}`
+        const canonical = `${SITE}${path}`
+        if (url.pathname !== path) {
+          return new Response(null, {
+            status: 301,
+            headers: { Location: `${canonical}${url.search}`, 'Cache-Control': 'no-store' },
+          })
+        }
+
+        if (request.method === 'GET' && ROBO.test(request.headers.get('user-agent') || '')) {
+          return new Response(paginaPrevia(v, canonical), {
+            status: 200,
+            headers: {
+              'Content-Type': 'text/html; charset=utf-8',
+              'Cache-Control': 'public, max-age=300',
+              'X-Content-Type-Options': 'nosniff',
+            },
+          })
+        }
+
+        const nome = [v.marca, v.modelo, v.ano_modelo || v.ano_fabricacao].filter(Boolean).join(' ')
+        const canonicalResponse = await paginaDoSite(request, env, {
+          title: `${nome} à venda em Uberaba | ${NOME_LOJA}`,
+          description: `Veja fotos e detalhes do ${nome}: ${preco(v.preco_venda)}. Financiamos e aceitamos troca.`,
+          canonical,
         })
+        canonicalResponse.headers.append('Link', `<${canonical}>; rel="canonical"`)
+        return canonicalResponse
       }
     }
 
-    // Qualquer outro caso continua exatamente como antes (página do site / SPA).
+    if (request.method === 'GET' || request.method === 'HEAD') {
+      // /sitemap.xml e outros desvios do public/_redirects são resolvidos pelos arquivos do site.
+      const arquivo = await env.ASSETS.fetch(request)
+      if (arquivo.status !== 404) return arquivo
+      const novo = url.hostname.startsWith('hub.') ? undefined : novoEndereco(url.pathname)
+      if (novo) {
+        // Cache de 1 hora: se um destino mudar, o navegador não fica preso ao antigo.
+        return new Response(null, {
+          status: 301,
+          headers: {
+            Location: `${url.origin}${novo}${url.search}`,
+            'Cache-Control': 'public, max-age=3600',
+          },
+        })
+      }
+      return abrirPagina(request, env, url.pathname)
+    }
     return env.ASSETS.fetch(request)
   },
 }

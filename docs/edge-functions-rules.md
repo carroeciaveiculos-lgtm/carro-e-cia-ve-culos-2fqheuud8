@@ -58,14 +58,18 @@ Isso quebra sincronizações de estoque, automações de leads, disparos de What
 | `ml-auth`                       | Server-to-Server        | Autenticação OAuth com Mercado Livre                                       |
 | `olx-auth`                      | Webhook (OAuth)         | OAuth OLX (08/12/2026): GET = retorno do login (confere `state`); POST = painel, valida sessão `admin_master`/`gerente` dentro da função |
 | `olx-chat-webhook`              | Webhook externo (OLX)   | Chat da OLX → lead com nome/e-mail/telefone (ativo desde 12/12/2026). `verify_jwt=false`; valida o segredo `?k=` (`OLX_CHAT_WEBHOOK_SECRET`) dentro da função e responde 503 sem ele. Desde 17/12 aceita também a chamada interna `{acao:'whatsapp_recusado'}` com a service role (comparação em tempo constante) e pode responder pelo chat da OLX (`OLX_CHAT_RESPOSTA_CLARA=ativa`; sem ele, ensaio) |
-| `olx-sync`                      | Painel / interna        | Estoque na OLX (09/12/2026). Ações: `ensaio`, `saldo`, `situacao`, `status` (só leitura) e `publicar`, `remover` (mudam a OLX; exigem `confirmar:true` + IDs). Valida `x-internal-secret` OU sessão `admin_master`/`gerente` dentro da função |
+| `olx-sync`                      | Painel / interna        | Estoque na OLX (09/12/2026). Ações: `ensaio`, `saldo`, `situacao`, `status` (só leitura) e `publicar`, `remover` (mudam a OLX; exigem `confirmar:true` + IDs) e `retirada_automatica` (só chamada interna, cron a cada 10 min). Valida `x-internal-secret` OU sessão `admin_master`/`gerente` dentro da função |
 | `ml-sync`                       | Server-to-Server / Cron | Sincronização de anúncios com ML                                           |
 | `on-lead-created`               | Server-to-Server        | Trigger disparada ao criar lead (database webhook)                         |
 | `daily-report-cron`             | Cron                    | Relatório diário automatizado                                              |
 | `resumo-leads-cron`             | Cron                    | Resumo de leads das 8h ao Pedro (template `resumo_diario_leads`); valida `x-internal-secret` |
 | `ads-monitoramento-sync`        | Cron                    | Coleta diária (18/12/2026), só leitura na Meta, dos números dos anúncios para Anúncios > Monitoramento; valida `x-internal-secret` |
+| `ads-saldo`                    | Cron + browser          | Saldo da conta da Meta (23/12/2026), só leitura: cartão em Anúncios > Monitoramento (funcionário ativo, `isFuncionarioAtivoOuInterno`) e aviso diário de saldo baixo (sino + WhatsApp) pelo cron com `x-internal-secret` |
+| `ads-resumo-diario`            | Cron                    | Resumo diário dos anúncios (24/12/2026), só leitura: WhatsApp às 8h para a Dryka e o Fernando com saldo, Meta, Google, por veículo e "O que fazer hoje". Só `x-internal-secret` (cron ou ensaio com `dry_run`) |
+| `ml-conferir-anuncios`         | Cron                    | Conferência diária dos anúncios do Mercado Livre (24/12/2026), só leitura lá: grava situação e motivo em `ml_listings` e corrige `publicado_mercadolivre`. Com `republicar: true` no corpo, republica o que acabou de vencer (travas em `republicar.ts`); sem isso, nunca republica. Só `x-internal-secret` (`dry_run` para ensaio) |
 | `r2-limpeza`                    | Cron                    | Limpeza de fotos do R2 de veículos vendidos/devolvidos/excluídos (ensaio por padrão; real só com `executar` + secret `R2_LIMPEZA_ATIVA`) e inventário; valida `x-internal-secret` |
 | `aviso-lead-novo`               | Server-to-Server        | Chamada pela regra do banco ao criar lead; avisa o Pedro (template `aviso_novo_lead`); valida `x-internal-secret` |
+| `aviso-par-compra-venda`        | Server-to-Server        | Chamada pela regra do banco em `compra_venda_fichas`; avisa a equipe do par forte no sino e no WhatsApp (template `aviso_par_compra_venda`, só depois de APPROVED); valida `x-internal-secret` |
 | `aviso-agendamento-manual`      | Browser autenticado     | Painel, ao registrar agendamento pelo Kanban; avisa a equipe (template `aviso_agendamento_equipe` + sino); confere funcionário ativo (`true`) |
 | `push-avisos` | Server-to-Server + Painel | Push de lead novo (13/12/2026) no celular (Tela de Início, iOS 16.4+) e no computador. Regra do banco com `x-internal-secret` `{lead_id, dry_run?}`; painel logado `{acao:'chave'|'teste'}` com sessão validada por `auth.getUser()`. Sem `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY` responde 503 e não envia |
 | `saude-sistema`                 | Cron                    | Vigia de dentro (03/12/2026): chama `saude_sistema_verificar()` a cada 15 min e manda e-mail pelo Resend para `ALERTA_EMAILS` só quando há problema (1 aviso por problema a cada 2 h; `{ensaio:true}` não envia); valida `x-internal-secret` |
@@ -87,7 +91,7 @@ Isso quebra sincronizações de estoque, automações de leads, disparos de What
 | `lead-automation`               | Server-to-Server / Cron | Automação de leads (Brevo, follow-up)                                      |
 | `sync-plataforma`               | Server-to-Server / Cron | Sincronização genérica de plataforma                                       |
 | `send-lead-email`               | Server-to-Server        | Envio de email de lead                                                     |
-| `consultar-cpf`                 | Server-to-Server        | Consulta de CPF via API Brasil                                             |
+| `consultar-cpf` | Browser autenticado (`verify_jwt = true`) | Consulta de CPF via API Brasil. Desde 22/12/2026 confere `isFuncionarioAtivoOuInterno`: só o `verify_jwt` aceitava a chave pública do site |
 | `enviar-para-assinatura`        | Server-to-Server        | Envio de contrato para assinatura                                          |
 | `gerar-pdf-contrato`            | Server-to-Server        | Geração de PDF de contrato                                                 |
 | `gerar-pdf-proposta`            | Server-to-Server        | Geração de PDF de proposta                                                 |
@@ -145,6 +149,9 @@ Isso quebra sincronizações de estoque, automações de leads, disparos de What
 | `gerar-criativo-anuncio`  | Trata a foto (IA) do gerador de criativos de anúncio, aba "Marketing IA" do cadastro de veículo (28/09/2026) — só a foto, preço/km/texto nunca vêm da IA |
 | `ad-copy-generator`       | Gera textos de anúncio (Meta/Google/Orgânico) para veículo do estoque, aba "Criador de Anúncios" de `/admin/anuncios` (05/11/2026); lê o veículo no banco e valida limites e preço no código; só browser autenticado |
 | `backup-agora`            | Botão "Fazer backup agora" de Configurações → Backup (17/12/2026); confere admin/gerente, registra em `backups_execucoes` e dispara o workflow `backup-diario.yml` com `GITHUB_BACKUP_TOKEN` |
+
+> **Trava de equipe (22/12/2026).** `consultar-cpf`, `consultar-placa`, `consultar-cnpj` e `resumir-lead` conferem
+> `isFuncionarioAtivoOuInterno`: `verify_jwt = true` sozinho aceita a chave pública do site.
 
 > **Duas portas, um miolo (01/12/2026).** `get-r2-presigned-url`, `consultar-placa`,
 > `wm-mapear-veiculo`, `wm-confirmar-mapeamento`, `napista-mapear-veiculo` e

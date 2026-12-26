@@ -15,8 +15,10 @@ import {
   STATUS_COLOR,
   horaDoAgendamento,
   rotuloStatus,
+  rotuloTipo,
 } from '@/services/agendamentos'
 import { AcoesAgendamento } from './AcoesAgendamento'
+import { SeloConfirmou } from './SeloConfirmou'
 
 type Props = {
   /** Dia no formato `2026-11-12`; `null` fecha a janela. */
@@ -79,11 +81,14 @@ export function AgendamentosDoDia({
                   <span className="text-lg font-semibold text-slate-900">
                     {horaDoAgendamento(a.data_hora)}
                   </span>
-                  <span className="text-sm text-slate-500 capitalize">{a.tipo}</span>
+                  <span className="text-sm text-slate-500">{rotuloTipo(a.tipo)}</span>
                 </div>
-                <Badge variant="outline" className={STATUS_COLOR[a.status] || ''}>
-                  {rotuloStatus(a.status, reagendados.has(a.id))}
-                </Badge>
+                <div className="flex items-center gap-1">
+                  <SeloConfirmou agendamento={a} />
+                  <Badge variant="outline" className={STATUS_COLOR[a.status] || ''}>
+                    {rotuloStatus(a.status, reagendados.has(a.id))}
+                  </Badge>
+                </div>
               </div>
 
               <div className="mt-3">

@@ -1,3 +1,5 @@
+import { FRASES } from '@/lib/frases-marca'
+import { SEO_PAGINAS } from '@/lib/seo-paginas'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { SEO } from '@/components/SEO'
@@ -7,9 +9,9 @@ import { listVagasAtivas } from '@/services/vagas'
 import { FormularioCandidatura } from '@/components/FormularioCandidatura'
 
 export default function TrabalheConosco() {
-  const [vagasAtivas, setVagasAtivas] = useState<{ id: string; titulo: string; slug: string | null }[]>(
-    [],
-  )
+  const [vagasAtivas, setVagasAtivas] = useState<
+    { id: string; titulo: string; slug: string | null }[]
+  >([])
 
   useEffect(() => {
     listVagasAtivas().then(({ data }) => setVagasAtivas(data || []))
@@ -17,11 +19,7 @@ export default function TrabalheConosco() {
 
   return (
     <main className="flex-1 bg-background pt-24 pb-16">
-      <SEO
-        title="Trabalhe Conosco | Carro e Cia Veículos"
-        description="Faça parte do time Carro e Cia Veículos em Uberaba - MG. Envie seu currículo e conheça nossas vagas abertas."
-        canonical="https://carroeciamotors.com.br/trabalhe-conosco"
-      />
+      <SEO {...SEO_PAGINAS['/trabalhe-conosco']} />
 
       <section className="container max-w-3xl mx-auto px-4">
         <div className="text-center mb-10">
@@ -29,8 +27,8 @@ export default function TrabalheConosco() {
             Trabalhe Conosco
           </h1>
           <p className="text-xl text-muted-foreground">
-            Há mais de 25 anos construindo uma equipe apaixonada por atender bem. Se você quer
-            fazer parte do time Carro e Cia, deixe seus dados e seu currículo abaixo.
+            {FRASES.anos.frase}. {FRASES.clientes.frase}. Se você quer fazer parte do time Carro e
+            Cia, deixe seus dados e seu currículo abaixo.
           </p>
         </div>
 

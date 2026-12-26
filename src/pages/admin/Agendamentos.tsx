@@ -43,8 +43,10 @@ import {
   idsReagendados,
   listarAgendamentos,
   rotuloStatus,
+  rotuloTipo,
 } from '@/services/agendamentos'
 import { AcoesAgendamento } from '@/components/admin/agendamentos/AcoesAgendamento'
+import { SeloConfirmou } from '@/components/admin/agendamentos/SeloConfirmou'
 import { AgendamentosDoDia } from '@/components/admin/agendamentos/AgendamentosDoDia'
 import { ReagendarModal } from '@/components/admin/agendamentos/ReagendarModal'
 import { RelatorioAgendamentos } from '@/components/admin/agendamentos/RelatorioAgendamentos'
@@ -160,7 +162,10 @@ export default function Agendamentos() {
     }
     return {
       status: STATUS_AGENDAMENTO.map((s) => ({ valor: s, rotulo: STATUS_LABEL[s] })),
-      tipo: opcoesUnicas(agendamentos.map((a) => a.tipo)),
+      tipo: opcoesUnicas(agendamentos.map((a) => a.tipo)).map((o) => ({
+        ...o,
+        rotulo: rotuloTipo(o.valor),
+      })),
       origem: opcoesUnicas(agendamentos.map((a) => a.leads?.origem)),
       veiculo: [...veiculos]
         .map(([valor, rotulo]) => ({ valor, rotulo }))
@@ -375,7 +380,7 @@ export default function Agendamentos() {
                     minute: '2-digit',
                   })}
                   <span className="ml-2 text-xs font-normal text-slate-500 capitalize">
-                    {a.tipo}
+                    {rotuloTipo(a.tipo)}
                   </span>
                 </div>
                 <div className="font-medium text-slate-800 truncate">
@@ -388,9 +393,12 @@ export default function Agendamentos() {
                   {a.veiculos ? `${a.veiculos.marca} ${a.veiculos.modelo}` : 'Sem veículo'}
                 </div>
               </div>
-              <Badge variant="outline" className={cn('shrink-0', STATUS_COLOR[a.status] || '')}>
-                {rotuloStatus(a.status, reagendados.has(a.id))}
-              </Badge>
+              <div className="flex shrink-0 flex-col items-end gap-1">
+                <Badge variant="outline" className={STATUS_COLOR[a.status] || ''}>
+                  {rotuloStatus(a.status, reagendados.has(a.id))}
+                </Badge>
+                <SeloConfirmou agendamento={a} />
+              </div>
             </div>
             <div className="flex justify-end">
               <AcoesAgendamento
@@ -454,11 +462,14 @@ export default function Agendamentos() {
                 <TableCell>
                   {a.veiculos ? `${a.veiculos.marca} ${a.veiculos.modelo}` : '—'}
                 </TableCell>
-                <TableCell className="capitalize">{a.tipo}</TableCell>
+                <TableCell>{rotuloTipo(a.tipo)}</TableCell>
                 <TableCell>
-                  <Badge variant="outline" className={STATUS_COLOR[a.status] || ''}>
-                    {rotuloStatus(a.status, reagendados.has(a.id))}
-                  </Badge>
+                  <div className="flex flex-wrap items-center gap-1">
+                    <Badge variant="outline" className={STATUS_COLOR[a.status] || ''}>
+                      {rotuloStatus(a.status, reagendados.has(a.id))}
+                    </Badge>
+                    <SeloConfirmou agendamento={a} />
+                  </div>
                 </TableCell>
                 <TableCell className="text-right">
                   <AcoesAgendamento

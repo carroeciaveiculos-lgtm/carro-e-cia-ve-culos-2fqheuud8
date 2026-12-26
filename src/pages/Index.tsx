@@ -1,3 +1,5 @@
+import { SEO_PAGINAS, SITE_URL } from '@/lib/seo-paginas'
+import { FRASES } from '@/lib/frases-marca'
 import { getImageUrl } from '@/lib/image-utils'
 import { SEO } from '@/components/SEO'
 import { HomeHero } from '@/components/home/HomeHero'
@@ -33,9 +35,8 @@ export default function Index() {
     '@type': 'LocalBusiness',
     name: 'Carro e Cia Veículos',
     image: 'https://imagens.carroeciamotors.com.br/logos-e-imagens/logos/logo-carro-e-cia.webp',
-    description:
-      'Venda seu carro rápido e seguro. Compra, venda e consignação de veículos com transparência total. Carro e Cia Veículos: referência 20+ anos em Uberaba.',
-    url: 'https://carroeciamotors.com.br',
+    description: `Compra, venda e consignação de veículos em Uberaba. ${FRASES.anos.frase}. ${FRASES.clientes.frase}.`,
+    url: SITE_URL,
     telephone: '+55 34 3315-9400',
     address: {
       '@type': 'PostalAddress',
@@ -47,12 +48,8 @@ export default function Index() {
     },
   }
 
-  const title =
-    pageData?.meta_title ||
-    'Carro e Cia Veículos | Compra, Venda e Consignação de Veículos em Uberaba - MG'
-  const description =
-    pageData?.meta_description ||
-    'Venda seu carro rápido e seguro. Encontre os melhores carros seminovos e usados selecionados com 1 ano de garantia e laudo cautelar aprovado em Uberaba - MG.'
+  const title = pageData?.meta_title || SEO_PAGINAS['/'].title
+  const description = pageData?.meta_description || SEO_PAGINAS['/'].description
   const image = pageData?.imagem_destaque_url
     ? getImageUrl(pageData.imagem_destaque_url)
     : 'https://www.carroeciamotors.com.br/og-image.jpeg'
@@ -88,7 +85,7 @@ export default function Index() {
   return (
     <div className="flex flex-col min-h-screen bg-background">
       <SEO title={title} description={description} schema={schema} image={image} />
-      <h1 className="sr-only">Carro e Cia Motors | Revenda de Carros Seminovos em Uberaba - MG</h1>
+      <h1 className="sr-only">Compre, venda ou consigne seu carro em Uberaba</h1>
       {blocks.map((b: any, idx: number) => {
         if (b.type === 'home-hero') return <HomeHero key={idx} />
         if (b.type === 'home-info') return <HomeInfo key={idx} />

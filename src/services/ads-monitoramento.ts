@@ -109,3 +109,32 @@ export const getLeadsPorAnuncio = async (ids: string[], desdeISO: string, ateISO
   }
   return { data: contagem, error }
 }
+
+// 23/12/2026 (etapa 1 da Central de Campanhas): saldo da conta da Meta, lido na hora pela function
+// ads-saldo (só leitura; o limite e o saldo só mudam no Gerenciador de Anúncios).
+export interface SaldoMeta {
+  limite: number | null
+  gasto_acumulado: number
+  restante_limite: number | null
+  saldo_pre_pago: number | null
+  disponivel: number | null
+  orcamento_diario: number
+  dias_restantes: number | null
+  alerta: boolean
+  conta_ativa: boolean
+}
+
+export const getSaldoMeta = async () => {
+  const { data, error } = await supabase.functions.invoke('ads-saldo', { body: {} })
+  if (error || !data?.ok) {
+    return { data: null, error: error ?? new Error(data?.error ?? 'Falha ao ler o saldo') }
+  }
+  return {
+    data: {
+      conta: String(data.conta),
+      lido_em: String(data.lido_em),
+      saldo: data.saldo as SaldoMeta,
+    },
+    error: null,
+  }
+}

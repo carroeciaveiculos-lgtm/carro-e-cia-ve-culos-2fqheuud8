@@ -1,3 +1,5 @@
+import { FRASES } from '@/lib/frases-marca'
+import { DepoimentosGoogle } from '@/components/DepoimentosGoogle'
 import { ConsignacaoLPForm } from '@/components/ConsignacaoLPForm'
 import { CheckCircle2, XCircle } from 'lucide-react'
 import { SEO } from '@/components/SEO'
@@ -12,7 +14,7 @@ export default function Troca() {
     <div className="min-h-screen bg-background">
       <SEO
         title="Troca com Troco | Carro e Cia"
-        description="Quer trocar de carro em Uberaba sem perder dinheiro na troca? Na Carro e Cia você troca seu carro pelo que quer e ainda recebe o troco."
+        description="Quer trocar de carro em Uberaba sem perder dinheiro na troca? Na Carro e Cia você troca de carro e, se o seu valer mais, recebe a diferença."
       />
 
       <section className="bg-black text-white py-20 px-4 text-center">
@@ -22,7 +24,7 @@ export default function Troca() {
           </h1>
           <p className="text-xl text-gray-300 mb-10 max-w-2xl mx-auto">
             A maioria das pessoas sai no prejuízo na troca por não saber negociar. Na Carro e Cia
-            você troca seu carro pelo que quer e ainda recebe o troco.
+            você troca de carro e, se o seu valer mais, recebe a diferença.{' '}
           </p>
           <Button
             asChild
@@ -42,18 +44,22 @@ export default function Troca() {
             </a>
           </Button>
 
-          <div className="mt-12 grid md:grid-cols-3 gap-6 text-center border-t border-white/10 pt-8">
+          <div className="mt-12 grid sm:grid-cols-2 lg:grid-cols-4 gap-6 text-center border-t border-white/10 pt-8">
             <div>
-              <div className="text-3xl font-bold text-red-500 mb-1">+100</div>
-              <div className="text-sm text-gray-400">veículos para troca</div>
+              <div className="text-3xl font-bold text-red-500 mb-1">Estoque</div>
+              <div className="text-sm text-gray-400">para escolher na loja e no site</div>
             </div>
             <div>
-              <div className="text-3xl font-bold text-red-500 mb-1">Maior valor</div>
-              <div className="text-sm text-gray-400">na avaliação real</div>
+              <div className="text-3xl font-bold text-red-500 mb-1">Tabela FIPE</div>
+              <div className="text-sm text-gray-400">como referência na avaliação</div>
             </div>
             <div>
-              <div className="text-3xl font-bold text-red-500 mb-1">+25 anos</div>
-              <div className="text-sm text-gray-400">fazendo trocas justas</div>
+              <div className="text-3xl font-bold text-red-500 mb-1">{FRASES.anos.numero}</div>
+              <div className="text-sm text-gray-400">{FRASES.anos.legenda}</div>
+            </div>
+            <div>
+              <div className="text-3xl font-bold text-red-500 mb-1">{FRASES.clientes.numero}</div>
+              <div className="text-sm text-gray-400">{FRASES.clientes.legenda}</div>
             </div>
           </div>
         </div>
@@ -107,30 +113,7 @@ export default function Troca() {
         </div>
       </section>
 
-      <section className="py-20 px-4 bg-black text-white">
-        <div className="container max-w-5xl mx-auto">
-          <h2 className="text-3xl font-bold text-center mb-12">O que dizem nossos clientes</h2>
-          <div className="grid md:grid-cols-3 gap-8">
-            <div className="bg-white/10 p-6 rounded-2xl">
-              <p className="italic mb-4">
-                "Em 3 concessionárias me deram menos. O Luiz avaliou certo e saí com R$ 4.000 de
-                troco."
-              </p>
-              <div className="font-bold text-red-400">— Fábio Martins, Uberaba</div>
-            </div>
-            <div className="bg-white/10 p-6 rounded-2xl">
-              <p className="italic mb-4">"Fiz a troca, recebi o troco e saí feliz no mesmo dia."</p>
-              <div className="font-bold text-red-400">— Juliana Ferreira, Uberaba</div>
-            </div>
-            <div className="bg-white/10 p-6 rounded-2xl">
-              <p className="italic mb-4">
-                "Não sabia que existia troca com troco. O Luiz me pagou a diferença."
-              </p>
-              <div className="font-bold text-red-400">— Paulo Henrique, Uberaba</div>
-            </div>
-          </div>
-        </div>
-      </section>
+      <DepoimentosGoogle inicio={6} escuro />
 
       <section className="py-20 px-4 bg-muted/20">
         <div className="container max-w-4xl mx-auto grid md:grid-cols-2 gap-12 items-center">

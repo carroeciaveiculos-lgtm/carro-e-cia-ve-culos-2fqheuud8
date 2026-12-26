@@ -286,11 +286,18 @@ segue como interpretação (painel da OLX com 6, API com 6). Não verificado: re
 | `status` | não (grava em `olx_anuncios`) | Consulta a importação e atualiza aceito/recusado/erro, `list_id` |
 | `publicar` | **sim** | Exige `confirmar:true` e `veiculo_ids` (máx. 5 na fase de teste). Só envia o que passou no ensaio (com fotos conferidas) e se houver vaga |
 | `remover` | **sim** | `delete` do mesmo `id`. Exige `confirmar:true` e `veiculo_ids` |
+| `retirada_automatica` | **sim** | Cron a cada 10 min (`olx-retirada-automatica-cron-job`), só chamada interna. Retira anúncio de carro `vendido`, `devolvido` ou `excluido` |
 
 Estado de cada veículo: tabela `olx_anuncios` (fonte da verdade; não usar a flag `publicado_olx`). Eventos em
 `logs_integracao` (portal `olx_sync`). 401 da OLX = "reconectar" (não há refresh token).
 
-**Ainda não construído:** aplicar destaque, envio do lote completo (>5), retirada automática de vendidos, coluna com a URL
+**Retirada automática (24/12/2026):** regras em `olx-sync/retirada.ts`. `rascunho` não é retirado (o carro pode estar em
+correção). Travas: mais de 5 carros de uma vez = nada sai e fica um erro no `sync_log`; espera 30 min pela OLX antes de
+reenviar; no máximo 3 tentativas por carro em 24 h (a retirada feita à mão também conta); avisos no `sync_log` 1 vez por dia
+(`retirada_automatica_freio`, `_esgotada`, `_acesso`). Carro que volta para `disponivel` NÃO é republicado sozinho.
+Desligar: `select cron.unschedule('olx-retirada-automatica-cron-job')`, por migration.
+
+**Ainda não construído:** aplicar destaque, envio do lote completo (>5), coluna com a URL
 do anúncio, alerta de 401 para a equipe, leitura de leads.
 
 ## 15. Segunda resposta da OLX e estado do envio (09/12/2026)

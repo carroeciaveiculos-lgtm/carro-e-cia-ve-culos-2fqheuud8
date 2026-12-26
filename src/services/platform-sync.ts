@@ -173,7 +173,7 @@ export async function getPlatformVehicles(
     const { data, error } = await supabase
       .from('ml_listings')
       .select(
-        `id, veiculo_id, status, ml_item_id, last_synced_at, veiculos(marca, modelo, ano_modelo, fotos, placa)`,
+        `id, veiculo_id, status, ml_item_id, last_synced_at, motivo_ml, encerrado_em, veiculos(marca, modelo, ano_modelo, fotos, placa)`,
       )
       .order('last_synced_at', { ascending: false, nullsFirst: false })
       .limit(limit)
@@ -183,7 +183,9 @@ export async function getPlatformVehicles(
       veiculo_id: row.veiculo_id,
       status: row.status,
       post_id: row.ml_item_id,
-      erro_msg: null,
+      // Motivo gravado pela conferência diária (ml-conferir-anuncios). Só vale enquanto o anúncio
+      // está fora do ar: depois de republicar, o texto antigo fica até a próxima conferência.
+      erro_msg: ['closed', 'paused', 'error'].includes(row.status) ? row.motivo_ml : null,
       updated_at: row.last_synced_at,
       veiculos: row.veiculos,
     }))

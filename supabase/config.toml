@@ -190,6 +190,11 @@ verify_jwt = false
 [functions.aviso-lead-novo]
 verify_jwt = false
 
+# 22/12/2026: aviso à equipe quando surge um par forte em Compra e Venda. Só a regra do banco chama,
+# com x-internal-secret.
+[functions.aviso-par-compra-venda]
+verify_jwt = false
+
 # 16/12/2026: aviso à equipe quando um colaborador registra agendamento pelo Kanban. Só o
 # navegador logado chama; a função confere dentro se é funcionário ativo.
 [functions.aviso-agendamento-manual]
@@ -363,6 +368,19 @@ verify_jwt = true
 # Monitoramento de Campanhas (18/12/2026): coleta diária dos números da Meta (só leitura).
 # Chamada pelo cron diário; valida x-internal-secret.
 [functions.ads-monitoramento-sync]
+verify_jwt = false
+
+# Saldo da conta de anúncios da Meta (23/12/2026): cartão do painel (funcionário logado, conferido
+# dentro da função com eh_funcionario_ativo) e aviso diário de saldo baixo pelo cron (x-internal-secret).
+[functions.ads-saldo]
+verify_jwt = false
+
+[functions.ads-resumo-diario]
+verify_jwt = false
+
+# Conferência diária dos anúncios do Mercado Livre (24/12/2026): só leitura lá; chamada pelo cron,
+# valida x-internal-secret.
+[functions.ml-conferir-anuncios]
 verify_jwt = false
 
 # Funil do anúncio à venda (21/12/2026): chamada pelo gatilho do banco; valida x-internal-secret.

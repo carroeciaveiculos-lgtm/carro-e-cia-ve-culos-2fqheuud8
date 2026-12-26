@@ -893,7 +893,7 @@ export default function Portais() {
                 <AccordionContent>
                   <p className="text-xs text-gray-500 px-1">
                     {p.slug === 'olx'
-                      ? 'O cartão de cada veículo mostra a situação lida na própria OLX. Publicar, destacar ou tirar do ar ainda não é feito por esta tela.'
+                      ? 'O cartão de cada veículo mostra a situação lida na própria OLX. O anúncio de carro vendido ou devolvido sai sozinho, em geral em até 20 minutos. Publicar e destacar ainda não é feito por esta tela.'
                       : `Sem integração real com ${p.nome} ainda — o botão de publicar aqui só marca uma flag interna, não avisa a plataforma. Nenhum anúncio é criado, atualizado ou removido lá de verdade.`}
                   </p>
                   {p.slug === 'olx' && (

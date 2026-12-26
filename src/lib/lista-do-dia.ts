@@ -250,7 +250,12 @@ export function visitasHojeEAmanha(
       leadId: v.lead_id,
       codigo: v.lead_id ? codigoDe(v.lead_id) : null,
       quando,
-      tipo: v.tipo === 'avaliacao' ? 'Avaliação' : 'Visita',
+      tipo:
+        v.tipo === 'avaliacao'
+          ? 'Avaliação'
+          : v.tipo === 'videochamada'
+            ? 'Videochamada'
+            : 'Visita',
       amanha: dia === amanha,
     })
   }

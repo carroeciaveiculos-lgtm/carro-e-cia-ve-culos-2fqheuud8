@@ -1,3 +1,5 @@
+import { FRASES } from '@/lib/frases-marca'
+import { SEO_PAGINAS, SITE_URL } from '@/lib/seo-paginas'
 import { useEffect, useState, useMemo } from 'react'
 import { SEO } from '@/components/SEO'
 import {
@@ -22,7 +24,7 @@ import { getWhatsAppLink } from '@/lib/whatsapp'
 import { trackConversion, trackCTAClick } from '@/lib/tracking'
 import { supabase } from '@/lib/supabase/client'
 import { VehicleCard } from '@/components/VehicleCard'
-import { CheckCircle2, FilterX, Search } from 'lucide-react'
+import { FilterX, Search } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { handleCommercialCTA } from '@/lib/cta-router'
 import { VEICULO_CAMPOS_PUBLICOS } from '@/lib/veiculo-campos-publicos'
@@ -81,14 +83,16 @@ export default function CarrosSeminovosUberaba() {
   const schema = [
     {
       '@context': 'https://schema.org',
-      '@type': 'LocalBusiness',
+      '@type': 'AutoDealer',
       name: 'Carro e Cia Veículos',
-      image:
-        'https://htpcqdbhktmvppfemnad.supabase.co/storage/v1/object/public/logos-e-imagens/fotos/fachada-da-loja.webp',
-      description:
-        'Encontre carros seminovos de qualidade em Uberaba. Consignação segura com garantia de procedência. Avaliação grátis.',
+      url: SITE_URL,
+      telephone: '+553433159400',
+      image: 'https://imagens.carroeciamotors.com.br/logos-e-imagens/fotos/fachada%20da%20loja.jpg',
+      description: SEO_PAGINAS['/carros-seminovos-uberaba-mg'].description,
       address: {
         '@type': 'PostalAddress',
+        streetAddress: 'Av. Guilherme Ferreira, 1119',
+        postalCode: '38022-200',
         addressLocality: 'Uberaba',
         addressRegion: 'MG',
         addressCountry: 'BR',
@@ -102,13 +106,13 @@ export default function CarrosSeminovosUberaba() {
           '@type': 'ListItem',
           position: 1,
           name: 'Início',
-          item: 'https://carroeciamotors.com.br',
+          item: SITE_URL,
         },
         {
           '@type': 'ListItem',
           position: 2,
-          name: 'Carros Seminovos em Uberaba',
-          item: 'https://carroeciamotors.com.br/carros-seminovos-uberaba-mg',
+          name: 'Garagem de Carros em Uberaba',
+          item: `${SITE_URL}/carros-seminovos-uberaba-mg`,
         },
       ],
     },
@@ -116,11 +120,7 @@ export default function CarrosSeminovosUberaba() {
 
   return (
     <main className="flex-1 bg-background">
-      <SEO
-        title="Carros Seminovos em Uberaba | Qualidade e Confiança"
-        description="Encontre carros seminovos de qualidade em Uberaba. Consignação segura com garantia de procedência. Avaliação grátis na Carro e Cia."
-        schema={schema}
-      />
+      <SEO {...SEO_PAGINAS['/carros-seminovos-uberaba-mg']} schema={schema} />
 
       <section className="relative py-20 bg-muted/40 border-b overflow-hidden">
         <div className="container relative z-10">
@@ -133,24 +133,22 @@ export default function CarrosSeminovosUberaba() {
               </BreadcrumbItem>
               <BreadcrumbSeparator />
               <BreadcrumbItem>
-                <BreadcrumbPage>Carros Seminovos em Uberaba</BreadcrumbPage>
+                <BreadcrumbPage>Garagem de Carros em Uberaba</BreadcrumbPage>
               </BreadcrumbItem>
             </BreadcrumbList>
           </Breadcrumb>
 
           <div className="max-w-4xl">
             <h1 className="text-4xl md:text-5xl font-bold tracking-tight text-foreground mb-6 leading-tight">
-              Carros Seminovos em Uberaba — Qualidade e Confiança
+              Garagem de carros seminovos em Uberaba
             </h1>
             <p className="text-xl text-muted-foreground mb-6 leading-relaxed">
-              Você está procurando um carro seminovo de qualidade em Uberaba? A Carro e Cia Veículos
-              é a sua solução completa para encontrar o veículo perfeito com segurança,
-              transparência e confiança.
+              Procurando uma garagem de carros em Uberaba? A Carro e Cia fica no São Benedito, na
+              Av. Guilherme Ferreira, 1119. Veja aqui os carros que estão na loja, com fotos e
+              preço, e venha conhecer de perto.
             </p>
             <p className="text-lg text-muted-foreground mb-10 leading-relaxed">
-              Com mais de 25 anos de experiência no mercado de veículos usados, mantemos um estoque
-              de dezenas de veículos selecionados, garantindo a melhor relação custo-benefício. Aqui
-              você não compra um carro — você compra tranquilidade.
+              {FRASES.anos.frase}. Aceitamos seu usado na troca e simulamos o financiamento.
             </p>
             <Button
               size="lg"
@@ -179,12 +177,10 @@ export default function CarrosSeminovosUberaba() {
         <div className="container">
           <div className="flex flex-col md:flex-row justify-between items-end mb-10 gap-6">
             <div>
-              <h2 className="text-3xl font-display font-bold mb-4">
-                Estoque Diversificado em Uberaba
-              </h2>
+              <h2 className="text-3xl font-display font-bold mb-4">Carros na Garagem Hoje</h2>
               <p className="text-muted-foreground">
-                De SUVs a hatchbacks econômicos. Utilize os filtros abaixo para encontrar o seu
-                próximo carro.
+                A lista é a mesma do nosso estoque. Use os filtros para encontrar o seu próximo
+                carro.
               </p>
             </div>
           </div>
@@ -311,46 +307,53 @@ export default function CarrosSeminovosUberaba() {
 
       <section className="py-16 md:py-24 container max-w-4xl border-t">
         <div className="prose prose-lg dark:prose-invert max-w-none prose-headings:font-bold prose-h2:text-3xl prose-h3:text-2xl">
-          <h2>Por Que Escolher Carros Seminovos?</h2>
-          <p>
-            Os carros seminovos oferecem a melhor relação custo-benefício do mercado. Você adquire
-            um veículo com tecnologia moderna, menor preço que um carro zero km e ainda mantém a
-            qualidade e a segurança.
-          </p>
-
-          <div className="bg-muted/30 border border-border/50 rounded-2xl p-8 my-10 shadow-sm">
-            <h3 className="mt-0 mb-4">Vantagens dos Carros Seminovos:</h3>
-            <ul className="space-y-4 m-0 p-0 list-none">
-              {[
-                'Preço 30-40% menor que o modelo zero km',
-                'Menor depreciação após a compra',
-                'Garantia de procedência e inspeção de qualidade',
-                'Documentação 100% regularizada — sem burocracias pesadas',
-                'Financiamento flexível em até 60 meses',
-              ].map((item, i) => (
-                <li key={i} className="flex items-start gap-4 m-0">
-                  <CheckCircle2
-                    className="w-6 h-6 text-primary flex-shrink-0 mt-1"
-                    aria-hidden="true"
-                  />
-                  <span className="leading-snug">{item}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <h2>Processo Transparente e Seguro</h2>
-          <p>
-            Diferente de comprar de particulares, na Carro e Cia você tem a segurança de um contrato
-            protegido. Nós cuidamos da transferência, realizamos a inspeção mecânica completa e
-            garantimos a melhor negociação.
-          </p>
-
-          <h2>Por Que Somos Referência em Uberaba?</h2>
+          <h2>Como Visitar a Garagem</h2>
           <ul>
-            <li>Mais de 25 anos de experiência consolidada no mercado.</li>
-            <li>Mais de 5.000 clientes satisfeitos na região do Triângulo Mineiro.</li>
-            <li>Localização estratégica e equipe familiar especializada em gerar confiança.</li>
+            <li>
+              <strong>Endereço:</strong> Av. Guilherme Ferreira, 1119, São Benedito, Uberaba, MG.
+            </li>
+            <li>
+              <strong>Horário:</strong> segunda a sexta, das 8h às 18h, e sábado, das 8h às 12h.
+            </li>
+            <li>
+              <strong>Mapa e telefone:</strong> estão na página de{' '}
+              <Link to="/contato">contato</Link>.
+            </li>
+          </ul>
+          <p>
+            Já escolheu um carro? Chame no WhatsApp antes de vir, para confirmar se ele ainda está
+            disponível.
+          </p>
+
+          <h2>O Que Olhar em um Seminovo</h2>
+          <ul>
+            <li>
+              <strong>Preço:</strong> compare com a <Link to="/tabela-fipe">Tabela FIPE</Link> e com
+              carros do mesmo ano e quilometragem.
+            </li>
+            <li>
+              <strong>Estado:</strong> veja o carro de perto, à luz do dia, e pergunte sobre as
+              revisões.
+            </li>
+            <li>
+              <strong>Garantia:</strong> varia conforme o veículo. Consulte as condições no anúncio.
+            </li>
+            <li>
+              <strong>Documentos:</strong> a compra é com contrato por escrito, e a nossa equipe
+              cuida da transferência.
+            </li>
+            <li>
+              <strong>Pagamento:</strong> faça uma{' '}
+              <Link to="/financiamento-auto">simulação do financiamento</Link>. A aprovação depende
+              da análise do banco.
+            </li>
+          </ul>
+
+          <h2>Por Que Comprar na Carro e Cia</h2>
+          <ul>
+            <li>{FRASES.anos.frase}.</li>
+            <li>{FRASES.clientes.frase}.</li>
+            <li>Loja física em Uberaba e equipe que atende você do primeiro contato à entrega.</li>
           </ul>
 
           <div className="mt-16 p-10 bg-primary/5 border border-primary/20 rounded-2xl text-center shadow-sm">
@@ -361,8 +364,9 @@ export default function CarrosSeminovosUberaba() {
               Fazemos a avaliação gratuita sem compromisso!
             </h3>
             <p className="mb-8 text-muted-foreground">
-              Se você quer trocar seu carro seminovo por outro do nosso estoque, oferecemos
-              avaliação grátis e pagamos o melhor preço para facilitar a sua troca.
+              Se você quer trocar seu carro por outro da nossa garagem, a avaliação é grátis e tem a
+              Tabela FIPE como referência. Prefere só vender? Veja como{' '}
+              <Link to="/vender-meu-carro">vender seu carro em Uberaba</Link>.
             </p>
             <Button
               asChild

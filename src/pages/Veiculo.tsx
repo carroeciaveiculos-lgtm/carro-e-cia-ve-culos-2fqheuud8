@@ -56,6 +56,7 @@ import {
   handleShareCTA,
   getVehicleDescription,
   getVehicleDiferenciais,
+  getVehicleUrl,
 } from '@/lib/cta-router'
 import {
   handleImageError,
@@ -260,9 +261,10 @@ export default function Veiculo() {
   return (
     <div className="bg-background min-h-screen pb-20">
       <SEO
-        title={`${buildVehicleTitle([vehicle.marca, vehicle.modelo, versaoComplementar, vehicle.ano_modelo])} à venda em Uberaba | Carro e Cia Motors`}
-        description={`Confira as fotos e detalhes deste lindo ${vehicle.marca} ${vehicle.modelo} no valor de ${formatCurrency(vehicle.preco_venda || 0)}. Financiamos e aceitamos troca. Entre em contato!`}
+        title={`${buildVehicleTitle([vehicle.marca, vehicle.modelo, versaoComplementar, vehicle.ano_modelo])} à venda em Uberaba | Carro e Cia Veículos`}
+        description={`Veja fotos e detalhes do ${vehicle.marca} ${vehicle.modelo} no valor de ${formatCurrency(vehicle.preco_venda || 0)}. Financiamos e aceitamos troca. Entre em contato!`}
         schema={schema}
+        canonical={getVehicleUrl(vehicle)}
         isVehicle={true}
       />
       <div className="container py-6">

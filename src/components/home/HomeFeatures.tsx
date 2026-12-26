@@ -14,7 +14,7 @@ export function HomeFeatures() {
     supabase
       .from('veiculos')
       .select(
-        'id, marca, modelo, versao, ano_fabricacao, combustivel, cor, preco_venda, quilometragem, fotos, is_zero_km',
+        'id, slug, marca, modelo, versao, ano_fabricacao, combustivel, cor, preco_venda, quilometragem, fotos, is_zero_km',
       )
       .eq('status', 'disponivel')
       .eq('exibir_no_site', true)
@@ -81,7 +81,7 @@ export function HomeFeatures() {
                         0 KM
                       </div>
                     )}
-                    <Link to={`/estoque/${v.id}`} className="w-full h-full block">
+                    <Link to={`/estoque/${v.slug || v.id}`} className="w-full h-full block">
                       <img
                         src={foto}
                         alt={`${v.marca} ${v.modelo}`}
@@ -129,6 +129,15 @@ export function HomeFeatures() {
             })}
           </div>
         )}
+        <p className="mt-10 text-center text-muted-foreground">
+          Quer ver os carros de perto?{' '}
+          <Link
+            to="/carros-seminovos-uberaba-mg"
+            className="font-semibold text-primary underline underline-offset-4"
+          >
+            Conheça a nossa garagem de carros em Uberaba
+          </Link>
+        </p>
       </div>
     </section>
   )

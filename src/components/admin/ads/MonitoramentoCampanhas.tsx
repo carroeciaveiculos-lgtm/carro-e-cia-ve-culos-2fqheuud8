@@ -22,6 +22,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { MiniaturaAnuncio } from '@/components/admin/leads/MiniaturaAnuncio'
 import { MonitoramentoImpressao } from '@/components/admin/ads/MonitoramentoImpressao'
+import { SaldoMetaCard } from '@/components/admin/ads/SaldoMetaCard'
 import {
   getCriativosAds,
   getDesempenhoAds,
@@ -310,6 +311,7 @@ export function MonitoramentoCampanhas() {
 
   return (
     <div className="space-y-6">
+      {!ehGoogle && <SaldoMetaCard />}
       <Card>
         <CardHeader className="pb-3">
           <CardTitle className="text-lg">Monitoramento de Campanhas</CardTitle>

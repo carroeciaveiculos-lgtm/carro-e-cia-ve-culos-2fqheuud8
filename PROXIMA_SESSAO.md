@@ -4,6 +4,62 @@ Atualizado em: 12/12/2026
 Substitui: 11/12/2026
 Referência do `main` ao fechar a sessão de 12/12: `d5b0d18` (merge do PR #133; o PR de memória desta sessão vem depois). Conferir contra `git log --oneline -1` antes de confiar.
 
+## 24/12/2026 — retirada automática da OLX (PR 249, no ar com o "Publicar e ligar" da Dryka em 24/12 13:59Z)
+- `olx-sync` ação `retirada_automatica` + cron a cada 10 min; regras e travas em `docs/olx-integracao.md`.
+- Migrations APLICADAS em 24/12: `20261224140241` (cron) e `20261224140243` (artigo).
+- Testado com banco e OLX simulados. NÃO testado: retirada automática de um carro real.
+
+## 23/12/2026 — nova Política de Privacidade e aceite de cookies (PR #234, publicado com o "Pode publicar e finalizar isso" da Dryka em 24/12 11:05Z)
+- Página nova, curta a pedido da Dryka (24/12: "seja direto", sem citar cada item), no mesmo endereço `/politica-de-privacidade` (o app da Meta usa a URL). Âncoras `#exclusao` e `#google-ads`. Dados da empresa conforme o cartão CNPJ da TRANSLUGA.
+- GTM, Analytics, Google Ads, Clarity e pixels da Meta só carregam com o aceite (`src/lib/consentimento.ts`, `cecCarregarRastreadores` no `index.html`). Rastreador novo entra só dentro dessa função. A chave antiga `clarity-consent` não vale mais: todos veem o aviso de novo.
+- Efeito esperado: Google e Meta passam a contar só as visitas de quem aceita. Queda nesses números depois de publicar não é defeito.
+- `privacidade@carroeciamotors.com.br` criado pela Dryka (avisou em 23/12, 23h36). Ela decidiu publicar sem esperar os advogados; os pontos para eles seguem no plano (Claude Doc).
+- Testado em navegador, com a rede externa bloqueada: sem escolha e com recusa, nenhum pedido a rastreador; com aceite, os três scripts são pedidos; mudar para recusar apaga os cookies. NÃO testado: marcadores reais do GTM no ar.
+
+## 24/12/2026 — horário de fim de ano na Clara (publicado com o sim da Dryka em 24/12 11:28Z)
+- Loja fechada em 25/12 e 1º/1; em 24 e 31/12 fecha às 12h. Datas em `DIAS_ESPECIAIS` (`supabase/functions/ai-sdr/horario.ts`): outro feriado se acrescenta lá. Só vale para a Clara; o agendamento manual da equipe não é bloqueado.
+- Testado: 27 datas e horas no bun. NÃO testado: a IA real.
+
+## 23/12/2026 — cancelar visita, videochamada e selo "Confirmou" (PR #233, publicado com o "perfeito autorizo" da Dryka em 23/12 16:04Z)
+- Clara: `cancelar_agendamento`, `confirmar_presenca` e `agendar_visita` com tipo `videochamada` (`ai-sdr/agenda.ts`). Horário da loja agora é recusado no código. `ai_prompts_config` não foi tocado; as regras novas entram pelo código.
+- "SIM" ao lembrete grava `agendamentos_visita.confirmado_em` por gatilho no banco, mesmo com a Clara pausada. Outras palavras: a Clara registra.
+- Videochamada não recebe a mensagem de falta. Lembrete só depois que a Meta aprovar `lembrete_videochamada` ({{1}} nome, {{2}} hora), enviado em 23/12 e em análise.
+- Migrations APLICADAS e conferidas em 23/12, antes do merge: `20261223160616_artigo_ajuda_videochamada_confirmou` e `20261223161000_agendamento_confirmado_em`.
+- Testado: ferramentas da Clara no bun com banco falso, SQL em Postgres 16 local, telas com backend falso, lint, build. NÃO testado: a IA real decidindo cancelar.
+
+## 24/12/2026 — textos e SEO das páginas públicas (PR 239; "Pode publicar" da Dryka em 24/12)
+- Frases dela e a alternativa de cada uma em `src/lib/frases-marca.ts`; trocar a palavra em `ESCOLHA` muda o site todo, inclusive a capa.
+- Títulos, descrições e lista de endereços que existem em `src/lib/seo-paginas.ts`. Página pública nova em `App.tsx` precisa entrar ali, senão o worker responde 404.
+- `wrangler.jsonc` com `not_found_handling: none`: quem entrega as páginas é o worker. Depois de publicar, conferir início, `/estoque`, `/admin/login` e um endereço inexistente (404).
+- Rodapé que aparece no site é o de `src/components/PublicLayout.tsx`; `src/components/Footer.tsx` não é usado por nenhuma página.
+- Etapa 3 (PR 241, no ar desde 24/12): páginas repetidas viram 301 para `/consignacao` e `/vender-meu-carro`; a lista é `REDIRECIONAMENTOS` em `src/lib/seo-paginas.ts`, usada pelo worker e pelo `App.tsx`. Conferir anúncios ativos antes de acrescentar endereço. As `/lp/*` ficam. Medir 90 dias depois de publicar.
+- Decisão dela em 24/12: ficam as frases dela. Provas das frases não informadas.
+- Depoimentos: só avaliações nota 5 do Google, lidas de `site_depoimentos` por `src/components/DepoimentosGoogle.tsx`. Publicado em 24/12 com o sim dela; migration `20261224032555` aplicada.
+
+## 22/12/2026 — a Clara não fala de negociação (PR #231, publicado com o sim da Dryka em 22/12 22:37Z)
+- Regra incondicional dela: cliente falou em fechar, forma de pagar ou desconto, a IA não responde nada disso; chama o consultor e pede que aguarde. Trava em código: `ai-sdr/negociacao.ts` (texto fixo, sem IA) + corte de frase da IA que toque no assunto.
+- Achados do caso: o aviso à equipe saía só para a Adriana (texto livre), sino e e-mail; agora vai também ao aparelho de vendas com o modelo `aviso_atendimento_humano` (aprovado). "Laudo aprovado" veio do texto de propaganda do anúncio; o campo `veiculos.laudo_cautelar` está `false` em todos os 22 disponíveis.
+- Migrations APLICADAS e conferidas: `20261222223746` (prompt) e `20261222223748` (artigo). Prompt anterior: `ai_prompts_historico` id `65dd8faa-32a5-4693-b332-fb8665d92b0a`. Falta ver o primeiro caso real.
+- Mudança de fluxo: a Clara deixa de colher dados de financiamento e de troca.
+- 23/12: conferido em casos reais (4 clientes passados ao consultor). Falso alarme corrigido com o sim da Dryka em 24/12 02:36Z: "chave reserva", "pneu reserva" e parecidos não chamam mais o consultor; "reservam?" passou a chamar.
+
+## 22/12/2026 — aviso à equipe de par forte em Compra e Venda (PR #230, ligado com o sim da Dryka em 22/12 22:37Z)
+- `aviso-par-compra-venda`: sino do painel + WhatsApp do aparelho da equipe de vendas, uma vez por par (`compra_venda_avisos`), sem nome de cliente. A tela e o aviso usam o mesmo arquivo de regras (`regras.ts` da função).
+- Função publicada, ensaio 200 e 401 sem segredo; migration `20261222223920_aviso_par_compra_venda` APLICADA e conferida.
+- Modelo `aviso_par_compra_venda` (UTILITY, id 1488712036054847) enviado à Meta em 22/12, PENDING; até aprovar, só o sino. O robô diário `sync-whatsapp-templates` atualiza o status e o envio liga sozinho.
+- Testado: função no bun com banco e Meta falsos, SQL em Postgres 16 local, lint, build. NÃO testado: envio real.
+
+## 22/12/2026 — trava na consulta de CPF e currículos privados (autorizado por ela em 22/12 21:18Z)
+- `consultar-cpf` só responde a funcionário ativo ou chamada interna (`_shared/funcionario-auth.ts`). A mesma trava foi posta em `consultar-placa`, `consultar-cnpj` e `resumir-lead` (sim dela em 22/12 22:14Z).
+- Currículos saem do R2 público (`candidaturas/`) para o bucket privado `curriculos` do Supabase; `candidaturas.curriculo_url` guarda o caminho; o painel gera link de 5 minutos.
+- Ordem: migration `20261222212147`, cópia dos 12 arquivos, merge, só então apagar a cópia pública e limpar o cache.
+## 22/12/2026 — Kanban Compra e Venda (PR #227, publicado com o sim da Dryka em 22/12 21:18Z)
+- Tela `/admin/compra-venda`: colunas "Quem quer comprar" e "Quem quer vender", botão "Criar lead", busca de pares por regra (`src/lib/compra-venda.ts`, sem IA). O carro do vendedor fica com ele e NÃO entra em `veiculos` (lá dispara avisos e portais).
+- Migrations APLICADAS e conferidas em 22/12: `20261222211926_compra_e_venda_kanban` e `20261222211941_artigo_ajuda_compra_e_venda`.
+- Regras da Dryka: comissão de 10% a 15%; autorização do cliente registrada, vale 90 dias (o banco carimba). Vendedor não vê o nome do cliente do colega, só o do colega.
+- Testado: SQL em Postgres 16 local, telas ligadas a esse banco com dados fictícios (gerente, vendedor, celular), lint, build. NÃO testado: login real.
+- Depois, só com novo sim: aviso à equipe, Clara perguntar, termo de intermediação. Política de Privacidade: em outra thread.
+
 ## 22/12/2026 — conciliação e cadastro manual de lead
 - NO AR (autorizado por ela): card "Conciliar Vendas" no início (PR #218), só administrador na tela e no banco (PR #220), "Ligou na loja" e texto em "Outro motivo" (PR #221). Primeira venda conciliada por ela conferida no banco; as demais ela vai fazendo.
 - **Meta recusava todos os eventos (erro 400): causa achada em 22/12.** O WhatsApp da loja (`1530053735172401`) NÃO tem conjunto de dados na Meta (GET `/{conta}/dataset` devolveu vazio) e o código mandava `page_id`, que é do Messenger, para o `carroecia_mensagens`. **Não vincular página no Gerenciador de Eventos.** Correção em `_shared/meta-messaging-capi.ts`: usa o conjunto do próprio WhatsApp, `whatsapp_business_account_id` + `ctwa_clid`, sem telefone. Sem conjunto criado, não envia nada.

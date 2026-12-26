@@ -28,7 +28,7 @@ export default function IntegracaoGoogleAds() {
               Carro e Cia — Gestão de Anúncios Google Ads
             </h1>
             <p className="text-muted-foreground mt-1">
-              TRANSLUGA ADMINISTRADORA DE VEÍCULOS LTDA (CARRO E CIA MOTORS) — CNPJ:
+              TRANSLUGA ADMINISTRACAO DE VEICULOS LTDA (Carro e Cia Veículos) — CNPJ:
               10.196.974/0001-46
             </p>
           </div>
@@ -74,13 +74,27 @@ export default function IntegracaoGoogleAds() {
             estritamente necessário para operar a conta de anúncios em si.
           </p>
 
+          <h2 className="text-xl md:text-2xl font-bold text-left pt-4">
+            Como guardamos e protegemos esses dados
+          </h2>
+          <p>
+            Os dados não são vendidos nem cedidos a terceiros. São processados na Supabase, que
+            hospeda o nosso sistema. Guardamos o desempenho diário das campanhas, o histórico de
+            pedidos de ajuste e o registro das ações.
+          </p>
+          <p>
+            As credenciais ficam guardadas como segredos criptografados, e o painel exige login e
+            permissão. O acesso do app pode ser revogado a qualquer momento nas configurações da
+            Conta Google.
+          </p>
+
           <h2 className="text-xl md:text-2xl font-bold text-left pt-4">Política de Privacidade</h2>
           <p>
-            O tratamento de dados relacionado a este app está detalhado na nossa{' '}
-            <Link to="/politica-de-privacidade" className="text-primary hover:underline">
+            O uso de dados pessoais pela Carro e Cia Veículos está na nossa{' '}
+            <Link to="/politica-de-privacidade#google-ads" className="text-primary hover:underline">
               Política de Privacidade
             </Link>
-            , Seção 4 — "Integração Google Ads".
+            , na seção "Aplicativo interno do Google Ads".
           </p>
 
           <h2 className="text-xl md:text-2xl font-bold text-left pt-4">Contato</h2>

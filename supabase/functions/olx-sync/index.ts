@@ -13,6 +13,13 @@ import {
   type VeiculoOlx,
 } from './montar.ts'
 import { montarSituacao, type AnuncioOlx, type DestaqueOlx } from './situacao.ts'
+import {
+  MAX_RETIRADAS,
+  MAX_TENTATIVAS_24H,
+  STATUS_FORA_DO_ESTOQUE,
+  decidirRetirada,
+  type LinhaRetirada,
+} from './retirada.ts'
 
 // Sincronização do estoque com a OLX (Autos). Ver docs/olx-integracao.md.
 //
@@ -24,6 +31,8 @@ import { montarSituacao, type AnuncioOlx, type DestaqueOlx } from './situacao.ts
 //   status            consulta o status das importações e atualiza olx_anuncios (leitura na OLX)
 //   conferencia_diaria  (cron diário) status + conta carros fora do estoque ainda anunciados;
 //                     grava sync_log e integracao_batimentos. Não muda nada na OLX.
+//   retirada_automatica (cron a cada 10 min, só chamada interna) MUDA a OLX: retira o anúncio de
+//                     carro vendido, devolvido ou excluído. Travas em retirada.ts.
 //   publicar | remover  MUDAM a OLX: exigem confirmar:true e veiculo_ids explícitos (máx. 5 por envio
 //                     na fase de teste); publicar só envia o que passou no ensaio e confere as vagas
 // Plano da loja: Plus Empresa, 30 anúncios (LIMITE_PLANO). Ordem do lote: mais novo no estoque primeiro.
@@ -37,6 +46,9 @@ type Admin = ReturnType<typeof createClient>
 const LIMITE_PLANO = 30
 // Fase de teste: o envio real só aceita poucos veículos por chamada, sempre com IDs explícitos.
 const MAX_POR_ENVIO = 5
+// Pode estar no ar: aceito, enviado, ou recusado/erro numa edição ou retirada de anúncio que já existia.
+const FILTRO_PODE_ESTAR_NO_AR =
+  'status.in.(aceito,enviado),and(status.in.(recusado,erro),list_id.not.is.null)'
 
 const idsDe = (body: { veiculo_ids?: unknown }): string[] =>
   Array.isArray(body?.veiculo_ids)
@@ -223,8 +235,8 @@ async function baterPontoOlx(admin: Admin, ok: boolean, detalhe: string | null) 
 
 // ── Conferência diária (cron 09:00 de Brasília, autorizada pela Dryka em 15/12/2026) ──
 // 1) consulta na OLX o status dos anúncios ainda pendentes/enviados (mesma ação "status");
-// 2) conta carros que saíram do estoque e continuam anunciados na OLX. NÃO remove nada:
-//    remover muda a OLX e continua sendo decisão de alguém no painel;
+// 2) conta carros que saíram do estoque e continuam anunciados na OLX. NÃO remove nada: quem
+//    retira é a retirada_automatica; o que aparece aqui é o que ela não conseguiu retirar;
 // 3) grava um resumo no sync_log e o batimento.
 async function conferenciaDiaria(admin: Admin): Promise<Response> {
   // 15/12/2026 (autorizado pela Dryka): a consulta de status só chama a OLX quando há anúncio
@@ -254,7 +266,7 @@ async function conferenciaDiaria(admin: Admin): Promise<Response> {
   const { data: anunciados } = await admin
     .from('olx_anuncios')
     .select('veiculo_id')
-    .in('status', ['aceito', 'enviado'])
+    .or(FILTRO_PODE_ESTAR_NO_AR)
   const ids = (anunciados ?? []).map((a) => a.veiculo_id as string)
   let foraDoEstoque: string[] = []
   if (ids.length) {
@@ -287,7 +299,7 @@ async function conferenciaDiaria(admin: Admin): Promise<Response> {
       mensagem:
         problema ??
         (foraDoEstoque.length
-          ? `${foraDoEstoque.length} carro(s) fora do estoque ainda anunciado(s) na OLX. Remova em /admin/portais.`
+          ? `${foraDoEstoque.length} carro(s) fora do estoque ainda anunciado(s) na OLX. Confira no painel da OLX.`
           : `Conferência diária ok: ${ids.length} anúncio(s) na OLX, todos de carros disponíveis.`),
       metadata: {
         origem: 'olx-sync',
@@ -308,6 +320,121 @@ async function conferenciaDiaria(admin: Admin): Promise<Response> {
     acesso_vencido: acessoVencido,
     problema,
   })
+}
+
+// Aviso no sync_log no máximo 1 vez por dia (o robô roda a cada 10 min e encheria o registro).
+async function avisarUmaVezPorDia(admin: Admin, motivo: string, mensagem: string) {
+  const plataforma_id = await plataformaOlx(admin)
+  if (!plataforma_id) return
+  const acao = `retirada_automatica_${motivo}`
+  const { data: recente } = await admin
+    .from('sync_log')
+    .select('id')
+    .eq('plataforma_id', plataforma_id)
+    .eq('acao', acao)
+    .gte('created_at', new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString())
+    .limit(1)
+  if (recente?.length) return
+  await admin.from('sync_log').insert({
+    plataforma_id,
+    veiculo_id: null,
+    acao,
+    status: 'erro',
+    mensagem,
+    metadata: { origem: 'olx-sync' },
+  })
+}
+
+// ── Retirada automática (cron a cada 10 min) ──
+// Qualquer falha de leitura interrompe sem retirar nada: a próxima rodada tenta de novo.
+async function retiradaAutomatica(admin: Admin): Promise<Response> {
+  const lerForaDoEstoque = async (): Promise<LinhaRetirada[]> => {
+    const { data: anuncios, error } = await admin
+      .from('olx_anuncios')
+      .select('veiculo_id, status, import_token_em')
+      .or(FILTRO_PODE_ESTAR_NO_AR)
+    if (error) throw new Error(`olx_anuncios: ${error.message}`)
+    const linhas = (anuncios ?? []) as LinhaRetirada[]
+    if (!linhas.length) return []
+    const { data: veics, error: erroVeics } = await admin
+      .from('veiculos')
+      .select('id')
+      .in(
+        'id',
+        linhas.map((l) => l.veiculo_id),
+      )
+      .in('status', STATUS_FORA_DO_ESTOQUE)
+    if (erroVeics) throw new Error(`veiculos: ${erroVeics.message}`)
+    const fora = new Set((veics ?? []).map((v) => v.id as string))
+    return linhas.filter((l) => fora.has(l.veiculo_id))
+  }
+
+  let linhas = await lerForaDoEstoque()
+  if (!linhas.length) return json({ ok: true, retirados: 0 })
+
+  // Atualiza o que já foi enviado (retirada da rodada anterior ou publicação ainda em andamento).
+  const enviados = linhas.filter((l) => l.status === 'enviado').map((l) => l.veiculo_id)
+  if (enviados.length) {
+    await acaoOlx(admin, { action: 'status', veiculo_ids: enviados })
+    linhas = await lerForaDoEstoque()
+    if (!linhas.length) return json({ ok: true, retirados: 0 })
+  }
+
+  const { data: envios, error: erroEnvios } = await admin
+    .from('sync_log')
+    .select('veiculo_id')
+    .eq('acao', 'remover')
+    .contains('metadata', { origem: 'olx-sync' })
+    .in(
+      'veiculo_id',
+      linhas.map((l) => l.veiculo_id),
+    )
+    .gte('created_at', new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString())
+  if (erroEnvios) throw new Error(`sync_log: ${erroEnvios.message}`)
+  const tentativas = new Map<string, number>()
+  for (const e of envios ?? []) {
+    const id = e.veiculo_id as string
+    tentativas.set(id, (tentativas.get(id) ?? 0) + 1)
+  }
+
+  const d = decidirRetirada(linhas, tentativas, Date.now())
+  if (d.freio) {
+    await avisarUmaVezPorDia(
+      admin,
+      'freio',
+      `${linhas.length} carros saíram do estoque e seguem na OLX. Mais de ${MAX_RETIRADAS} de uma vez pode ser engano: nada foi retirado. Confira o estoque.`,
+    )
+    return json({ ok: false, freio: true, fora_do_estoque: linhas.length, retirados: 0 })
+  }
+  if (d.esgotados.length)
+    await avisarUmaVezPorDia(
+      admin,
+      'esgotada',
+      `${d.esgotados.length} anúncio(s) não saíram da OLX depois de ${MAX_TENTATIVAS_24H} tentativas em 24 horas. Retire no painel da OLX.`,
+    )
+  const resumo = { aguardando: d.aguardando.length, esgotados: d.esgotados.length }
+  if (!d.retirar.length) return json({ ok: true, retirados: 0, ...resumo })
+
+  try {
+    const resp = await acaoOlx(admin, {
+      action: 'remover',
+      confirmar: true,
+      veiculo_ids: d.retirar,
+    })
+    const r = (await resp.json().catch(() => ({}))) as { ok?: boolean; reconectar?: boolean }
+    if (r.reconectar || resp.status === 409)
+      await avisarUmaVezPorDia(
+        admin,
+        'acesso',
+        'A OLX recusou o acesso e a retirada automática parou. Reconecte a OLX em /admin/portais.',
+      )
+    return json({ ok: r.ok === true, retirados: r.ok === true ? d.retirar.length : 0, ...resumo })
+  } catch (e) {
+    // Sem resposta da OLX: conta como tentativa, para não insistir sem limite.
+    const erro = e instanceof Error ? e.message : 'sem resposta da OLX'
+    for (const id of d.retirar) await registrar(admin, id, 'error', { etapa: 'remover', erro })
+    return json({ ok: false, retirados: 0, ...resumo })
+  }
 }
 
 const reconectar = () =>
@@ -456,8 +583,8 @@ async function acaoOlx(admin: Admin, body: Record<string, unknown>): Promise<Res
           .from('olx_anuncios')
           .update({
             status: t.status,
-            list_id: t.list_id,
-            // Só sobrescreve a URL quando a OLX devolve uma; não apaga a que já temos.
+            // Só sobrescreve o código e a URL quando a OLX devolve; não apaga os que já temos.
+            ...(t.list_id ? { list_id: t.list_id } : {}),
             ...(t.url ? { url: t.url } : {}),
             erro: t.erro,
             ultima_sincronizacao: new Date().toISOString(),
@@ -524,7 +651,7 @@ async function acaoOlx(admin: Admin, body: Record<string, unknown>): Promise<Res
       .from('olx_anuncios')
       .select('id, veiculo_id, status')
       .in('veiculo_id', ids)
-      .in('status', ['aceito', 'enviado'])
+      .or(FILTRO_PODE_ESTAR_NO_AR)
     if (!linhas?.length)
       return json({ error: 'Nenhum destes veículos está publicado na OLX.' }, 404)
     const r = await enviar(linhas.map((l) => ({ id: String(l.id), operation: 'delete' })))
@@ -666,7 +793,8 @@ Deno.serve(async (req: Request) => {
 
   try {
     // ── Autorização ──
-    if (!isInternalRequestAuthorized(req)) {
+    const interna = isInternalRequestAuthorized(req)
+    if (!interna) {
       const authHeader = req.headers.get('Authorization')
       if (!authHeader) return json({ error: 'Não autenticado' }, 401)
       const userClient = createClient(
@@ -812,6 +940,11 @@ Deno.serve(async (req: Request) => {
     }
 
     if (body?.action === 'conferencia_diaria') return await conferenciaDiaria(admin)
+
+    if (body?.action === 'retirada_automatica') {
+      if (!interna) return json({ error: 'Ação só do robô.' }, 403)
+      return await retiradaAutomatica(admin)
+    }
 
     if (['saldo', 'situacao', 'publicar', 'status', 'remover'].includes(body?.action))
       return await acaoOlx(admin, body)

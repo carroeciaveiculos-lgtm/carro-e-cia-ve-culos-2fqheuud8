@@ -26,7 +26,7 @@ muda rápido nesse sistema.
 | --------------------- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | -------- | ------------------------------- |
 | `/admin/crm` (Leads)  | Kanban/lista de leads em tempo real, conversa, vínculo com veículo, proposta em PDF, simulação de financiamento | Mudar estágio (kanban), abrir conversa, vincular veículo, gerar proposta | 🔴       | 🟢 ✅ "Gerenciador de Leads" (reescrito 30/09/2026), ✅ "Definir o vendedor responsável de um lead", ✅ "Registrar venda fechada ou lead perdido", ✅ "Enviar proposta em PDF e abrir o simulador" (sem teste logado), ✅ "Registrar agendamento pelo Kanban" (16/12/2026). ✅ "Cadastrar um lead manualmente" (22/12/2026) |
 | `/admin/conversas`    | Chat dedicado — abas IA x Atendimento Humano                                                                    | Buscar conversa, alternar IA/humano, responder                           | 🟡       | ✅ "Atender Conversas de Clientes (Clara x Atendimento Humano)" |
-| `/admin/agendamentos` | Visitas/avaliações marcadas pela Clara (IA) ou pela equipe                                                      | Marcar Compareceu/Cancelado/Não compareceu                               | 🟢       | ✅ "Acompanhar e Marcar Resultado de Visitas Agendadas" (atualizado em 12/11/2026: calendário do mês, janela do dia, filtros, "Ir para a conversa"), ✅ "Reagendar uma visita ou avaliação" (21/12/2026) |
+| `/admin/agendamentos` | Visitas/avaliações marcadas pela Clara (IA) ou pela equipe                                                      | Marcar Compareceu/Cancelado/Não compareceu                               | 🟢       | ✅ "Acompanhar e Marcar Resultado de Visitas Agendadas" (atualizado em 12/11/2026: calendário do mês, janela do dia, filtros, "Ir para a conversa"), ✅ "Reagendar uma visita ou avaliação" (21/12/2026). Videochamada, cancelamento pela Clara e selo "Confirmou" (23/12/2026) |
 | `/admin/avaliacao`    | Avaliação de veículo de cliente (compra/troca/consignação), gera proposta em PDF, marca consignação ou compra   | Nova avaliação (agendamento/avulsa), gerar PDF, marcar destino           | 🟡       | ✅ "Avaliar Veículo de Cliente" |
 | `/admin/crm-cadastro` (Cadastro) | Motivos de perda personalizados, além dos 8 padrão (achada em 28/09/2026, faltava no checklist; **sem entrada em `setor-acesso.ts`** — efeito no acesso não investigado) | Criar e apagar motivo de perda | 🟢 | ✅ "Cadastrar Motivos de Perda Personalizados no CRM" |
 
@@ -92,7 +92,7 @@ Sem página dedicada hoje — mesma situação do Consórcio.
 | Página                    | O que faz                                                              | Sub-fluxos a documentar                    | Complex. | Manual |
 | ------------------------- | ---------------------------------------------------------------------- | ------------------------------------------ | -------- | ------ |
 | `/admin/relatorios` (ROI) | Gráficos de lead/conversão por vendedor                                | Filtrar por período/vendedor               | 🟢       | ✅ "Relatórios Gerenciais (Leads, Estoque e Clientes)" (09/11/2026; pela leitura da tela, sem teste logado); aba Funil: "Relatório do funil: do anúncio até a venda" (21/12/2026; artigo na migration `20261221230100`, ainda não aplicada) |
-| `/admin/vagas`            | Vagas + candidaturas + geração de imagem por IA + publicação nas redes | Criar vaga, gerar imagem, postar nas redes | 🟡       | —      |
+| `/admin/vagas`            | Vagas + candidaturas + geração de imagem por IA + publicação nas redes | Criar vaga, gerar imagem, postar nas redes | 🟡       | Só "Ver o currículo de um candidato" (22/12/2026) |
 
 ## Treinamentos
 
@@ -317,5 +317,7 @@ nenhum lugar do painel hoje — a seção "Área de Ajuda" no menu novo
 **Atualização 08/12/2026:** artigos novos na Central de Ajuda — ✅ "Entender a nota e a temperatura do lead (frio, morno, quente)", ✅ "Gerar o Resumo com IA de um lead" (Vendas → Leads) e ✅ "Conectar a conta da OLX ao sistema (Portais)" (Estoque/Portais). Escritos a partir do código; **sem teste logado** na tela. O artigo da OLX só vale na prática quando a OLX liberar as credenciais.
 
 **Atualização 09/12/2026:** 5 artigos novos na Central de Ajuda (Vendas → Leads/Conversas) — ✅ "Criar e usar tags nos leads", ✅ "Mudar vários leads de uma vez (Selecionar)", ✅ "Saber quais leads mandaram mensagem nova", ✅ "Quadro, Lista, tela cheia e tema escuro no CRM", ✅ "Ver os templates do WhatsApp no Conversador" (migration `20261209142336`). Escritos a partir do código; **sem teste logado** na tela.
+
+**Atualização 22/12/2026:** artigo ✅ "Ligar quem quer comprar a quem quer vender (Compra e Venda)" (Vendas, `/admin/compra-venda`, migration `20261222211941`, aplicada em 22/12). **Sem teste logado** na tela.
 
 **Atualização 21/12/2026:** artigos ✅ "Registrar a venda com valor e conciliar vendas sem lead" e ✅ "Anotar o que o cliente quer, a cidade e o orçamento" (migration `20261221212720`, aplicada em 21/12). Escritos a partir do código; **sem teste logado** na tela.

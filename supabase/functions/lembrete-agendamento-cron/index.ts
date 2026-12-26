@@ -21,6 +21,9 @@ const corsHeaders = {
 // whatsapp_templates. Os dois têm as mesmas variáveis: {{1}} nome, {{2}} horário.
 const TEMPLATE_CONFIRMACAO = 'confirmacao_visita_dia'
 const TEMPLATE_LEMBRETE = 'lembrete_agendamento'
+// 23/12/2026: os dois acima citam o endereço da loja. Videochamada só recebe lembrete depois que a
+// Meta aprovar este modelo próprio (mesmas variáveis); até lá, fica sem lembrete ao cliente.
+const TEMPLATE_VIDEOCHAMADA = 'lembrete_videochamada'
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
@@ -41,7 +44,7 @@ Deno.serve(async (req) => {
 
     const { data: agendamentos, error } = await supabase
       .from('agendamentos_visita')
-      .select('id, data_hora, lead_id, leads(nome, telefone)')
+      .select('id, data_hora, tipo, lead_id, leads(nome, telefone)')
       .eq('status', 'agendado')
       .is('lembrete_enviado_em', null)
       .gte('data_hora', janelaInicio.toISOString())
@@ -49,19 +52,23 @@ Deno.serve(async (req) => {
 
     if (error) throw error
 
-    const { data: aprovado } = await supabase
+    const { data: aprovados } = await supabase
       .from('whatsapp_templates')
       .select('nome')
-      .eq('nome', TEMPLATE_CONFIRMACAO)
+      .in('nome', [TEMPLATE_CONFIRMACAO, TEMPLATE_VIDEOCHAMADA])
       .eq('status', 'APPROVED')
-      .limit(1)
-      .maybeSingle()
-    const template = aprovado ? TEMPLATE_CONFIRMACAO : TEMPLATE_LEMBRETE
+    const estaAprovado = (nome: string) => (aprovados || []).some((t) => t.nome === nome)
+    const templateVisita = estaAprovado(TEMPLATE_CONFIRMACAO)
+      ? TEMPLATE_CONFIRMACAO
+      : TEMPLATE_LEMBRETE
 
     let enviados = 0
     for (const ag of agendamentos || []) {
       const lead = (ag as any).leads
       if (!lead?.telefone) continue
+      const videochamada = ag.tipo === 'videochamada'
+      if (videochamada && !estaAprovado(TEMPLATE_VIDEOCHAMADA)) continue
+      const template = videochamada ? TEMPLATE_VIDEOCHAMADA : templateVisita
 
       const horaFormatada = new Date(ag.data_hora).toLocaleString('pt-BR', {
         timeZone: 'America/Sao_Paulo',
@@ -107,7 +114,7 @@ Deno.serve(async (req) => {
           const linha = {
             lead_id: ag.lead_id,
             sender: 'bot',
-            message_text: `[Template: ${template}] Lembrete da visita às ${horaFormatada}`,
+            message_text: `[Template: ${template}] Lembrete da ${videochamada ? 'videochamada' : 'visita'} às ${horaFormatada}`,
           }
           const { error: histError } = await supabase
             .from('conversation_history')

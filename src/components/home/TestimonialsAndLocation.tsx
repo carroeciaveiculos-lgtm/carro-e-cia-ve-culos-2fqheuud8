@@ -1,89 +1,64 @@
 import { useState, useEffect } from 'react'
 import { Star, MapPin, Clock, Phone } from 'lucide-react'
-import { supabase } from '@/lib/supabase/client'
-import type { Database } from '@/lib/supabase/types'
+import { getDepoimentosPublicados, type Depoimento } from '@/services/depoimentos'
 
 export function TestimonialsAndLocation() {
-  const [testimonials, setTestimonials] = useState<
-    Database['public']['Tables']['site_depoimentos']['Row'][]
-  >([])
+  const [testimonials, setTestimonials] = useState<Depoimento[]>([])
 
   useEffect(() => {
-    supabase
-      .from('site_depoimentos')
-      .select('*')
-      .eq('publicado', true)
-      .order('created_at', { ascending: false })
-      .limit(10)
-      .then(({ data }) => {
-        if (data && data.length > 0) {
-          setTestimonials(data)
-        } else {
-          setTestimonials([
-            {
-              texto: 'Excelente loja, pessoal muito educado e atenciosos.',
-              nome_cliente: 'Rodrigo Carvalho Gomide',
-              tipo: 'Local Guide',
-              estrelas: 5,
-              id: 'fallback-1',
-              foto_url: null,
-              publicado: true,
-              verificado: true,
-              created_at: null,
-            },
-          ])
-        }
-      })
+    getDepoimentosPublicados().then(({ data }) => setTestimonials(data))
   }, [])
 
   return (
     <>
-      <section className="py-20 bg-background">
-        <div className="container">
-          <div className="text-center max-w-2xl mx-auto mb-14">
-            <h2 className="text-3xl md:text-4xl font-display font-bold mb-4">
-              O que nossos clientes dizem
-            </h2>
-            <p className="text-muted-foreground text-lg">
-              A satisfação dos nossos clientes é a nossa maior conquista.
-            </p>
-          </div>
-          <div className="flex gap-4 md:gap-8 overflow-x-auto snap-x snap-mandatory hide-scrollbar pb-4 -mx-4 px-4 md:mx-0 md:px-0">
-            {testimonials.map((t, i) => (
-              <div
-                key={t.id || i}
-                className="bg-card p-8 rounded-2xl border shadow-sm relative shrink-0 w-[85vw] md:w-[350px] snap-center flex flex-col"
-              >
-                <div className="flex gap-1 text-accent mb-6">
-                  {Array.from({ length: t.estrelas || 5 }).map((_, s) => (
-                    <Star key={s} className="w-5 h-5 fill-current" />
-                  ))}
-                </div>
-                <p className="text-lg italic text-muted-foreground mb-8 leading-relaxed flex-1">
-                  "{t.texto}"
-                </p>
-                <div className="mt-auto flex items-center gap-3">
-                  {t.foto_url ? (
-                    <img
-                      src={t.foto_url}
-                      alt={t.nome_cliente || 'Cliente'}
-                      className="w-10 h-10 rounded-full object-cover"
-                    />
-                  ) : (
-                    <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold">
-                      {t.nome_cliente?.charAt(0)}
+      {testimonials.length > 0 && (
+        <section className="py-20 bg-background">
+          <div className="container">
+            <div className="text-center max-w-2xl mx-auto mb-14">
+              <h2 className="text-3xl md:text-4xl font-display font-bold mb-4">
+                O que nossos clientes dizem
+              </h2>
+              <p className="text-muted-foreground text-lg">
+                A satisfação dos nossos clientes é a nossa maior conquista.
+              </p>
+            </div>
+            <div className="flex gap-4 md:gap-8 overflow-x-auto snap-x snap-mandatory hide-scrollbar pb-4 -mx-4 px-4 md:mx-0 md:px-0">
+              {testimonials.map((t, i) => (
+                <div
+                  key={t.id || i}
+                  className="bg-card p-8 rounded-2xl border shadow-sm relative shrink-0 w-[85vw] md:w-[350px] snap-center flex flex-col"
+                >
+                  <div className="flex gap-1 text-accent mb-6">
+                    {Array.from({ length: t.estrelas || 5 }).map((_, s) => (
+                      <Star key={s} className="w-5 h-5 fill-current" />
+                    ))}
+                  </div>
+                  <p className="text-lg italic text-muted-foreground mb-8 leading-relaxed flex-1">
+                    "{t.texto}"
+                  </p>
+                  <div className="mt-auto flex items-center gap-3">
+                    {t.foto_url ? (
+                      <img
+                        src={t.foto_url}
+                        alt={t.nome_cliente || 'Cliente'}
+                        className="w-10 h-10 rounded-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold">
+                        {t.nome_cliente?.charAt(0)}
+                      </div>
+                    )}
+                    <div>
+                      <p className="font-bold text-foreground">{t.nome_cliente}</p>
+                      <p className="text-sm text-muted-foreground">{t.tipo}</p>
                     </div>
-                  )}
-                  <div>
-                    <p className="font-bold text-foreground">{t.nome_cliente}</p>
-                    <p className="text-sm text-muted-foreground">{t.tipo}</p>
                   </div>
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       <section className="py-20 bg-background">
         <div className="container grid lg:grid-cols-2 gap-12 lg:gap-20 items-center">
@@ -116,7 +91,7 @@ export function TestimonialsAndLocation() {
                   <p className="text-muted-foreground leading-relaxed">
                     Segunda a Sexta: 08h às 18h
                     <br />
-                    Sábado: 08h às 13h
+                    Sábado: 08h às 12h
                     <br />
                     Domingo: Fechado
                   </p>

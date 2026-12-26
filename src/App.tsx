@@ -1,5 +1,6 @@
 import { Suspense, lazy, useEffect } from 'react'
 import { recarregarVersaoNova } from '@/lib/recarregar-versao-nova'
+import { REDIRECIONAMENTOS } from '@/lib/seo-paginas'
 import { BrowserRouter, Routes, Route, Navigate, useParams } from 'react-router-dom'
 import ErrorBoundary from '@/components/ErrorBoundary'
 import { Toaster } from '@/components/ui/toaster'
@@ -202,13 +203,10 @@ const Troca = lazyWithRetry(() => import('./pages/consignacao/Troca'))
 const Obrigado = lazyWithRetry(() => import('./pages/Obrigado'))
 const SeguroAuto = lazyWithRetry(() => import('./pages/SeguroAuto'))
 const ConsorcioAuto = lazyWithRetry(() => import('./pages/ConsorcioAuto'))
-const ConsignarMeuCarro = lazyWithRetry(() => import('./pages/ConsignarMeuCarro'))
-const ComoFuncionaConsignacao = lazyWithRetry(() => import('./pages/ComoFuncionaConsignacao'))
 const FinanciamentoAuto = lazyWithRetry(() => import('./pages/FinanciamentoAuto'))
 
 // Novas LPs e Blog
 const CarrosSeminovosUberaba = lazyWithRetry(() => import('./pages/lp/CarrosSeminovosUberaba'))
-const VendaCarroRapido = lazyWithRetry(() => import('./pages/lp/VendaCarroRapido'))
 const VenderMeuCarro = lazyWithRetry(() => import('./pages/VenderMeuCarro'))
 const TabelaFipe = lazyWithRetry(() => import('./pages/TabelaFipe'))
 const BlogIndex = lazyWithRetry(() => import('./pages/blog/BlogIndex'))
@@ -221,6 +219,7 @@ const Dashboard = lazyWithRetry(() => import('./pages/admin/Dashboard'))
 const AdminEstoque = lazyWithRetry(() => import('./pages/admin/Estoque'))
 const AdminLeads = lazyWithRetry(() => import('./pages/admin/Leads'))
 const Conversas = lazyWithRetry(() => import('./pages/admin/Conversas'))
+const CompraVenda = lazyWithRetry(() => import('./pages/admin/CompraVenda'))
 const Agendamentos = lazyWithRetry(() => import('./pages/admin/Agendamentos'))
 const Design = lazyWithRetry(() => import('./pages/admin/Design'))
 const Financiamento = lazyWithRetry(() => import('./pages/admin/Financiamento'))
@@ -286,6 +285,12 @@ const GlobalHooks = () => {
   return null
 }
 
+// Leva para a página nova sem perder os parâmetros de campanha (utm, gclid).
+const EnderecoAntigo = ({ novo }: { novo: string }) => {
+  const { search, hash } = useLocation()
+  return <Navigate to={{ pathname: novo, search, hash }} replace />
+}
+
 const ShareRedirect = () => {
   const { slug } = useParams()
   useEffect(() => {
@@ -316,7 +321,6 @@ const MainApp = () => (
     <Route element={<PublicLayout />}>
       <Route path="/" element={<Index />} />
       <Route path="/estoque" element={<Estoque />} />
-      <Route path="/comprar" element={<Navigate to="/estoque" replace />} />
       <Route path="/estoque/:id" element={<Veiculo />} />
       <Route path="/s/:slug" element={<ShareRedirect />} />
       <Route path="/consignacao" element={<Consignacao />} />
@@ -336,20 +340,12 @@ const MainApp = () => (
 
       {/* LPs SEO */}
       <Route path="/carros-seminovos-uberaba-mg" element={<CarrosSeminovosUberaba />} />
-      {/* Redirecionamento da URL antiga para a nova */}
-      <Route
-        path="/financiamento-veiculo-consignado"
-        element={<Navigate to="/financiamento-auto" replace />}
-      />
-      <Route
-        path="/financiamento-veiculos-consignados"
-        element={<Navigate to="/financiamento-auto" replace />}
-      />
       <Route path="/financiamento-auto" element={<FinanciamentoAuto />} />
+      {/* Endereços antigos: a lista fica em src/lib/seo-paginas.ts, junto com o worker */}
+      {Object.entries(REDIRECIONAMENTOS).map(([antigo, novo]) => (
+        <Route key={antigo} path={antigo} element={<EnderecoAntigo novo={novo} />} />
+      ))}
 
-      <Route path="/consignar-meu-carro" element={<ConsignarMeuCarro />} />
-      <Route path="/como-funciona-a-consignacao" element={<ComoFuncionaConsignacao />} />
-      <Route path="/venda-seu-carro-rapido-uberaba" element={<VendaCarroRapido />} />
       <Route path="/vender-meu-carro" element={<VenderMeuCarro />} />
       <Route path="/tabela-fipe" element={<TabelaFipe />} />
 
@@ -392,6 +388,7 @@ const MainApp = () => (
         <Route path="crm/:submenu" element={<EmConstrucao />} />
         <Route path="conversas" element={<Conversas />} />
         <Route path="agendamentos" element={<Agendamentos />} />
+        <Route path="compra-venda" element={<CompraVenda />} />
 
         {/* Module: Avaliação */}
 
@@ -444,6 +441,7 @@ const MainApp = () => (
       </Route>
     </Route>
 
+    {/* Página pública nova: incluir também em src/lib/seo-paginas.ts, senão o worker responde 404. */}
     <Route path="*" element={<NotFound />} />
   </Routes>
 )

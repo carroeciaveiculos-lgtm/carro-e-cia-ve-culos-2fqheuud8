@@ -63,7 +63,20 @@ export default function Termos() {
             do uso ou impossibilidade de uso deste website, incluindo perdas de dados ou lucros
             cessantes.
           </p>
-          <h2 className="text-xl font-bold text-left pt-4">6. Contato</h2>
+          <h2 className="text-xl font-bold text-left pt-4">
+            6. Assistente virtual, simulações e pré-propostas
+          </h2>
+          <p>
+            O assistente de inteligência artificial ajuda no atendimento e na consulta de veículos.
+            Valores de parcelas, simulações de financiamento, avaliações de carros de troca e
+            reservas informados por ele são preliminares. A negociação final só é válida quando
+            formalizada por contrato assinado em nossa sede.
+          </p>
+          <p>
+            É proibido enviar links maliciosos, códigos destrutivos ou vocabulário obsceno, ou
+            tentar forçar comportamento inadequado no assistente.
+          </p>
+          <h2 className="text-xl font-bold text-left pt-4">7. Contato</h2>
           <p>
             Em caso de dúvidas sobre estes Termos de Uso, entre em contato através do telefone (34)
             3315-9400 ou pelo e-mail contato@carroeciamotors.com.br.

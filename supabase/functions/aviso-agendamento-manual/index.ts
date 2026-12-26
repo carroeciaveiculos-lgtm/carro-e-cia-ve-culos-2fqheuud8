@@ -128,7 +128,8 @@ Deno.serve(async (req) => {
       hour: '2-digit',
       minute: '2-digit',
     })
-    const tipoBase = ag.tipo === 'avaliacao' ? 'avaliação' : 'visita'
+    const tipoBase =
+      ag.tipo === 'avaliacao' ? 'avaliação' : ag.tipo === 'videochamada' ? 'videochamada' : 'visita'
     // 21/12/2026: reagendamento feito no painel usa o mesmo aviso, dizendo que é remarcação.
     const tipoTexto = ag.reagendado_de ? `${tipoBase} (reagendamento)` : tipoBase
     const parametros = [

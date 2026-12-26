@@ -25,6 +25,8 @@ export function WMStatusBadge({ status }: Props) {
     erro: { icon: AlertCircle, label: 'Erro', className: 'bg-red-100 text-red-700' },
     warning: { icon: AlertCircle, label: 'Aviso', className: 'bg-amber-100 text-amber-700' },
     blocked: { icon: AlertCircle, label: 'Bloqueado', className: 'bg-amber-100 text-amber-700' },
+    closed: { icon: XCircle, label: 'Encerrado', className: 'bg-gray-100 text-gray-600' },
+    paused: { icon: AlertCircle, label: 'Pausado', className: 'bg-amber-100 text-amber-700' },
     despublicado: { icon: XCircle, label: 'Despublicado', className: 'bg-gray-100 text-gray-600' },
   }
 

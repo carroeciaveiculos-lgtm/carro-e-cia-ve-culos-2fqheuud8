@@ -1,3 +1,4 @@
+import { SEO_PAGINAS } from '@/lib/seo-paginas'
 import { SEO } from '@/components/SEO'
 import { Button } from '@/components/ui/button'
 import {
@@ -62,7 +63,7 @@ const SCHEMA = {
       name: 'Adriana Araújo',
       jobTitle: 'Consultora de Consórcios',
       description:
-        'Especialista em planejamento financeiro automotivo com 20+ anos ajudando famílias em Uberaba a conquistar veículos com inteligência e sem juros.',
+        'Especialista em planejamento financeiro automotivo com 25 anos de experiência ajudando famílias em Uberaba a conquistar veículos com inteligência e sem juros.',
     },
     {
       '@type': 'FAQPage',
@@ -105,9 +106,7 @@ export default function ConsorcioAuto() {
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <SEO
-        title="Consórcio de Carro em Uberaba | Km Zero Corretora"
-        description="Faça seu consórcio de veículo em Uberaba sem juros. Adriana Araújo — Km Zero Corretora. Use seu carro atual como lance e realize seu próximo veículo com planejamento."
-        canonical="https://carroeciamotors.com.br/consorcio-auto"
+        {...SEO_PAGINAS['/consorcio-auto']}
         image="https://imagens.carroeciamotors.com.br/logos-e-imagens/fotos/Adriana-foto-profissional.webp"
         schema={SCHEMA}
       />
@@ -135,22 +134,21 @@ export default function ConsorcioAuto() {
             Parceria Carro e Cia Veículos × Km Zero Corretora
           </div>
           <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold mb-6 leading-tight text-white">
-            Troque de carro sem pagar juros.
-            <br className="hidden md:block" /> Use o seu atual como lance.
+            Consórcio de carro em Uberaba
           </h1>
           <p className="text-lg md:text-xl text-slate-300 mb-6 max-w-2xl mx-auto leading-relaxed">
-            O consórcio é a forma mais inteligente de planejar o próximo veículo. Com a Adriana
-            Araújo, você ainda pode usar seu carro atual como lance — e sair do grupo antes de todo
-            mundo.
+            Troque de carro sem pagar juros. O consórcio cobra taxa de administração, e a
+            contemplação é por sorteio ou lance. Com a Adriana Araújo, você ainda pode usar seu
+            carro atual como lance.
           </p>
 
           {/* NÚMEROS DE AUTORIDADE */}
           <div className="flex flex-wrap justify-center gap-6 text-sm font-bold text-orange-200 mb-10">
-            <span>[20+] anos de experiência</span>
+            <span>25 anos de experiência</span>
             <span>|</span>
-            <span>[2] administradoras</span>
+            <span>2 administradoras</span>
             <span>|</span>
-            <span>[🚗 Lance] com seu carro atual</span>
+            <span>🚗 Lance com seu carro atual</span>
           </div>
 
           <div className="flex flex-col sm:flex-row gap-4 w-full sm:w-auto mb-2">
@@ -184,7 +182,7 @@ export default function ConsorcioAuto() {
               <Shield className="w-4 h-4 mr-2 text-purple-500" /> Sem entrada obrigatória
             </span>
             <span className="flex items-center">
-              <Star className="w-4 h-4 mr-2 text-yellow-500" /> +20 anos de mercado
+              <Star className="w-4 h-4 mr-2 text-yellow-500" /> 25 anos de mercado
             </span>
           </div>
         </div>
@@ -383,7 +381,7 @@ export default function ConsorcioAuto() {
             </div>
             <div className="md:w-7/12 p-8 md:p-12 flex flex-col justify-center">
               <h3 className="text-2xl font-bold text-slate-900 mb-4 leading-tight">
-                20 anos ajudando Uberaba a fazer escolhas financeiras mais inteligentes
+                25 anos ajudando Uberaba a fazer escolhas financeiras mais inteligentes
               </h3>
               <div className="space-y-4 text-slate-600 leading-relaxed mb-8">
                 <p>
@@ -422,28 +420,25 @@ export default function ConsorcioAuto() {
           <h2 className="text-3xl md:text-4xl font-bold text-slate-900 mb-12">
             Administradoras parceiras da Km Zero
           </h2>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-6 justify-center items-center">
-            {['Porto Consorcios', 'Ademicon'].map((s) => (
+          <div className="flex flex-wrap gap-6 justify-center items-center">
+            {[
+              { nome: 'Porto Consórcios', logo: '/logos/porto.svg', largura: 140, altura: 32 },
+              { nome: 'Ademicon', logo: '/logos/ademicon.svg', largura: 184, altura: 40 },
+            ].map(({ nome, logo, largura, altura }) => (
               <div
-                key={s}
-                className="bg-slate-50 p-4 rounded-lg border border-slate-100 flex items-center justify-center grayscale hover:grayscale-0 transition-all col-span-1"
+                key={nome}
+                className="bg-slate-50 p-4 h-24 w-56 rounded-lg border border-slate-100 flex items-center justify-center"
               >
-                <picture>
-                  <source
-                    srcSet={`https://img.usecurling.com/i?q=${s}&shape=outline`}
-                    type="image/webp"
-                  />
-                  <img
-                    src={`https://img.usecurling.com/i?q=${s}&shape=outline`}
-                    alt={`Logo ${s} — parceira Km Zero Corretora Uberaba MG`}
-                    title={`${s} — Consórcio em Uberaba`}
-                    className="max-h-12 object-contain"
-                    width="140"
-                    height="70"
-                    loading="lazy"
-                    decoding="async"
-                  />
-                </picture>
+                <img
+                  src={logo}
+                  alt={`Logo ${nome} — parceira Km Zero Corretora Uberaba MG`}
+                  title={`${nome} — Consórcio em Uberaba`}
+                  className="max-w-full object-contain"
+                  width={largura}
+                  height={altura}
+                  loading="lazy"
+                  decoding="async"
+                />
               </div>
             ))}
           </div>

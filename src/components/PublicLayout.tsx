@@ -1,3 +1,4 @@
+import { abrirPreferenciasCookies } from '@/lib/consentimento'
 import { Outlet, Link, useLocation } from 'react-router-dom'
 import { WhatsAppButton } from './WhatsAppButton'
 import {
@@ -19,6 +20,7 @@ import { trackWhatsAppClick } from '@/lib/tracking'
 import { getWhatsAppLink } from '@/lib/whatsapp'
 import { Button } from './ui/button'
 import { handleCommercialCTA } from '@/lib/cta-router'
+import { FRASES } from '@/lib/frases-marca'
 
 export default function PublicLayout() {
   const [menuOpen, setMenuOpen] = useState(false)
@@ -200,6 +202,15 @@ export default function PublicLayout() {
 
         <footer className="py-8 border-t bg-muted/30 text-center text-sm text-muted-foreground mt-auto pb-safe md:pb-24">
           <div className="container flex flex-col items-center justify-center gap-1.5">
+            <p className="font-semibold text-foreground">
+              {FRASES.anos.frase} · {FRASES.clientes.frase}
+            </p>
+            <Link
+              to="/carros-seminovos-uberaba-mg"
+              className="hover:text-primary transition-colors underline underline-offset-2"
+            >
+              Garagem de carros em Uberaba
+            </Link>
             <p className="text-xs">
               TRANSLUGA ADMINISTRACAO DE VEICULOS LTDA. — CNPJ: 10.196.974/0001-46
             </p>
@@ -211,6 +222,13 @@ export default function PublicLayout() {
             >
               Política de Privacidade
             </Link>
+            <button
+              type="button"
+              onClick={abrirPreferenciasCookies}
+              className="hover:text-primary transition-colors underline underline-offset-2"
+            >
+              Preferências de cookies
+            </button>
           </div>
         </footer>
       </div>

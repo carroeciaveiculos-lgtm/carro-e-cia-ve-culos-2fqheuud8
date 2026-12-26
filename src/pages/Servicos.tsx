@@ -1,3 +1,5 @@
+import { FRASES } from '@/lib/frases-marca'
+import { SEO_PAGINAS } from '@/lib/seo-paginas'
 import { SEO } from '@/components/SEO'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -17,17 +19,14 @@ export default function Servicos() {
 
   return (
     <main className="flex-1 bg-background pt-24 pb-16">
-      <SEO
-        title="Serviços Carro e Cia | Consignação, Compra, Financiamento, Seguros"
-        description="Serviços completos: consignação, compra segura, financiamento, seguros com Km Zero. Tudo em um lugar. Carro e Cia."
-        schema={schema}
-        canonical="https://carroeciamotors.com.br/servicos"
-      />
+      <SEO {...SEO_PAGINAS['/servicos']} schema={schema} />
 
       <section className="container max-w-5xl mx-auto px-4 mb-20 text-center">
-        <h1 className="text-4xl md:text-6xl font-display font-extrabold mb-6">O Que Oferecemos</h1>
+        <h1 className="text-4xl md:text-6xl font-display font-extrabold mb-6">
+          Como podemos ajudar com o seu carro
+        </h1>
         <p className="text-xl text-muted-foreground mb-12">
-          Soluções Completas Para Vender e Comprar Carros
+          Consignação, compra, troca e financiamento em Uberaba
         </p>
         <div className="flex flex-wrap justify-center gap-4">
           <Button variant="outline" asChild>
@@ -81,15 +80,13 @@ export default function Servicos() {
                 </picture>
               </div>
               <h2 className="text-3xl font-display font-bold">Consignação: Venda Segura</h2>
-              <p className="text-lg text-muted-foreground">
-                Venda em dias, não em meses. Contrato protetor. Você não se preocupa.
-              </p>
+              <p className="text-lg text-muted-foreground">{FRASES.consignacao.frase}.</p>
               <ul className="space-y-3">
                 {[
-                  'Venda rápida (média 15 dias)',
-                  'Contrato protetor',
+                  'Atendimento aos interessados por nossa conta',
+                  'Contrato por escrito',
                   'Avaliação profissional',
-                  'Marketing em 3 plataformas',
+                  'Anúncio na Webmotors, na OLX, no NaPista e no Mercado Livre',
                   'Zero burocracia',
                 ].map((item, i) => (
                   <li key={i} className="flex items-center gap-3">
@@ -130,7 +127,7 @@ export default function Servicos() {
                 Compra Segura: Carros com Procedência
               </h2>
               <p className="text-lg text-muted-foreground">
-                Compre com confiança. Procedência verificada. Segurança jurídica garantida.
+                Compre com confiança. Procedência verificada. Contrato por escrito.
               </p>
               <ul className="space-y-3">
                 {[
@@ -191,7 +188,7 @@ export default function Servicos() {
                 Financiamento Seguro com Km Zero
               </h2>
               <p className="text-lg text-gray-400 mb-8">
-                Parceria com principais bancos. Taxa competitiva. Aprovação rápida.
+                Parceria com principais bancos. A aprovação depende da análise do banco.
               </p>
               <div className="flex flex-wrap gap-4 mb-8 bg-white/5 p-4 rounded-xl items-center justify-center">
                 <img
@@ -224,8 +221,8 @@ export default function Servicos() {
               <ul className="space-y-3">
                 {[
                   'Principais bancos do Brasil',
-                  'Taxa competitiva',
-                  'Aprovação em 48h',
+                  'Comparação entre bancos',
+                  'Aprovação sujeita à análise do banco',
                   'Simulador online gratuito',
                   'Atendimento rápido pelo WhatsApp',
                 ].map((item, i) => (
@@ -275,7 +272,7 @@ export default function Servicos() {
             <div className="order-2 lg:order-1 space-y-6">
               <h2 className="text-3xl font-display font-bold">Km Zero Seguros e Consórcios</h2>
               <p className="text-lg text-muted-foreground">
-                20+ anos de expertise. Adriana e Gabriel: especialistas em proteção.
+                25 anos de expertise. Adriana e Gabriel: especialistas em proteção.
               </p>
               <ul className="space-y-3">
                 {[
@@ -332,8 +329,8 @@ export default function Servicos() {
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-8">
             <div>
               <div className="text-4xl mb-4 font-black text-primary">1</div>
-              <h3 className="font-bold text-lg mb-2">20+ Anos</h3>
-              <p className="text-sm text-muted-foreground">Solidez. Confiança. Referência.</p>
+              <h3 className="font-bold text-lg mb-2">{FRASES.anos.frase}</h3>
+              <p className="text-sm text-muted-foreground">{FRASES.clientes.frase}.</p>
             </div>
             <div>
               <div className="text-4xl mb-4 font-black text-primary">2</div>
@@ -343,7 +340,7 @@ export default function Servicos() {
             <div>
               <div className="text-4xl mb-4 font-black text-primary">3</div>
               <h3 className="font-bold text-lg mb-2">Transparência Total</h3>
-              <p className="text-sm text-muted-foreground">Sem surpresas. Contrato protetor.</p>
+              <p className="text-sm text-muted-foreground">Sem surpresas. Contrato por escrito.</p>
             </div>
             <div>
               <div className="text-4xl mb-4 font-black text-primary">4</div>

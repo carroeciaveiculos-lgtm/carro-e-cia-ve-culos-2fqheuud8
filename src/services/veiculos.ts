@@ -3,6 +3,13 @@ import { Database } from '@/lib/supabase/types'
 
 export type Veiculo = Database['public']['Tables']['veiculos']['Row']
 
+export const getPublicVehicleCount = () =>
+  supabase
+    .from('veiculos')
+    .select('id', { count: 'exact', head: true })
+    .eq('status', 'disponivel')
+    .eq('exibir_no_site', true)
+
 export const getVeiculos = async () => {
   const { data, error } = await supabase
     .from('veiculos')
