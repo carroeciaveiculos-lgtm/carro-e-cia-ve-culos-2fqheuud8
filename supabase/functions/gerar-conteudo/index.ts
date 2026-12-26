@@ -255,7 +255,7 @@ Responda APENAS com um objeto JSON válido, sem formatação markdown:
   "texto_html": "texto curto do veículo, pronto para uso direto, até ${LIMITE_TEXTO_IA_WEBMOTORS} caracteres"
 }`
             : is_vehicle_description
-            ? `${basePrompt}
+              ? `${basePrompt}
 ${sysPromptVehicleDescription}
 
 Dados reais do veículo: ${tema}
@@ -273,10 +273,10 @@ Responda APENAS com um objeto JSON válido, sem formatação markdown:
 {
   "texto_html": "texto da descrição do veículo, pronto para uso direto, até ${LIMITE_TEXTO_IA_VEICULO} caracteres"
 }`
-            : is_seo_agent
-              ? `${basePrompt}
+              : is_seo_agent
+                ? `${basePrompt}
 ${buildSeoAgentPrompt(tema || '', palavraChave || '')}`
-              : `${basePrompt}
+                : `${basePrompt}
 Sua tarefa é gerar conteúdo para o tema "${tema}" com foco na palavra-chave "${palavraChave}".
 Tom: ${tom || 'Conversacional'}.
 
@@ -349,11 +349,11 @@ Responda APENAS com um objeto JSON válido, sem formatação markdown:
     let usageTokens = { input: 0, output: 0 }
     const errorDetails: any[] = []
 
-    // 1. Try Gemini 3.5 Flash (Primary if specified or available)
+    // 1. Try Gemini 3.6 Flash (Primary if specified or available)
     if (GEMINI_API_KEY) {
       try {
         const geminiRes = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=${GEMINI_API_KEY}`,
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent?key=${GEMINI_API_KEY}`,
           {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -381,7 +381,7 @@ Responda APENAS com um objeto JSON válido, sem formatação markdown:
         if (content) {
           resultJson = JSON.parse(content)
           usedProvider = 'gemini'
-          usedModel = 'gemini-3.5-flash'
+          usedModel = 'gemini-3.6-flash'
           usageTokens = {
             input: data.usageMetadata?.promptTokenCount || 0,
             output: data.usageMetadata?.candidatesTokenCount || 0,
@@ -447,7 +447,7 @@ Responda APENAS com um objeto JSON válido, sem formatação markdown:
             'Content-Type': 'application/json',
           },
           body: JSON.stringify({
-            model: 'llama-3.3-70b-versatile',
+            model: 'openai/gpt-oss-120b',
             messages,
             response_format: { type: 'json_object' },
             temperature: 0.3,
@@ -468,7 +468,7 @@ Responda APENAS com um objeto JSON válido, sem formatação markdown:
 
         resultJson = JSON.parse(content)
         usedProvider = 'groq'
-        usedModel = data.model || 'llama-3.3-70b-versatile'
+        usedModel = data.model || 'openai/gpt-oss-120b'
         usageTokens = {
           input: data.usage?.prompt_tokens || 0,
           output: data.usage?.completion_tokens || 0,
