@@ -4,6 +4,12 @@ Atualizado em: 12/12/2026
 Substitui: 11/12/2026
 Referência do `main` ao fechar a sessão de 12/12: `d5b0d18` (merge do PR #133; o PR de memória desta sessão vem depois). Conferir contra `git log --oneline -1` antes de confiar.
 
+## 25/12/2026 — a Clara continua a conversa: laudo, troca e carro que a loja não tem (AGUARDA o "autorizo" da Dryka)
+- Regras dela em 25/12: laudo cautelar, responde que sim; carro na troca, colhe os dados e agenda a avaliação; carro que não temos, pede detalhes e valor e cadastra em Compra e Venda ("Quem quer comprar"). Desconto, forma de pagar, valor do carro da troca e fechamento seguem só com o consultor.
+- Código: `ai-sdr/negociacao.ts` (travas) e `ai-sdr/procura.ts` (`registrar_procura`). A autorização de 90 dias só grava se o código achar na conversa a pergunta e o sim do cliente.
+- Ordem ao publicar: merge, deploy do `ai-sdr` verde, e só então as migrations `20261226020000` (prompt) e `20261226020010` (artigos). As duas param sem alterar nada se o texto atual tiver mudado.
+- Testado: `procura_test.ts`, SQL em Postgres local com dados fictícios, lint. NÃO testado: a IA real conversando.
+
 ## 24/12/2026 — retirada automática da OLX (PR 249, no ar com o "Publicar e ligar" da Dryka em 24/12 13:59Z)
 - `olx-sync` ação `retirada_automatica` + cron a cada 10 min; regras e travas em `docs/olx-integracao.md`.
 - Migrations APLICADAS em 24/12: `20261224140241` (cron) e `20261224140243` (artigo).
