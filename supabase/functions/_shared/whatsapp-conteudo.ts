@@ -12,6 +12,12 @@ export interface CommandContext {
   fromPhone: string
 }
 
+const TEMAS_RESERVA = [
+  'Financiamento de carros usados em Uberaba 2026',
+  'Melhores SUVs seminovos para comprar',
+  'Como avaliar seu carro para troca',
+]
+
 export async function handleSugerir(ctx: CommandContext): Promise<string> {
   const { data: existing } = await ctx.supabase
     .from('agenda_conteudo')
@@ -22,11 +28,12 @@ export async function handleSugerir(ctx: CommandContext): Promise<string> {
   const existingTopics = existing?.map((a: any) => a.tema).join(', ') || 'nenhum'
   const apiKey = Deno.env.get('GEMINI_APY_KEY')
 
-  let suggestions = ''
+  // Lista fixa: usada quando a IA nao responde, responde com erro ou vem vazia.
+  let temas = TEMAS_RESERVA
   if (apiKey) {
     try {
       const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`,
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent?key=${apiKey}`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -43,26 +50,25 @@ export async function handleSugerir(ctx: CommandContext): Promise<string> {
           }),
         },
       )
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
       const data = await res.json()
-      suggestions = data.candidates?.[0]?.content?.parts?.[0]?.text || ''
-    } catch {
-      suggestions =
-        'Financiamento de carros usados em Uberaba 2026\nMelhores SUVs seminovos para comprar\nComo avaliar seu carro para troca'
+      const daIA = String(data.candidates?.[0]?.content?.parts?.[0]?.text || '')
+        .split('\n')
+        .map((t: string) => t.trim())
+        .filter(Boolean)
+      if (daIA.length) temas = daIA
+    } catch (err: any) {
+      // So o status: a mensagem do fetch pode trazer a URL com a chave.
+      const motivo = /^HTTP \d+$/.test(err?.message || '') ? err.message : 'falha de rede'
+      console.error('SUGERIR: IA indisponivel, usando a lista fixa:', motivo)
     }
-  } else {
-    suggestions =
-      'Financiamento de carros usados em Uberaba 2026\nMelhores SUVs seminovos para comprar\nComo avaliar seu carro para troca'
   }
 
-  const temas = suggestions
-    .split('\n')
-    .map((t: string) => t.trim())
-    .filter(Boolean)
   for (const tema of temas) {
     await ctx.supabase.from('agenda_conteudo').insert({ tema, status: 'Agendado' })
   }
 
-  return `💡 *3 Sugestões de Temas:*\n\n${suggestions}\n\n✅ Temas salvos na agenda de conteúdo.`
+  return `💡 *3 Sugestões de Temas:*\n\n${temas.join('\n')}\n\n✅ Temas salvos na agenda de conteúdo.`
 }
 
 export async function handleVer(ctx: CommandContext): Promise<string> {
