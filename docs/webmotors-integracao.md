@@ -1027,3 +1027,13 @@ as dela estavam em `error`; (2) o `wm-sync` (e o `napista-sync`) recusava até a
 **Correção:** o gatilho inclui `error`, `pending_update` e `pending_modalidade` quando há `post_id` (migration `20261226010528`); as
 duas functions tratam `pending_close` antes da checagem de catálogo e, depois do sucesso, marcam `despublicado` em todas as linhas
 do mesmo anúncio.
+
+## Achado real (25/12/2026): envio de fotos cortado no meio
+
+**Caso:** Evoque, anúncio `83374530`, criado às 01:43 UTC de 26/12. O Cloudflare registrou só 3 das 20 fotos entregues ao `wm-sync`
+(a 4ª saiu com 499) e a rodada terminou sem gravar no `sync_log`. O motivo do corte não apareceu nos registros. A rodada
+seguinte (01:53) criou dois anúncios e entregou as 37 fotos deles.
+
+**Como completar:** pôr a linha em `pending_update` e chamar o `wm-sync` com `{"veiculo_id": "...", "completar_fotos": true}`. Ele lê
+quantas fotos o anúncio tem e envia só as que faltam. Sem esse pedido, nada muda: a atualização comum só envia foto quando o
+anúncio está com zero.

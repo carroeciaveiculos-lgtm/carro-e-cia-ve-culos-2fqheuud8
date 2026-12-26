@@ -138,6 +138,9 @@ const atender = async (req: Request): Promise<Response> => {
   try {
     const body = await req.json().catch(() => ({}))
     const specificVeiculoId = body.veiculo_id
+    // Completa um anúncio cujo envio de fotos foi cortado no meio (Evoque, 25/12/2026). Só vale
+    // para um veículo por vez e sob pedido: as rodadas do cron nunca acrescentam foto sozinhas.
+    const completarFotos = body.completar_fotos === true && Boolean(specificVeiculoId)
 
     const creds: WMCredentials = {
       email: Deno.env.get('WM_EMAIL') || '',
@@ -600,6 +603,17 @@ const atender = async (req: Request): Promise<Response> => {
                 fotosRes.success && fotosRes.raw ? parseQuantidadeFotos(fotosRes.raw) : -1
               if (quantidadeAtual === 0 && fotosVeiculo.length > 0) {
                 fotosResultado = await enviarFotos(hash, pub.post_id, fotosVeiculo)
+              } else if (
+                completarFotos &&
+                quantidadeAtual > 0 &&
+                quantidadeAtual < fotosVeiculo.length
+              ) {
+                // As fotos sobem uma a uma, na ordem do cadastro: as que faltam são as últimas.
+                fotosResultado = await enviarFotos(
+                  hash,
+                  pub.post_id,
+                  fotosVeiculo.slice(quantidadeAtual),
+                )
               }
             } catch {
               // não bloqueia o update por falha nessa checagem extra
