@@ -6,7 +6,7 @@ Referência do `main` ao fechar a sessão de 12/12: `d5b0d18` (merge do PR #133;
 
 ## 26/12/2026 — preço e quilometragem só quando o cliente pedir (pedido da Dryka em 26/12)
 - Vale também para quem chega por anúncio de um carro específico (antes ela informava os dois na primeira resposta). Código em `ai-sdr/preco-km.ts`: sem pedido, a consulta ao estoque volta sem preço, FIPE e km, inclusive no texto da descrição; o card do catálogo, que mostra o preço, fica travado.
-- Migrations `20261226170000` (prompt) e `20261226170010` (artigo): aplicar DEPOIS do deploy, com o autorizo dela, e renomear para a data registrada.
+- PR #272 no ar com o "Autorizo, publicar tudo" da Dryka em 26/12 (16:33Z). Migrations APLICADAS e conferidas: `20261226163417` (prompt) e `20261226163419` (artigo).
 - Testado: `preco-km_test.ts`. NÃO testado: a IA real conversando.
 
 ## 25/12/2026 — consultor com telefone, "algo mais?" e nova tentativa quando a IA falha (itens 3, 4 e 5 da Dryka em 25/12 22h12)
