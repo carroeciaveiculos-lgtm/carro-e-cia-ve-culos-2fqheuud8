@@ -409,7 +409,8 @@ específico aqui, menos eu erro:
     (Adriana): o 5534997150409 NÃO é mais do Pedro — é o aparelho da equipe
     de vendas**, usado para a Clara interagir com a equipe. Eles **não** dão
     comandos à Clara. Esse aparelho recebe o aviso de agendamento novo
-    (`WHATSAPP_VENDEDORES_AVISO` em `ai-sdr/index.ts`) e o aviso de lead novo
+    (`WHATSAPP_VENDEDORES_AVISO` em `ai-sdr/index.ts`; desde 25/12/2026 o Roberto
+    Junior também está nessa lista, com o aviso de atendimento humano) e o aviso de lead novo
     (`aviso-lead-novo`, template `aviso_novo_lead`). Aviso de atendimento humano
     e de lead quente dependem dos templates `aviso_atendimento_humano` e
     `aviso_lead_quente` (criados em 12/12, aguardando aprovação da Meta;

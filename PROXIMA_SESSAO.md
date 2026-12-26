@@ -10,6 +10,10 @@ Referência do `main` ao fechar a sessão de 12/12: `d5b0d18` (merge do PR #133;
 - Ordem ao publicar: merge, deploy do `ai-sdr` verde, e só então as migrations `20261226020000` (prompt) e `20261226020010` (artigos). As duas param sem alterar nada se o texto atual tiver mudado.
 - Testado: `procura_test.ts`, SQL em Postgres local com dados fictícios, lint. NÃO testado: a IA real conversando.
 
+## 25/12/2026 — Roberto Junior recebe os avisos da equipe (pedido da Dryka em 25/12, 22h08)
+- `WHATSAPP_VENDEDORES_AVISO` em `ai-sdr` e `aviso-agendamento-manual` agora tem o aparelho da equipe e o celular do Roberto Junior: atendimento humano, agendamento novo (Clara e painel) e cancelamento (este só em texto livre, janela de 24 h).
+- Migration do artigo: `20261226011027_artigo_ajuda_avisos_roberto_junior` (aplicada). NÃO testado: aviso real chegando ao celular dele.
+
 ## 24/12/2026 — retirada automática da OLX (PR 249, no ar com o "Publicar e ligar" da Dryka em 24/12 13:59Z)
 - `olx-sync` ação `retirada_automatica` + cron a cada 10 min; regras e travas em `docs/olx-integracao.md`.
 - Migrations APLICADAS em 24/12: `20261224140241` (cron) e `20261224140243` (artigo).
@@ -69,7 +73,7 @@ Referência do `main` ao fechar a sessão de 12/12: `d5b0d18` (merge do PR #133;
 ## 22/12/2026 — conciliação e cadastro manual de lead
 - NO AR (autorizado por ela): card "Conciliar Vendas" no início (PR #218), só administrador na tela e no banco (PR #220), "Ligou na loja" e texto em "Outro motivo" (PR #221). Primeira venda conciliada por ela conferida no banco; as demais ela vai fazendo.
 - **Meta recusava todos os eventos (erro 400): causa achada em 22/12.** O WhatsApp da loja (`1530053735172401`) NÃO tem conjunto de dados na Meta (GET `/{conta}/dataset` devolveu vazio) e o código mandava `page_id`, que é do Messenger, para o `carroecia_mensagens`. **Não vincular página no Gerenciador de Eventos.** Correção em `_shared/meta-messaging-capi.ts`: usa o conjunto do próprio WhatsApp, `whatsapp_business_account_id` + `ctwa_clid`, sem telefone. Sem conjunto criado, não envia nada.
-- Aviso de lead qualificado DESLIGADO em 22/12 17:20Z (sim dela). Falta sim para: publicar a correção; criar o conjunto (POST `/{conta}/dataset`, uma vez, com o `WHATSAPP_TOKEN`, que já tem `whatsapp_business_manage_events`); religar. A Meta nunca aceitou um evento real: conferir o primeiro.
+- Aviso de lead qualificado DESLIGADO em 22/12 17:20Z (sim dela). Com o sim dela (17:29Z): PR #225 no ar e conjunto criado na Meta para o WhatsApp da loja (`3412061018986548`, conferido por GET). **Falta**: ver a Meta aceitar o primeiro aviso real (`eventos_anuncio`, `status = 'aceito'`); depois, com outro sim, religar o lead qualificado.
 - Cadastro manual completo (`NovoLeadDialog.tsx`, `services/lead-manual.ts`), publicado com o "SIM" dela em 22/12 15:34Z (PR #222). `LeadFormModal` agora é só edição.
 - Regras: nome, telefone, canal e intenção obrigatórios; CPF só na ficha; sem iCarros; Clara ligada por padrão e NENHUMA mensagem sai ao salvar; telefone de lead ativo não cadastra de novo. Agendamento, Vendas e Perdido gravam em "novo" e abrem o formulário da etapa: nunca inserir lead como `fechado` (o gatilho avisa compra à Meta sem carro nem valor).
 - Lista única de canais em `src/lib/lead-canal.ts`; canal novo também vai em `dashboard-metricas`, `aviso-lead-novo` e `canal_do_lead`.
@@ -79,7 +83,7 @@ Referência do `main` ao fechar a sessão de 12/12: `d5b0d18` (merge do PR #133;
 ## 21/12/2026 — origem, eventos e relatório do funil (Etapas 3 a 5, PR #217; ela autorizou publicar e ligar a Meta em 21/12 22:15Z)
 - Ela disse "Sim para começar" (21/12 22:01Z): construir, sem publicar. "Pode seguir" (22:10Z) para a regra de lead qualificado: intenção + carro + (pagamento OU orçamento OU visita marcada).
 - **ORDEM OBRIGATÓRIA: aplicar as migrations ANTES do merge.** `receive-leads`, `lead-automation`, `google-ads-leads` e o formulário do site passam a gravar `anuncio_id`/`campanha_id`; sem as colunas, lead novo se perde.
-- Migration única `20261221230100_funil_origem_eventos_relatorio` (origem, eventos, `relatorio_funil`, artigo), a aplicar antes do merge. `20261221230500` é o cron do e-mail semanal e **precisa de sim próprio**, depois de um ensaio (`relatorio-semanal-funil` com `{"ensaio":true}`).
+- Migration única `20261221230100_funil_origem_eventos_relatorio` (origem, eventos, `relatorio_funil`, artigo), a aplicar antes do merge. O e-mail semanal foi LIGADO em 25/12 (21h) com o sim da Dryka: cron `relatorio-semanal-funil-cron-job` (`20261226000500`), segunda 8h, destino no secret `RELATORIO_EMAILS`. Primeiro envio em 28/12; conferir. Ensaio: `relatorio-semanal-funil` com `{"ensaio":true}`.
 - O cron está na pasta de migrations: não rodar `supabase db push`, que o aplicaria junto.
 - Eventos: `enviar-eventos-anuncio` só envia com a chave ligada. A Meta liga por decisão dela (21/12); o Google continua desligado e ainda exige uma ação de conversão do tipo `UPLOAD_CLICKS` (não existe na conta) e o escopo `datamanager`; o formato segue a documentação e nunca foi testado contra o Google.
 - `meta-capi-postback` deixou de mandar a compra pelo pixel sem dados do cliente. A pausa de anúncio de carro vendido ficou como estava; pela leitura do código ela pode estar falhando no login (não verificado). Consertar passaria a pausar anúncios sozinho: decisão dela.

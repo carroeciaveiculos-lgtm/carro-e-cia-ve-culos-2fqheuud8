@@ -1402,10 +1402,13 @@ function modeloAtendimentoHumano(
   }
 }
 const EMAILS_AVISO_EQUIPE = ['pedro.cardoso@carroeciamotors.com.br']
-// 25/11/2026 (pedido da Adriana): Pedro Cardoso, vendedor do pré-atendimento, recebe no
-// WhatsApp os avisos que pedem `incluirVendedores` (hoje: agendamento novo). Só os avisos com
-// template aprovado chegam a qualquer hora; texto livre depende da janela de 24 h (erro 131047).
-const WHATSAPP_VENDEDORES_AVISO = ['5534997150409']
+// Quem recebe no WhatsApp os avisos que pedem `incluirVendedores` (atendimento humano,
+// agendamento novo e cancelado). Só os avisos com template aprovado chegam a qualquer hora; texto
+// livre depende da janela de 24 h (erro 131047). Manter igual ao aviso-agendamento-manual.
+const WHATSAPP_VENDEDORES_AVISO = [
+  '5534997150409', // aparelho da equipe de vendas
+  '5534992893615', // Roberto Junior, gerente (pedido da Dryka, 25/12/2026)
+]
 
 function normalizarTelefoneBR(valor: string): string {
   const digitos = (valor || '').replace(/\D/g, '')

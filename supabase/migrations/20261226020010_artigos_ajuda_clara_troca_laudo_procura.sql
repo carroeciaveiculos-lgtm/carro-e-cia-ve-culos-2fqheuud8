@@ -4,7 +4,10 @@ do $mig$
 begin
   update public.ajuda_conteudos
      set o_que_e = replace(o_que_e, 'entrada, carro na troca)', 'entrada)'),
-         como_utilizar = replace(replace(como_utilizar,
+         como_utilizar = replace(replace(replace(como_utilizar,
+           -- desde 25/12/2026 ele recebe todos os avisos (PR 264)
+           'no aparelho da equipe de vendas, no WhatsApp da Adriana, no sino do painel e por e-mail, com nome, telefone e o que o cliente escreveu. Se ele falou só de financiamento, o Roberto Junior também recebe.',
+           'no aparelho da equipe de vendas, no WhatsApp da Adriana e do Roberto Junior, no sino do painel e por e-mail, com nome, telefone e o que o cliente escreveu.'),
            ' nem dados do carro da troca: quem pede é o consultor.',
            ': quem pede é o consultor.'),
            '8. Laudo cautelar: ela não confirma nem promete enviar. O consultor responde.',

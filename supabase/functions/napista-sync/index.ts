@@ -165,7 +165,49 @@ const atender = async (req: Request): Promise<Response> => {
     const pendingPubs = pendingPubsBrutos.filter((pub) => !idsCanceladosSet.has(pub.id))
 
     const results: any[] = []
+    const anunciosEncerrados = new Set<string>()
     for (const pub of pendingPubs) {
+      // Retirada (25/12/2026): vem ANTES da checagem de catálogo de propósito. Encerrar só precisa
+      // do código do anúncio; ver o mesmo trecho no wm-sync (caso da RAM Rampage vendida).
+      if (pub.status === 'pending_close') {
+        if (!pub.post_id || anunciosEncerrados.has(pub.post_id)) continue
+        try {
+          const res = await fetch(`${BASE}/seller/${sellerId}/offer/${pub.post_id}/UNPUBLISHED`, {
+            method: 'PUT',
+            headers: { Authorization: `Bearer ${token}` },
+          })
+          if (!res.ok) {
+            const errText = await res.text()
+            results.push({ id: pub.id, status: 'error', error: `HTTP ${res.status} — ${errText}` })
+            continue
+          }
+          anunciosEncerrados.add(pub.post_id)
+          // Todas as linhas que apontam para esse mesmo anúncio saem juntas.
+          await supabase
+            .from('estoque_publicacoes')
+            .update({ status: 'despublicado' })
+            .eq('veiculo_id', pub.veiculo_id)
+            .eq('platform', 'napista')
+            .eq('post_id', pub.post_id)
+          const { count: outrasPublicadas } = await supabase
+            .from('estoque_publicacoes')
+            .select('id', { count: 'exact', head: true })
+            .eq('veiculo_id', pub.veiculo_id)
+            .eq('platform', 'napista')
+            .eq('status', 'publicado')
+          if (!outrasPublicadas) {
+            await supabase
+              .from('veiculos')
+              .update({ publicado_napista: false })
+              .eq('id', pub.veiculo_id)
+          }
+          results.push({ id: pub.id, status: 'closed' })
+        } catch (err: any) {
+          results.push({ id: pub.id, status: 'error', error: err.message })
+        }
+        continue
+      }
+
       const { data: veiculo } = await supabase
         .from('veiculos')
         .select('*')
@@ -276,34 +318,6 @@ const atender = async (req: Request): Promise<Response> => {
               .update({ status: 'error', erro_msg: msg })
               .eq('id', pub.id)
             results.push({ id: pub.id, status: 'error', error: msg })
-          }
-        } else if (pub.status === 'pending_close' && pub.post_id) {
-          const res = await fetch(`${BASE}/seller/${sellerId}/offer/${pub.post_id}/UNPUBLISHED`, {
-            method: 'PUT',
-            headers: { Authorization: `Bearer ${token}` },
-          })
-          if (res.ok) {
-            await supabase
-              .from('estoque_publicacoes')
-              .update({ status: 'despublicado' })
-              .eq('id', pub.id)
-            const { count: outrasPublicadas } = await supabase
-              .from('estoque_publicacoes')
-              .select('id', { count: 'exact', head: true })
-              .eq('veiculo_id', veiculo.id)
-              .eq('platform', 'napista')
-              .eq('status', 'publicado')
-              .neq('id', pub.id)
-            if (!outrasPublicadas) {
-              await supabase
-                .from('veiculos')
-                .update({ publicado_napista: false })
-                .eq('id', veiculo.id)
-            }
-            results.push({ id: pub.id, status: 'closed' })
-          } else {
-            const errText = await res.text()
-            results.push({ id: pub.id, status: 'error', error: `HTTP ${res.status} — ${errText}` })
           }
         }
       } catch (err: any) {

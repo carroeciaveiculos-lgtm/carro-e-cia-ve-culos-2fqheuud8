@@ -1015,3 +1015,14 @@ se passarem de 260 marcas, o último lote (minuto 12) não cobre as excedentes �
 **Conferir se rodou:** `select status_code, left(content::text,300) from net._http_response order by id desc limit 13;`
 na segunda-feira, ou `select count(*) from wm_modelos where created_at > now() - interval '7 days';`.
 
+
+## Achado real (25/12/2026): carro vendido ficava no ar quando a última atualização tinha falhado
+
+**Caso:** RAM Rampage 2024 vendida em 17/11/2026, anúncio `73318104` ainda na lista da Webmotors em 25/12, com preço e km antigos.
+
+**Causa, em duas travas:** (1) o gatilho `auto_unpublish_sold_vehicle` só marcava `pending_close` em linhas `publicado`/`agendado`, e
+as dela estavam em `error`; (2) o `wm-sync` (e o `napista-sync`) recusava até a retirada de carro sem mapeamento de catálogo.
+
+**Correção:** o gatilho inclui `error`, `pending_update` e `pending_modalidade` quando há `post_id` (migration `20261226010528`); as
+duas functions tratam `pending_close` antes da checagem de catálogo e, depois do sucesso, marcam `despublicado` em todas as linhas
+do mesmo anúncio.
