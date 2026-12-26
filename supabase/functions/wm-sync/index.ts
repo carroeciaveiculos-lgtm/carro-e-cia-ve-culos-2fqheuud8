@@ -330,7 +330,51 @@ const atender = async (req: Request): Promise<Response> => {
     const observacaoPadraoWM = PARAGRAFO_INSTITUCIONAL_LEGADO
 
     const results: any[] = []
+    const anunciosEncerrados = new Set<string>()
     for (const pub of pendingPubs) {
+      // Retirada (25/12/2026): vem ANTES da checagem de catálogo de propósito. Excluir só precisa
+      // do CodigoAnuncio; exigir mapeamento deixou uma RAM Rampage vendida no ar (73318104).
+      if (pub.status === 'pending_close') {
+        if (!pub.post_id || anunciosEncerrados.has(pub.post_id)) continue
+        try {
+          const xml = buildExcluirCarroXML(hash, pub.post_id)
+          const res = await callSOAP(xml, 'ExcluirCarro', hash)
+          await registrarTrocaXML(supabase, pub.veiculo_id, 'ExcluirCarro', xml, res.raw)
+          if (!res.success) {
+            results.push({ id: pub.id, status: 'error', error: res.error })
+            continue
+          }
+          anunciosEncerrados.add(pub.post_id)
+          // Todas as linhas que apontam para esse mesmo anúncio saem juntas.
+          await supabase
+            .from('estoque_publicacoes')
+            .update({ status: 'despublicado' })
+            .eq('veiculo_id', pub.veiculo_id)
+            .eq('platform', 'webmotors')
+            .eq('post_id', pub.post_id)
+          // Só zera a flag se não sobrar nenhuma outra publicação ativa pra esse
+          // veículo na Webmotors — sem essa checagem, cancelar um anúncio
+          // duplicado (ver docs/webmotors-integracao.md) marcava o veículo como
+          // despublicado mesmo com o outro CodigoAnuncio ainda no ar.
+          const { count: outrasPublicadas } = await supabase
+            .from('estoque_publicacoes')
+            .select('id', { count: 'exact', head: true })
+            .eq('veiculo_id', pub.veiculo_id)
+            .eq('platform', 'webmotors')
+            .eq('status', 'publicado')
+          if (!outrasPublicadas) {
+            await supabase
+              .from('veiculos')
+              .update({ publicado_webmotors: false })
+              .eq('id', pub.veiculo_id)
+          }
+          results.push({ id: pub.id, status: 'closed' })
+        } catch (err: any) {
+          results.push({ id: pub.id, status: 'error', error: err.message })
+        }
+        continue
+      }
+
       const { data: veiculoReal } = await supabase
         .from('veiculos')
         .select('*')
@@ -595,36 +639,6 @@ const atender = async (req: Request): Promise<Response> => {
               .from('estoque_publicacoes')
               .update({ status: 'error', erro_msg: res.error })
               .eq('id', pub.id)
-            results.push({ id: pub.id, status: 'error', error: res.error })
-          }
-        } else if (pub.status === 'pending_close' && pub.post_id) {
-          const xml = buildExcluirCarroXML(hash, pub.post_id)
-          const res = await callSOAP(xml, 'ExcluirCarro', hash)
-          await registrarTrocaXML(supabase, veiculo.id, 'ExcluirCarro', xml, res.raw)
-          if (res.success) {
-            await supabase
-              .from('estoque_publicacoes')
-              .update({ status: 'despublicado' })
-              .eq('id', pub.id)
-            // Só zera a flag se não sobrar nenhuma outra publicação ativa pra esse
-            // veículo na Webmotors — sem essa checagem, cancelar um anúncio
-            // duplicado (ver docs/webmotors-integracao.md) marcava o veículo como
-            // despublicado mesmo com o outro CodigoAnuncio ainda no ar.
-            const { count: outrasPublicadas } = await supabase
-              .from('estoque_publicacoes')
-              .select('id', { count: 'exact', head: true })
-              .eq('veiculo_id', veiculo.id)
-              .eq('platform', 'webmotors')
-              .eq('status', 'publicado')
-              .neq('id', pub.id)
-            if (!outrasPublicadas) {
-              await supabase
-                .from('veiculos')
-                .update({ publicado_webmotors: false })
-                .eq('id', veiculo.id)
-            }
-            results.push({ id: pub.id, status: 'closed' })
-          } else {
             results.push({ id: pub.id, status: 'error', error: res.error })
           }
         }
