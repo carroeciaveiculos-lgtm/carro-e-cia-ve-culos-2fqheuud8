@@ -1,4 +1,5 @@
 import { createClient } from 'jsr:@supabase/supabase-js@2'
+import { tentarEmOrdem } from './ia-reserva.ts'
 
 export type ThinkingLevel = 'minimal' | 'medium' | 'high'
 
@@ -12,6 +13,8 @@ export interface GeminiOptions {
   // a mensagens seguintes, não só a primeira) — `prompt` continua sendo o
   // turno mais recente do usuário, `history` é o que veio antes dele.
   history?: Array<{ role: 'user' | 'model'; text: string }>
+  // Tempo máximo de cada IA antes de passar para a próxima. Sem valor = sem limite.
+  timeoutMs?: number
 }
 
 export interface GeminiResult {
@@ -26,7 +29,12 @@ export interface GeminiResult {
 // tinha um log de sucesso do Gemini em logs_ia). Atual: gemini-3.6-flash.
 const MODEL = 'gemini-3.6-flash'
 const API_BASE = 'https://generativelanguage.googleapis.com/v1beta/models'
-const GROQ_MODEL = 'llama-3.3-70b-versatile'
+// 26/12/2026: reserva no próprio Google, para o 503 de alta demanda do modelo principal. Não usar
+// gemini-3.5-flash: o Google redireciona para o 3.6 (ai.google.dev/gemini-api/docs/deprecations).
+const MODEL_RESERVA = 'gemini-3.5-flash-lite'
+// O llama-3.3-70b-versatile foi desligado em 16/08/2026; este é o substituto indicado pelo Groq
+// (console.groq.com/docs/deprecations).
+const GROQ_MODEL = 'openai/gpt-oss-120b'
 
 const THINKING_BUDGET: Record<ThinkingLevel, number> = {
   minimal: 0,
@@ -211,11 +219,15 @@ export const CRM_FUNCTIONS = [
       type: 'OBJECT',
       properties: {
         lead_id: { type: 'STRING' },
-        texto: { type: 'STRING', description: 'A pergunta ou contexto que aparece acima dos botões' },
+        texto: {
+          type: 'STRING',
+          description: 'A pergunta ou contexto que aparece acima dos botões',
+        },
         opcoes: {
           type: 'ARRAY',
           items: { type: 'STRING' },
-          description: 'De 2 a 3 opções curtas (máximo 20 caracteres cada) pro cliente escolher tocando',
+          description:
+            'De 2 a 3 opções curtas (máximo 20 caracteres cada) pro cliente escolher tocando',
         },
       },
       required: ['lead_id', 'texto', 'opcoes'],
@@ -328,19 +340,24 @@ export class GeminiClient {
   }
 
   async generate(prompt: string, options: GeminiOptions = {}): Promise<GeminiResult> {
-    if (this.apiKey) {
-      try {
-        return await this.generateViaGemini(prompt, options)
-      } catch (err) {
-        if (!this.groqKey) throw err
-        console.error('Gemini falhou, caindo pro Groq:', err)
-      }
-    }
-    if (!this.groqKey) throw new Error('Nenhum provedor de IA disponível')
-    return await this.generateViaGroq(prompt, options)
+    return await tentarEmOrdem([
+      ...(this.apiKey
+        ? [MODEL, MODEL_RESERVA].map((modelo) => ({
+            nome: modelo,
+            executar: () => this.generateViaGemini(prompt, options, modelo),
+          }))
+        : []),
+      ...(this.groqKey
+        ? [{ nome: 'groq', executar: () => this.generateViaGroq(prompt, options) }]
+        : []),
+    ])
   }
 
-  private async generateViaGemini(prompt: string, options: GeminiOptions): Promise<GeminiResult> {
+  private async generateViaGemini(
+    prompt: string,
+    options: GeminiOptions,
+    modelo: string,
+  ): Promise<GeminiResult> {
     const thinkingLevel = options.thinkingLevel ?? 'medium'
     const contents = [
       ...(options.history || []).map((h) => ({ role: h.role, parts: [{ text: h.text }] })),
@@ -348,7 +365,10 @@ export class GeminiClient {
     ]
     const generationConfig: Record<string, unknown> = {
       temperature: options.temperature ?? 0.7,
-      thinkingConfig: { thinkingBudget: THINKING_BUDGET[thinkingLevel] },
+      // O modelo reserva usa o padrão dele: a documentação não garante thinkingBudget ali.
+      ...(modelo === MODEL
+        ? { thinkingConfig: { thinkingBudget: THINKING_BUDGET[thinkingLevel] } }
+        : {}),
     }
     if (options.jsonSchema) {
       generationConfig.responseMimeType = 'application/json'
@@ -362,11 +382,12 @@ export class GeminiClient {
       body.tools = [{ functionDeclarations: options.functions }]
     }
 
-    const url = `${API_BASE}/${MODEL}:generateContent?key=${this.apiKey}`
+    const url = `${API_BASE}/${modelo}:generateContent?key=${this.apiKey}`
     const res = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
+      ...(options.timeoutMs ? { signal: AbortSignal.timeout(options.timeoutMs) } : {}),
     })
     if (!res.ok) {
       const errText = await res.text()
@@ -391,7 +412,7 @@ export class GeminiClient {
       output: data.usageMetadata?.candidatesTokenCount ?? 0,
     }
 
-    await this.logUso('google', MODEL, thinkingLevel, tokenUsage)
+    await this.logUso('google', modelo, thinkingLevel, tokenUsage)
     return { text, json, functionCalls, tokenUsage }
   }
 
@@ -422,6 +443,7 @@ export class GeminiClient {
         Authorization: `Bearer ${this.groqKey}`,
       },
       body: JSON.stringify(body),
+      ...(options.timeoutMs ? { signal: AbortSignal.timeout(options.timeoutMs) } : {}),
     })
     if (!res.ok) {
       const errText = await res.text()

@@ -4,10 +4,17 @@ Atualizado em: 12/12/2026
 Substitui: 11/12/2026
 Referência do `main` ao fechar a sessão de 12/12: `d5b0d18` (merge do PR #133; o PR de memória desta sessão vem depois). Conferir contra `git log --oneline -1` antes de confiar.
 
-## 25/12/2026 — a Clara continua a conversa: laudo, troca e carro que a loja não tem (AGUARDA o "autorizo" da Dryka)
+## 25/12/2026 — consultor com telefone, "algo mais?" e nova tentativa quando a IA falha (itens 3, 4 e 5 da Dryka em 25/12 22h12)
+- Texto fixo do consultor (`ai-sdr/negociacao.ts`): desconto e negociação final só com o consultor, telefones do rodapé do site (só ligação) ou aguardar o retorno, e "Posso te ajudar com algo mais?".
+- Causa real das falhas de 25/12: Gemini 503 (alta demanda) e reserva do Groq em 404, porque `llama-3.3-70b-versatile` foi desligado em 16/08/2026. Ordem nova em `_shared/ia-reserva.ts`: `gemini-3.6-flash`, `gemini-3.5-flash-lite`, Groq `openai/gpt-oss-120b`.
+- Falha fica em `logs_integracao` (portal `clara_resposta`, com a causa). O `clara-retomada-cron` tenta de novo a cada 10 min, até 3 vezes (`falhas.ts`). O sistema não corrige defeito de código sozinho: nesse caso a equipe recebe o alerta do vigia.
+- Ainda com modelo desligado, fora deste ajuste: `gerar-conteudo` (reserva Groq) e `_shared/whatsapp-conteudo.ts` (`gemini-2.0-flash`).
+- Artigos: migration `20261226013000` (conferir se foi aplicada; renomear para a data registrada).
+
+## 25/12/2026 — a Clara continua a conversa: laudo, troca e carro que a loja não tem (PR #263, no ar com o "autorizo" da Dryka em 25/12 22h12)
 - Regras dela em 25/12: laudo cautelar, responde que sim; carro na troca, colhe os dados e agenda a avaliação; carro que não temos, pede detalhes e valor e cadastra em Compra e Venda ("Quem quer comprar"). Desconto, forma de pagar, valor do carro da troca e fechamento seguem só com o consultor.
 - Código: `ai-sdr/negociacao.ts` (travas) e `ai-sdr/procura.ts` (`registrar_procura`). A autorização de 90 dias só grava se o código achar na conversa a pergunta e o sim do cliente.
-- Ordem ao publicar: merge, deploy do `ai-sdr` verde, e só então as migrations `20261226020000` (prompt) e `20261226020010` (artigos). As duas param sem alterar nada se o texto atual tiver mudado.
+- Migrations APLICADAS e conferidas: `20261226011436` (prompt) e `20261226011457` (artigos). O Compass 2022 foi marcado com laudo: os 21 disponíveis estão marcados.
 - Testado: `procura_test.ts`, SQL em Postgres local com dados fictícios, lint. NÃO testado: a IA real conversando.
 
 ## 25/12/2026 — Roberto Junior recebe os avisos da equipe (pedido da Dryka em 25/12, 22h08)

@@ -1,5 +1,5 @@
 -- 25/12/2026: Central de Ajuda acompanha o que a Clara faz com troca, laudo e carro que a loja não tem.
--- Só aplicar junto com 20261226020000. Se o artigo foi editado no painel, para sem alterar nada.
+-- Só aplicar junto com 20261226011436. Se o artigo foi editado no painel, para sem alterar nada.
 do $mig$
 begin
   update public.ajuda_conteudos

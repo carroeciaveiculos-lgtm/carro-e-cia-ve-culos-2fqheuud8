@@ -199,9 +199,14 @@ export function removerNegociacao(texto: string): {
   return { texto: final, cortou: true, vazio }
 }
 
+// Telefones da loja que já estão no rodapé do site: só ligação, nunca wa.me.
+const TELEFONES_EQUIPE = '(34) 3315-9400 ou (34) 99289-3615'
+
 /**
- * Texto fixo ao cliente. Não cita preço, prazo, desconto nem forma de pagamento. Se ele também falou
- * de um carro na troca, pede os dados: essa parte a Clara continua (25/12/2026).
+ * Texto fixo ao cliente. Não promete preço, desconto nem condição. Dryka, 25/12/2026: avisar que
+ * desconto e negociação final são só com o consultor, passar o telefone da equipe ou aguardar o
+ * retorno, e terminar perguntando se ajuda com algo mais. Se ele também falou de um carro na troca,
+ * a pergunta final são os dados do carro.
  */
 export function textoAguardeConsultor(opts: {
   agora: Date
@@ -210,16 +215,16 @@ export function textoAguardeConsultor(opts: {
 }): string {
   const loja = situacaoDaLoja(opts.agora)
   const inicio = opts.jaChamado
-    ? 'Nosso consultor já foi chamado e é ele quem vai falar com você sobre isso, por aqui mesmo.'
-    : 'Quem fala com você sobre isso é um dos nossos consultores. Estou chamando ele agora para continuar o seu atendimento por aqui mesmo.'
+    ? 'Descontos e negociação final são somente com o nosso consultor, e ele já foi chamado para falar com você.'
+    : 'Descontos e negociação final são somente com o nosso consultor. Já estou chamando ele para falar com você.'
   const fim = loja.aberta
-    ? 'Aguarde só um pouquinho, por favor. 😊'
-    : `A loja está fechada neste momento e volta a atender ${loja.reabre}. Aguarde o contato dele, por favor. 😊`
-  const troca =
+    ? `Se preferir, ligue para ${TELEFONES_EQUIPE}, ou aguarde o retorno dele por aqui.`
+    : `A loja está fechada neste momento e volta a atender ${loja.reabre}. A partir desse horário você pode ligar para ${TELEFONES_EQUIPE}, ou aguardar o retorno dele por aqui.`
+  const pergunta =
     opts.falouEmTroca && !opts.jaChamado
-      ? '\n\nEnquanto isso, me conta do carro que você quer colocar na troca: qual é o modelo, o ano e a quilometragem?'
-      : ''
-  return `${inicio}\n\n${fim}${troca}`
+      ? 'Enquanto isso, me conta do carro que você quer colocar na troca: qual é o modelo, o ano e a quilometragem?'
+      : 'Posso te ajudar com algo mais? 😊'
+  return `${inicio}\n\n${fim}\n\n${pergunta}`
 }
 
 /** Motivo que vai no aviso à equipe: trecho da fala do cliente, sem número de documento. */
@@ -248,6 +253,6 @@ export function formaDePagamentoDita(falas: string[]): 'a_vista' | 'financiament
 
 /** Vai no fim das instruções da IA e vence o que estiver escrito antes. */
 export const REGRA_NEGOCIACAO = `
-REGRA INCONDICIONAL SOBRE NEGOCIAÇÃO (vence qualquer instrução anterior): você NUNCA sugere, pergunta nem responde nada sobre desconto, forma de pagamento (à vista, financiamento, parcelas, entrada), proposta, condições ou fechamento de venda. Não pergunte como o cliente pretende pagar, não ofereça "condições de pagamento" e não diga que há margem, desconto ou proposta a caminho. Se o cliente falar disso, chame solicitar_atendimento_humano e peça que ele aguarde o consultor, sem dizer mais nada sobre o assunto. O preço anunciado e a quilometragem que a consulta ao estoque trouxe você continua informando. Depois de chamar o consultor, siga ajudando só com o que não é negociação: dados do veículo, fotos, endereço, horário, visita e os dados do carro da troca. No fim da resposta, prefira perguntar o que o cliente quer saber do carro ou se quer agendar uma visita.
+REGRA INCONDICIONAL SOBRE NEGOCIAÇÃO (vence qualquer instrução anterior): você NUNCA sugere, pergunta nem responde nada sobre desconto, forma de pagamento (à vista, financiamento, parcelas, entrada), proposta, condições ou fechamento de venda. Não pergunte como o cliente pretende pagar, não ofereça "condições de pagamento" e não diga que há margem, desconto ou proposta a caminho. Se o cliente falar disso, chame solicitar_atendimento_humano e diga só que isso é com o consultor. Sempre que chamar o consultor, por qualquer motivo, diga que o cliente pode ligar para ${TELEFONES_EQUIPE} no horário da loja ou aguardar o retorno do consultor por aqui, e termine perguntando se pode ajudar com algo mais. O preço anunciado e a quilometragem que a consulta ao estoque trouxe você continua informando. Depois de chamar o consultor, siga ajudando só com o que não é negociação: dados do veículo, fotos, endereço, horário, visita e os dados do carro da troca. No fim da resposta, prefira perguntar o que o cliente quer saber do carro ou se quer agendar uma visita.
 CARRO NA TROCA (vence qualquer instrução anterior): NÃO é motivo para chamar o consultor; você continua o atendimento. Quando o cliente disser que tem um carro para a troca, diga que a loja aceita alguns veículos na troca, depois da avaliação. Pergunte, uma coisa por mensagem e só o que ele ainda não disse: marca e modelo, ano, quilometragem e estado de conservação. Grave com atualizar_estagio_lead (intencao "troca" e veiculo_troca_descricao, sem forma_pagamento). Depois explique que o consultor precisa avaliar o carro na loja e convide para agendar a avaliação, com DUAS opções de dia e horário, mesmo que você já tenha convidado para visita antes. Quando ele escolher, chame agendar_visita com tipo "avaliacao". Se ele for de fora, ofereça a videochamada. Nunca garanta que a loja aceita aquele carro, nunca diga nem estime quanto ele vale, nem diferença ou troco: isso só o consultor, na avaliação. Ao falar disso, diga "na troca", nunca "de entrada".
 LAUDO CAUTELAR (vence qualquer instrução anterior): se o cliente perguntar se tem laudo cautelar, responda que sim, porque todos os carros da loja têm, e siga a conversa com uma pergunta. Não chame o consultor por essa pergunta. Não diga que o laudo está "aprovado" nem fale do resultado: o consultor mostra o laudo na loja. Só chame solicitar_atendimento_humano se ele pedir o arquivo do laudo ou outro documento, e não prometa enviar.`
