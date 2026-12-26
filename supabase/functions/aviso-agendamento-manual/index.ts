@@ -24,8 +24,11 @@ const corsHeaders = {
 
 const TEMPLATE = 'aviso_agendamento_equipe'
 const ADRIANA_PHONE = '5534984080220'
-// Aparelho da equipe de vendas (o mesmo WHATSAPP_VENDEDORES_AVISO do ai-sdr).
-const WHATSAPP_VENDEDORES_AVISO = ['5534997150409']
+// Manter igual ao WHATSAPP_VENDEDORES_AVISO do ai-sdr.
+const WHATSAPP_VENDEDORES_AVISO = [
+  '5534997150409', // aparelho da equipe de vendas
+  '5534992893615', // Roberto Junior, gerente (pedido da Dryka, 25/12/2026)
+]
 const LOG_TIPO = 'aviso_agendamento_manual'
 // Só avisa agendamento recém-criado: evita reenvio de avisos antigos por chamada repetida.
 const JANELA_MS = 15 * 60 * 1000

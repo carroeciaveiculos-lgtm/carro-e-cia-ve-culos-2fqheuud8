@@ -4,6 +4,10 @@ Atualizado em: 12/12/2026
 Substitui: 11/12/2026
 Referência do `main` ao fechar a sessão de 12/12: `d5b0d18` (merge do PR #133; o PR de memória desta sessão vem depois). Conferir contra `git log --oneline -1` antes de confiar.
 
+## 25/12/2026 — Roberto Junior recebe os avisos da equipe (pedido da Dryka em 25/12, 22h08)
+- `WHATSAPP_VENDEDORES_AVISO` em `ai-sdr` e `aviso-agendamento-manual` agora tem o aparelho da equipe e o celular do Roberto Junior: atendimento humano, agendamento novo (Clara e painel) e cancelamento (este só em texto livre, janela de 24 h).
+- Migration do artigo: `20261226011027_artigo_ajuda_avisos_roberto_junior` (aplicada). NÃO testado: aviso real chegando ao celular dele.
+
 ## 24/12/2026 — retirada automática da OLX (PR 249, no ar com o "Publicar e ligar" da Dryka em 24/12 13:59Z)
 - `olx-sync` ação `retirada_automatica` + cron a cada 10 min; regras e travas em `docs/olx-integracao.md`.
 - Migrations APLICADAS em 24/12: `20261224140241` (cron) e `20261224140243` (artigo).
