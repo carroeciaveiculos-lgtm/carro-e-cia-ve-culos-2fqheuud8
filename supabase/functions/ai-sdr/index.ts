@@ -30,16 +30,27 @@ const SALVAR_NOME_LEAD = {
 // 18/12/2026: definir_preferencia_resposta (cliente pede áudio ou texto), ver voz-clara.ts.
 // 23/12/2026: cancelar_agendamento, confirmar_presenca e videochamada, ver agenda.ts.
 // 25/12/2026: registrar_procura (carro que a loja não tem vai para Compra e Venda), ver procura.ts.
-const FERRAMENTAS_DA_CLARA = ajustarFerramentasAgenda(
-  ajustarFerramentasHandoff([
-    ...CRM_FUNCTIONS,
-    SALVAR_NOME_LEAD,
-    DEFINIR_PREFERENCIA_RESPOSTA,
-    CANCELAR_AGENDAMENTO,
-    CONFIRMAR_PRESENCA,
-    REGISTRAR_PROCURA,
-  ]),
+// 26/12/2026: preço e quilometragem só quando o cliente pede, ver preco-km.ts.
+const FERRAMENTAS_DA_CLARA = ajustarFerramentasPrecoKm(
+  ajustarFerramentasAgenda(
+    ajustarFerramentasHandoff([
+      ...CRM_FUNCTIONS,
+      SALVAR_NOME_LEAD,
+      DEFINIR_PREFERENCIA_RESPOSTA,
+      CANCELAR_AGENDAMENTO,
+      CONFIRMAR_PRESENCA,
+      REGISTRAR_PROCURA,
+    ]),
+  ),
 )
+import {
+  ajustarFerramentasPrecoKm,
+  lerPedidoPrecoKm,
+  ocultarNaoPedido,
+  type PedidoPrecoKm,
+  REGRA_PRECO_KM,
+  tirarPrecoKmDoTexto,
+} from './preco-km.ts'
 import { COLUNAS_VEICULO_SEGURAS } from '../_shared/veiculo-safe-fields.ts'
 import { enviarContatoBrevo } from '../_shared/brevo.ts'
 import { recalcularAiScore } from '../_shared/lead-score.ts'
@@ -244,8 +255,11 @@ async function getSystemPrompt(leadId?: string, veiculoInteresse?: string | null
       .eq('id', leadId)
       .maybeSingle()
     if (anuncio?.anuncio_texto || anuncio?.anuncio_titulo) {
+      // Preço e km vêm só do estoque, e só quando o cliente pede (preco-km.ts).
+      const semNumeros = (t: string | null) =>
+        tirarPrecoKmDoTexto(t ?? '', { preco: false, km: false })
       notaTextoAnuncio = `
-O cliente chegou por um anúncio da Meta. Título: "${anuncio.anuncio_titulo ?? ''}". Texto do anúncio: "${(anuncio.anuncio_texto ?? '').slice(0, 1200)}". Responda sobre ESSE veículo e use só os dados do anúncio que forem confirmados pelo estoque (consultar_estoque); se houver divergência de preço ou disponibilidade, vale o estoque.`
+O cliente chegou por um anúncio da Meta. Título: "${semNumeros(anuncio.anuncio_titulo)}". Texto do anúncio: "${semNumeros(anuncio.anuncio_texto).slice(0, 1200)}". Responda sobre ESSE veículo e use só os dados do anúncio que forem confirmados pelo estoque (consultar_estoque); se houver divergência de preço ou disponibilidade, vale o estoque.`
     }
   }
   const notaVeiculoAnuncio = veiculoInteresse
@@ -307,7 +321,8 @@ PASSAR À EQUIPE NÃO ENCERRA SEU ATENDIMENTO: depois de solicitar_atendimento_h
 REGRA CRÍTICA: nunca diga "agendado", "confirmado" ou "marcado" sem ANTES ter chamado a função correspondente (ex: agendar_visita) na mesma resposta — se a data/horário ainda não estiver 100% definida, pergunte de novo em vez de dar a confirmação por feita.${avisoConvite}${notaVeiculoAnuncio}${notaTextoAnuncio}${notaFicha}${notaAgenda}${avisoFrustracao}
 ${REGRA_AGENDA}
 ${REGRA_PROCURA}
-${REGRA_NEGOCIACAO}`
+${REGRA_NEGOCIACAO}
+${REGRA_PRECO_KM}`
 }
 
 // Execução de verdade das funções que o Gemini decide chamar — corrigido em
@@ -345,7 +360,12 @@ async function agendamentosAbertos(leadId: string): Promise<AgendamentoAberto[]>
   return data || []
 }
 
-async function executeFunction(name: string, args: any, leadId: string): Promise<any> {
+async function executeFunction(
+  name: string,
+  args: any,
+  leadId: string,
+  pedido: PedidoPrecoKm,
+): Promise<any> {
   if (name === 'consultar_estoque') {
     // CRÍTICO (achado em teste ao vivo, 12/08/2026): era `select('*')`, que
     // manda pro Gemini — e por tabela, pro cliente na resposta — todos os
@@ -363,7 +383,10 @@ async function executeFunction(name: string, args: any, leadId: string): Promise
     if (args.preco_max) q = q.lte('preco_venda', args.preco_max)
     const { data, error } = await q.limit(args.limite || 5)
     if (error) return { error: error.message }
-    return { veiculos: data }
+    return ocultarNaoPedido(data || [], {
+      preco: pedido.preco || args.cliente_pediu_preco === true,
+      km: pedido.km || args.cliente_pediu_km === true,
+    })
   }
 
   if (name === 'agendar_visita') {
@@ -955,6 +978,12 @@ async function executeFunction(name: string, args: any, leadId: string): Promise
 
   if (name === 'enviar_produto_catalogo') {
     if (!args.veiculo_id) return { error: 'veiculo_id obrigatório' }
+    if (!pedido.preco && args.cliente_pediu_preco !== true) {
+      return {
+        error:
+          'O card mostra o preço e o cliente não pediu o preço. Use enviar_midia_veiculo. Se ele pediu, chame de novo com cliente_pediu_preco true.',
+      }
+    }
 
     // Mesmo padrão anti-repetição de enviar_midia_veiculo — evita mandar o
     // card do catálogo de novo pro mesmo veículo na mesma conversa.
@@ -1614,6 +1643,10 @@ function textoOuFallback(texto: string): string {
   return MENSAGEM_FALLBACK_ESTOQUE
 }
 
+// Marca, no histórico, o que foi escrito pela equipe e não pelo cliente.
+const PREFIXO_ATENDENTE =
+  '[Mensagem enviada ao cliente por um atendente humano da loja, não pelo cliente]'
+
 async function runGemini(
   history: Array<{ role: 'user' | 'model'; text: string }>,
   novaMensagem: string,
@@ -1622,6 +1655,12 @@ async function runGemini(
 ) {
   const systemPrompt = await getSystemPrompt(leadId, veiculoInteresse)
   const todosResultados: Array<{ name: string; result: any }> = []
+  const pedido = lerPedidoPrecoKm([
+    ...history
+      .filter((h) => h.role === 'user' && !h.text.startsWith(PREFIXO_ATENDENTE))
+      .map((h) => h.text),
+    novaMensagem,
+  ])
   let contextoAtual = novaMensagem
   let historicoAtual = history
 
@@ -1642,7 +1681,7 @@ async function runGemini(
     const rodadaResultados = await Promise.all(
       result.functionCalls.map(async (fc) => ({
         name: fc.name,
-        result: await executeFunction(fc.name, fc.args, leadId),
+        result: await executeFunction(fc.name, fc.args, leadId, pedido),
       })),
     )
     todosResultados.push(...rodadaResultados)
@@ -2116,10 +2155,7 @@ Deno.serve(async (req) => {
           .filter((h: any) => h.message_text && h.sender !== 'internal_note')
           .map((h: any) => ({
             role: h.sender === 'bot' ? ('model' as const) : ('user' as const),
-            text:
-              h.sender === 'human'
-                ? `[Mensagem enviada ao cliente por um atendente humano da loja, não pelo cliente]: ${h.message_text}`
-                : h.message_text,
+            text: h.sender === 'human' ? `${PREFIXO_ATENDENTE}: ${h.message_text}` : h.message_text,
           }))
 
         // 22/12/2026, regra incondicional (ver negociacao.ts): negociação não vai para a IA. Confere

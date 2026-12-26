@@ -4,6 +4,11 @@ Atualizado em: 12/12/2026
 Substitui: 11/12/2026
 Referência do `main` ao fechar a sessão de 12/12: `d5b0d18` (merge do PR #133; o PR de memória desta sessão vem depois). Conferir contra `git log --oneline -1` antes de confiar.
 
+## 26/12/2026 — preço e quilometragem só quando o cliente pedir (pedido da Dryka em 26/12)
+- Vale também para quem chega por anúncio de um carro específico (antes ela informava os dois na primeira resposta). Código em `ai-sdr/preco-km.ts`: sem pedido, a consulta ao estoque volta sem preço, FIPE e km, inclusive no texto da descrição; o card do catálogo, que mostra o preço, fica travado.
+- Migrations `20261226170000` (prompt) e `20261226170010` (artigo): aplicar DEPOIS do deploy, com o autorizo dela, e renomear para a data registrada.
+- Testado: `preco-km_test.ts`. NÃO testado: a IA real conversando.
+
 ## 25/12/2026 — consultor com telefone, "algo mais?" e nova tentativa quando a IA falha (itens 3, 4 e 5 da Dryka em 25/12 22h12)
 - Texto fixo do consultor (`ai-sdr/negociacao.ts`): desconto e negociação final só com o consultor, telefones do rodapé do site (só ligação) ou aguardar o retorno, e "Posso te ajudar com algo mais?".
 - Causa real das falhas de 25/12: Gemini 503 (alta demanda) e reserva do Groq em 404, porque `llama-3.3-70b-versatile` foi desligado em 16/08/2026. Ordem nova em `_shared/ia-reserva.ts`: `gemini-3.6-flash`, `gemini-3.5-flash-lite`, Groq `openai/gpt-oss-120b`.
